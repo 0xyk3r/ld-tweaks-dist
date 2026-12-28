@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         LD Tweaks Forum
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.157.2
-// @description  LD Tweaks 的 Boost、阅读增强、回帖留存、用户装扮与发放提醒功能库（供主脚本通过 @require 引入，内容指纹 2b94de95c6cc）。
+// @version      1.160.0
+// @description  LD Tweaks 的 Boost、阅读增强、回帖留存、用户装扮与发放提醒功能库（供主脚本通过 @require 引入，内容指纹 6ecc3f184823）。
 // @author       0xyk3r
 // @license      MIT
 // ==/UserScript==
@@ -34,7 +34,7 @@ THE SOFTWARE.
 (() => {
   const host = typeof window !== "undefined" ? window : globalThis;
   Object.defineProperty(host, "__LD_TWEAKS_FORUM__", {
-    value: Object.freeze({ digest: "2b94de95c6cc", create }),
+    value: Object.freeze({ digest: "6ecc3f184823", create }),
     configurable: true,
   });
   function create(loadAsset) {
@@ -1346,12 +1346,28 @@ ${extra}` : title).toLowerCase();
         /是佬友就砍我/,
         /提示[:：]\s*开砍[、,，]\s*砍/
       ])
+    }),
+    Object.freeze({
+      id: "unsnow-greed",
+      label: "贪婪红包 / 贪得无厌",
+      summary: "hb.unsnow.org · 按红包卡片识别",
+      aliases: Object.freeze(["贪婪红包", "贪得无厌"]),
+      cardPattern: /^贪得无厌\s*·\s*剩余座位$/
+    }),
+    Object.freeze({
+      id: "unsnow-winner",
+      label: "赢家通吃",
+      summary: "hb.unsnow.org · 按红包卡片识别",
+      aliases: Object.freeze(["赢家通吃"]),
+      cardPattern: /^赢家通吃\s*·\s*剩余名额$/
     })
   ]);
-  var DEFAULT_BLOCKED_RED_PACKET_TYPES = Object.freeze(
-    RED_PACKET_TYPE_PRESETS.map((preset) => preset.id)
-  );
-  var PRESET_BY_ID = new Map(RED_PACKET_TYPE_PRESETS.map((preset) => [preset.id.toLowerCase(), preset]));
+  var DEFAULT_BLOCKED_RED_PACKET_TYPES = Object.freeze(["fission-kan"]);
+  var PRESET_BY_ID = /* @__PURE__ */ new Map();
+  for (const preset of RED_PACKET_TYPE_PRESETS) {
+    PRESET_BY_ID.set(preset.id, preset);
+    for (const alias of preset.aliases ?? []) PRESET_BY_ID.set(alias, preset);
+  }
   var CODE_MODE_ALIASES = /* @__PURE__ */ new Set(["mode:code", "代码判定"]);
   function findRedPacketTypePreset(value) {
     if (typeof value !== "string") return null;
@@ -1448,11 +1464,12 @@ ${extra}` : title).toLowerCase();
   }
   function matchBlockedRedPacketType(meta, blockedTypes) {
     if (!meta || !Array.isArray(blockedTypes) || !blockedTypes.length) return null;
+    if (meta.source === "card") return blockedTypes.includes(meta.type) ? meta.type : null;
     for (const entry of blockedTypes) {
       if (typeof entry !== "string" || !entry.trim()) continue;
       const preset = findRedPacketTypePreset(entry);
       if (preset) {
-        if (matchesPresetMeta(meta, preset)) return entry;
+        if (!preset.cardPattern && matchesPresetMeta(meta, preset)) return entry;
         continue;
       }
       if (matchesCustomEntryMeta(meta, entry.trim())) return entry;
@@ -1467,6 +1484,7 @@ ${extra}` : title).toLowerCase();
       if (typeof entry !== "string" || !entry.trim()) continue;
       const preset = findRedPacketTypePreset(entry);
       if (preset) {
+        if (preset.cardPattern) continue;
         if (preset.fallbackTextPatterns.some((pattern) => pattern.test(text2))) return entry;
         if (hasShareParam && /砍|代码判定/.test(text2)) return entry;
         continue;
@@ -1480,10 +1498,15 @@ ${extra}` : title).toLowerCase();
     }
     return null;
   }
+  function hasLafiBlockRules(blockedTypes) {
+    return blockedTypes.some((type) => !PRESET_BY_ID.get(type)?.cardPattern);
+  }
+  function hasUnsnowBlockRules(blockedTypes) {
+    return blockedTypes.some((type) => PRESET_BY_ID.get(type)?.cardPattern);
+  }
   function needsActivityDetailForSquareItem(meta, blockedTypes) {
     if (!meta || meta.source === "detail" || meta.participationMode !== "code") return false;
-    if (!Array.isArray(blockedTypes) || !blockedTypes.length) return false;
-    return !matchBlockedRedPacketType(meta, blockedTypes);
+    return hasLafiBlockRules(blockedTypes) && !matchBlockedRedPacketType(meta, blockedTypes);
   }
 
   // src/config/settings.js
@@ -1605,6 +1628,24 @@ ${extra}` : title).toLowerCase();
             title: "停用论坛快捷键",
             help: "关闭 J/K 翻帖、/ 搜索等论坛全局热键。",
             keywords: "关闭 Discourse 快捷键"
+          },
+          {
+            key: "shortReadDetection",
+            type: "switch",
+            initial: false,
+            title: "短时阅读识别（实验性）",
+            help: "快速滚动时，将短暂看过的楼层补记为已读。",
+            keywords: "未读 蓝点 小点 阅读记录 快速浏览 楼层 补记"
+          },
+          {
+            key: "shortReadMinimumMs",
+            type: "select",
+            initial: "500",
+            requires: "shortReadDetection",
+            title: "最低可见时长",
+            help: "楼层在屏幕上连续显示满这段时间即可补记。",
+            choices: [["200", "200 毫秒"], ["300", "300 毫秒"], ["500", "500 毫秒"], ["800", "800 毫秒"]],
+            keywords: "短时阅读识别 停留时间 补记"
           }
         ] },
         { id: "topic-age", title: "话题列表", icon: "clock", controls: [
@@ -1908,8 +1949,8 @@ ${extra}` : title).toLowerCase();
             type: "switch",
             initial: true,
             title: "屏蔽特殊玩法红包",
-            help: "按玩法类型或附带网页域名过滤 lafish 特殊玩法红包，默认屏蔽拼一刀。",
-            keywords: "拼一刀 砍一刀 砍价 裂变 是佬友就砍我 fission.lafi.sh 玩法 判定器 屏蔽 红包 过滤",
+            help: "按玩法过滤 lafish 和 unsnow 红包。",
+            keywords: "拼一刀 砍一刀 砍价 裂变 是佬友就砍我 fission.lafi.sh 玩法 判定器 屏蔽 红包 过滤 贪婪红包 贪得无厌 赢家通吃 死斗模式 hb.unsnow.org",
             disabledWhen: (settings) => !settings.redPacketAlerts && !settings.redPacketSiteLinkAlerts
           },
           {
@@ -1919,7 +1960,7 @@ ${extra}` : title).toLowerCase();
             normalize: normalizeBlockedRedPacketTypes,
             title: "屏蔽玩法列表",
             help: "支持内置预设、附带网页域名或自定义玩法规则，命中时跳过提醒。",
-            keywords: "拼一刀 砍一刀 砍价 裂变 是佬友就砍我 fission.lafi.sh 矿洞夺宝 判定器 玩法 屏蔽列表",
+            keywords: "拼一刀 砍一刀 砍价 裂变 是佬友就砍我 fission.lafi.sh 矿洞夺宝 判定器 玩法 屏蔽列表 贪婪红包 贪得无厌 赢家通吃 死斗模式 hb.unsnow.org",
             displayAsChildOf: "redPacketBlockTypesEnabled",
             disabledWhen: (settings) => !settings.redPacketAlerts && !settings.redPacketSiteLinkAlerts || !settings.redPacketBlockTypesEnabled
           },
@@ -1928,7 +1969,7 @@ ${extra}` : title).toLowerCase();
             type: "switch",
             initial: true,
             title: "屏蔽关键词规则",
-            help: "标题或正文命中下方关键词时跳过提醒，默认屏蔽 muse 与社区邀请码。",
+            help: "标题或正文命中下方关键词时跳过提醒。",
             keywords: "关键词屏蔽 屏蔽 关键词 过滤 黑名单 忽略 屏蔽词 muse 社区邀请码 红包 CDK 抽奖 发放提醒",
             disabledWhen: (settings) => !settings.redPacketAlerts && !settings.redPacketSiteLinkAlerts && !settings.cdkAlerts && !settings.lotteryAlerts
           },
@@ -17092,6 +17133,74 @@ ${text2}
     };
   }
 
+  // src/ui/floating.js
+  function el2(tag, className, text2) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text2 !== void 0) node.textContent = text2;
+    return node;
+  }
+  function showTopLayer(node, supported = typeof node?.showPopover === "function") {
+    if (!supported || !node) return false;
+    try {
+      if (!node.matches?.(":popover-open")) node.showPopover();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function hideTopLayer(node, supported = typeof node?.hidePopover === "function") {
+    if (!supported || !node) return false;
+    try {
+      if (node.matches?.(":popover-open")) node.hidePopover();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function resolvePopoverOrigin(node, usesTopLayer) {
+    if (usesTopLayer) return { originX: 0, originY: 0 };
+    node.style.left = "0px";
+    node.style.top = "0px";
+    const r = node.getBoundingClientRect();
+    return { originX: r.left || 0, originY: r.top || 0 };
+  }
+  function clampFloatingBox({
+    anchor,
+    width,
+    height,
+    viewportWidth = document.documentElement?.clientWidth || window.innerWidth,
+    viewportHeight = document.documentElement?.clientHeight || window.innerHeight,
+    pad: pad2 = 10,
+    gap = 8,
+    preferRight = false,
+    preferAbove = false,
+    centerOnWideAnchor = false
+  }) {
+    let x = preferRight ? anchor.right - width : anchor.left;
+    if (centerOnWideAnchor && anchor.width > width) {
+      x = anchor.left + (anchor.width - width) / 2;
+    }
+    if (x + width + pad2 > viewportWidth) x = Math.max(pad2, viewportWidth - width - pad2);
+    if (x < pad2) x = pad2;
+    let y = preferAbove ? anchor.top - height - gap : anchor.bottom + gap;
+    let flipY = preferAbove;
+    if (!preferAbove && y + height + pad2 > viewportHeight) {
+      y = Math.max(pad2, anchor.top - height - gap);
+      flipY = true;
+    } else if (preferAbove && y < pad2) {
+      y = Math.min(viewportHeight - height - pad2, anchor.bottom + gap);
+      flipY = false;
+    }
+    y = Math.max(pad2, y);
+    return {
+      x: Math.round(x),
+      y: Math.round(y),
+      flipY,
+      origin: `${flipY ? "bottom" : "top"} ${preferRight ? "right" : "left"}`
+    };
+  }
+
   // src/features/post-meta-badges/controller.js
   var ownedSelector4 = "[data-ldt-meta-badge]";
   function iconSvg3(pathData, className) {
@@ -17420,8 +17529,14 @@ ${text2}
   // ldt-asset-ref:src/features/post-meta-badges/badges.css
   var badges_default = readAsset("src/features/post-meta-badges/badges.css");
 
+  // ldt-asset-ref:src/features/post-meta-badges/reply-to.css
+  var reply_to_default = readAsset("src/features/post-meta-badges/reply-to.css");
+
   // src/features/post-meta-badges/index.js
   function initializePostMetaBadges({ settingsStore, notify: notify2 }) {
+    const replyStyle = el2("style", "", reply_to_default);
+    replyStyle.id = "ld-tweaks-reply-to-style";
+    document.head.append(replyStyle);
     const controller = createPostMetaBadges({ css: badges_default, notify: notify2 });
     function sync() {
       const settings = settingsStore.value;
@@ -17436,6 +17551,7 @@ ${text2}
       destroy() {
         unsubscribe();
         controller.stop();
+        replyStyle.remove();
       }
     };
   }
@@ -17773,78 +17889,6 @@ ${text2}
     };
   }
 
-  // src/features/red-packets/api.js
-  var pageSize = 50;
-  function failure2(problem, delay = null) {
-    return Object.assign(new Error(problem), { problem, delay });
-  }
-  async function fetchForumData(path, viewer, signal) {
-    const request2 = new AbortController();
-    const abort = () => request2.abort();
-    signal.addEventListener("abort", abort, { once: true });
-    if (signal.aborted) abort();
-    const timeout = setTimeout(abort, 15e3);
-    try {
-      const response = await fetch(path, {
-        credentials: "same-origin",
-        redirect: "manual",
-        cache: "no-store",
-        signal: request2.signal,
-        headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "Discourse-Background": "true" }
-      });
-      request2.signal.throwIfAborted();
-      const headers2 = response.headers;
-      const retry = headers2.get("retry-after");
-      const json = headers2.get("content-type")?.toLowerCase().includes("json");
-      if (headers2.get("cf-mitigated") === "challenge") throw failure2("challenge", retryAfterDelay(retry));
-      if (response.status === 429) {
-        const body = json ? await response.json().catch(() => null) : null;
-        throw failure2("limited", retryAfterDelay(retry, body));
-      }
-      if (response.type === "opaqueredirect" || [401, 403].includes(response.status)) {
-        throw failure2("access", retryAfterDelay(retry));
-      }
-      if (response.status >= 500 || response.status === 408) throw failure2("network", retryAfterDelay(retry));
-      if (!response.ok) throw failure2("endpoint");
-      if (!json) throw failure2("page");
-      const username = headers2.get("x-discourse-username");
-      if (username && username.toLowerCase() !== viewer.username.toLowerCase()) throw failure2("access");
-      const data = await response.json();
-      request2.signal.throwIfAborted();
-      return data;
-    } catch (error) {
-      if (signal.aborted || error?.problem) throw error;
-      throw failure2("network");
-    } finally {
-      clearTimeout(timeout);
-      signal.removeEventListener("abort", abort);
-    }
-  }
-  async function fetchRedPacketPosts(viewer, signal) {
-    const { latest_posts: posts } = await fetchForumData("/posts.json", viewer, signal) ?? {};
-    if (!Array.isArray(posts) || posts.length > pageSize) throw failure2("endpoint");
-    let upper = Infinity;
-    for (const post of posts) {
-      if (!Number.isSafeInteger(post?.id) || post.id <= 0 || post.id >= upper) throw failure2("endpoint");
-      upper = post.id;
-    }
-    return posts;
-  }
-  async function fetchLotteryTopics(viewer, signal) {
-    const data = await fetchForumData("/tag/lottery/10.json?order=created", viewer, signal);
-    const topics = data?.topic_list?.topics;
-    if (!Array.isArray(topics) || topics.length > pageSize) throw failure2("endpoint");
-    const ids = /* @__PURE__ */ new Set();
-    for (const topic of topics) {
-      if (!Number.isSafeInteger(topic?.id) || topic.id <= 0 || ids.has(topic.id)) throw failure2("endpoint");
-      ids.add(topic.id);
-    }
-    return topics;
-  }
-
-  // ldt-asset-ref:assets/ecoji-v2.json
-  var ecoji_v2_default = readAsset("assets/ecoji-v2.json");
-
   // src/platform/userscript-request.js
   function requestAnonymousText(url, accept, timeout, signal) {
     return new Promise((resolve, reject) => {
@@ -17896,6 +17940,9 @@ ${text2}
     return line?.slice(prefix2.length).trim();
   }
 
+  // ldt-asset-ref:assets/ecoji-v2.json
+  var ecoji_v2_default = readAsset("assets/ecoji-v2.json");
+
   // src/features/red-packets/square.js
   var lafiOrigin2 = "https://hb.lafi.sh";
   var alphabet = Array.from(ecoji_v2_default.join(""));
@@ -17943,34 +17990,7 @@ ${text2}
     const id2 = normalizeSquareId(item.id);
     return id2 ? { id: id2, title: item.title, meta: extractActivityMeta(item, "square") } : null;
   }
-  async function fetchSquareActivity(id2, signal) {
-    const normalized = normalizeSquareId(id2);
-    if (!normalized) return { meta: null, cooldownMs: 0 };
-    const url = String(new URL("/api/activities/" + normalized, lafiOrigin2));
-    let response;
-    try {
-      response = await requestAnonymousText(url, "application/json", 5e3, signal);
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      return { meta: null, cooldownMs: 0 };
-    }
-    signal?.throwIfAborted();
-    const status = response.status;
-    const delay = retryAfterDelay(responseHeader(response, "retry-after"));
-    if (responseHeader(response, "cf-mitigated")?.toLowerCase() === "challenge" || status === 429) {
-      return { meta: null, cooldownMs: delay || 6e4 };
-    }
-    if (status !== 200 || !responseHeader(response, "content-type")?.toLowerCase().includes("json")) {
-      return { meta: null, cooldownMs: 0 };
-    }
-    try {
-      const data = JSON.parse(response.responseText);
-      return { meta: extractActivityMeta(data?.activity, "detail"), cooldownMs: 0 };
-    } catch {
-      return { meta: null, cooldownMs: 0 };
-    }
-  }
-  function failure3(problem, delay = null) {
+  function failure2(problem, delay = null) {
     return Object.assign(new Error(problem), { problem, delay });
   }
   async function fetchSquarePage(signal) {
@@ -17979,16 +17999,113 @@ ${text2}
     signal.throwIfAborted();
     const status = response.status;
     const delay = retryAfterDelay(responseHeader(response, "retry-after"));
-    if (responseHeader(response, "cf-mitigated")?.toLowerCase() === "challenge") throw failure3("challenge", delay);
-    if (status === 429) throw failure3("limited", delay);
-    if ([401, 403].includes(status)) throw failure3("access", delay);
-    if (!status || status === 408 || status >= 500) throw failure3("network", delay);
-    if (response.finalUrl && response.finalUrl !== url) throw failure3("page", delay);
-    if (status !== 200) throw failure3("endpoint", delay);
-    if (!responseHeader(response, "content-type")?.toLowerCase().includes("json")) throw failure3("page", delay);
+    if (responseHeader(response, "cf-mitigated")?.toLowerCase() === "challenge") throw failure2("challenge", delay);
+    if (status === 429) throw failure2("limited", delay);
+    if ([401, 403].includes(status)) throw failure2("access", delay);
+    if (!status || status === 408 || status >= 500) throw failure2("network", delay);
+    if (response.finalUrl && response.finalUrl !== url) throw failure2("page", delay);
+    if (status !== 200) throw failure2("endpoint", delay);
+    if (!responseHeader(response, "content-type")?.toLowerCase().includes("json")) throw failure2("page", delay);
     const data = JSON.parse(response.responseText);
-    if (!Array.isArray(data?.items) || data.items.length > 50) throw failure3("endpoint");
+    if (!Array.isArray(data?.items) || data.items.length > 50) throw failure2("endpoint");
     return data.items.map(eligibleItem).filter(Boolean);
+  }
+
+  // src/features/red-packets/api.js
+  var pageSize = 50;
+  function unsnowCardMeta(text2) {
+    const svg = new DOMParser().parseFromString(text2, "image/svg+xml");
+    const labels = [...svg.querySelectorAll("svg text")].filter((node) => !node.childElementCount);
+    if (!labels.length) return null;
+    const preset = RED_PACKET_TYPE_PRESETS.find(({ cardPattern }) => cardPattern && labels.some((node) => cardPattern.test(node.textContent.trim())));
+    return { source: "card", type: preset?.id ?? null };
+  }
+  async function fetchPacketActivity({ cardUrl, uuid: uuid3 }, signal) {
+    const url = cardUrl || lafiOrigin2 + "/api/activities/" + uuid3;
+    const accept = cardUrl ? "image/svg+xml" : "application/json";
+    try {
+      const response = await requestAnonymousText(url, accept, 5e3, signal);
+      signal.throwIfAborted();
+      const challenge = responseHeader(response, "cf-mitigated")?.toLowerCase() === "challenge";
+      if (response.status !== 200 || challenge) {
+        const delay = retryAfterDelay(responseHeader(response, "retry-after"));
+        return { cooldownMs: delay || (response.status === 429 || challenge ? 6e4 : 0) };
+      }
+      if (response.finalUrl && response.finalUrl !== url) return {};
+      const contentType = responseHeader(response, "content-type")?.toLowerCase();
+      if (!contentType?.includes(cardUrl ? "image/svg+xml" : "json")) return {};
+      const text2 = response.responseText;
+      return { meta: cardUrl ? unsnowCardMeta(text2) : extractActivityMeta(JSON.parse(text2)?.activity) };
+    } catch (error) {
+      if (signal.aborted) throw error;
+      return {};
+    }
+  }
+  function failure3(problem, delay = null) {
+    return Object.assign(new Error(problem), { problem, delay });
+  }
+  async function fetchForumData(path, viewer, signal) {
+    const request2 = new AbortController();
+    const abort = () => request2.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    const timeout = setTimeout(abort, 15e3);
+    try {
+      const response = await fetch(path, {
+        credentials: "same-origin",
+        redirect: "manual",
+        cache: "no-store",
+        signal: request2.signal,
+        headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "Discourse-Background": "true" }
+      });
+      request2.signal.throwIfAborted();
+      const headers2 = response.headers;
+      const retry = headers2.get("retry-after");
+      const json = headers2.get("content-type")?.toLowerCase().includes("json");
+      if (headers2.get("cf-mitigated") === "challenge") throw failure3("challenge", retryAfterDelay(retry));
+      if (response.status === 429) {
+        const body = json ? await response.json().catch(() => null) : null;
+        throw failure3("limited", retryAfterDelay(retry, body));
+      }
+      if (response.type === "opaqueredirect" || [401, 403].includes(response.status)) {
+        throw failure3("access", retryAfterDelay(retry));
+      }
+      if (response.status >= 500 || response.status === 408) throw failure3("network", retryAfterDelay(retry));
+      if (!response.ok) throw failure3("endpoint");
+      if (!json) throw failure3("page");
+      const username = headers2.get("x-discourse-username");
+      if (username && username.toLowerCase() !== viewer.username.toLowerCase()) throw failure3("access");
+      const data = await response.json();
+      request2.signal.throwIfAborted();
+      return data;
+    } catch (error) {
+      if (signal.aborted || error?.problem) throw error;
+      throw failure3("network");
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", abort);
+    }
+  }
+  async function fetchRedPacketPosts(viewer, signal) {
+    const { latest_posts: posts } = await fetchForumData("/posts.json", viewer, signal) ?? {};
+    if (!Array.isArray(posts) || posts.length > pageSize) throw failure3("endpoint");
+    let upper = Infinity;
+    for (const post of posts) {
+      if (!Number.isSafeInteger(post?.id) || post.id <= 0 || post.id >= upper) throw failure3("endpoint");
+      upper = post.id;
+    }
+    return posts;
+  }
+  async function fetchLotteryTopics(viewer, signal) {
+    const data = await fetchForumData("/tag/lottery/10.json?order=created", viewer, signal);
+    const topics = data?.topic_list?.topics;
+    if (!Array.isArray(topics) || topics.length > pageSize) throw failure3("endpoint");
+    const ids = /* @__PURE__ */ new Set();
+    for (const topic of topics) {
+      if (!Number.isSafeInteger(topic?.id) || topic.id <= 0 || ids.has(topic.id)) throw failure3("endpoint");
+      ids.add(topic.id);
+    }
+    return topics;
   }
 
   // src/features/red-packets/detect.js
@@ -18007,6 +18124,7 @@ ${text2}
   var redTextStart = /^(https:\/\/)?(?:hb\.unsnow\.org|hb\.lafi\.sh)(?=[/:])/i;
   var ldcPacketPath = /^\/hb\/([a-f0-9]{32})\/?$/i;
   var ldcCardPath2 = /^\/share\/cards\/([a-f0-9]{32})\/[a-f0-9]+\.svg$/i;
+  var forumCardUrl = /^https:\/\/cdn3\.ldstatic\.com\/original\/\d+X\/(?:[a-f0-9]\/)+[a-f0-9]{40}\.svg$/i;
   var codeSeparators = /[\s"'`<>(){},;[\]（）【】“”‘’，。：；、！？]+/u;
   var packetPath = /^\/🧧\uFE0F?\/([^\s/\\<>?#]{1,160})\/?$/u;
   var livePacketPath2 = /^\/🧧\uFE0F?\/([^\s/\\<>?#]{1,160})\/🖼\uFE0F?\.svg$/u;
@@ -18097,14 +18215,10 @@ ${text2}
     }
     return false;
   }
-  function scanRedPacketContent(body, found, { includeRed = true } = {}) {
+  function scanRedPacketContent(body, found) {
     function recordSignature(signature, shareParam = false) {
-      if (!signature) return;
-      if (includeRed) found.red.add(signature);
-      if (signature.startsWith("lafi:")) {
-        found.lafi.add(signature);
-        if (shareParam) found.lafiShareParam = true;
-      }
+      found.red.add(signature);
+      if (shareParam) found.lafiShareParam = true;
     }
     function addLink(value) {
       const url = asURL(value);
@@ -18132,7 +18246,13 @@ ${text2}
       for (const source of sources) {
         const url = asURL(source);
         const signature = ldcUrlSignature(url, true);
-        if (signature) recordSignature(signature);
+        if (signature) {
+          recordSignature(signature);
+          found.unsnowCards.set(signature, url.origin + url.pathname);
+        } else if (forumCardUrl.test(source)) {
+          const packet = ldcUrlSignature(asURL(image2.closest("a[href]")?.getAttribute("href")));
+          if (packet && !found.unsnowCards.has(packet)) found.unsnowCards.set(packet, source);
+        }
         const id2 = linkPacket(url, true);
         if (id2) recordSignature(lafiSignature(id2), hasLafiShareParam(url));
       }
@@ -18176,20 +18296,18 @@ ${text2}
     red,
     redSiteLinks,
     redSiteKeywords,
-    inspectLafi = false,
     title = "",
     cdk,
     lottery
   } = {}) {
-    const found = { red: /* @__PURE__ */ new Set(), lafi: /* @__PURE__ */ new Set(), lafiShareParam: false, redSiteLink: false, cdk: /* @__PURE__ */ new Set(), lottery: false };
+    const found = { red: /* @__PURE__ */ new Set(), unsnowCards: /* @__PURE__ */ new Map(), lafiShareParam: false, redSiteLink: false, cdk: /* @__PURE__ */ new Set(), lottery: false };
     if (typeof cooked !== "string") return found;
     const keywords = redSiteLinks ? normalizeRedPacketNoticeKeywords(redSiteKeywords ?? DEFAULT_RED_PACKET_NOTICE_KEYWORDS) : [];
     const hasStrictRed = red && (cooked.includes(ldcPacketApp) || /<iframe\b|hb\.lafi\.sh|hb\.unsnow\.org|🧧|口令/i.test(cooked));
-    const hasInspectLafi = !hasStrictRed && inspectLafi && /<iframe\b|hb\.lafi\.sh|🧧|口令/i.test(cooked);
     const hasRedKeywords = redSiteLinks && keywords.length > 0;
     const hasCdk = cdk && /cdk\.linux\.do/i.test(cooked);
     const hasLottery = lottery && /lottery/i.test(cooked);
-    if (!hasStrictRed && !hasInspectLafi && !hasRedKeywords && !hasCdk && !hasLottery) return found;
+    if (!hasStrictRed && !hasRedKeywords && !hasCdk && !hasLottery) return found;
     const template = document.createElement("template");
     template.innerHTML = cooked;
     const body = template.content;
@@ -18197,7 +18315,7 @@ ${text2}
     if (hasCdk) scanCdkLinks(body, found.cdk);
     if (hasLottery) found.lottery = hasLotteryLink(body);
     if (hasRedKeywords) found.redSiteLink = hasRedPacketNoticeKeyword(body, title, keywords);
-    if (hasStrictRed || hasInspectLafi) scanRedPacketContent(body, found, { includeRed: !!hasStrictRed });
+    if (hasStrictRed) scanRedPacketContent(body, found);
     return found;
   }
 
@@ -18304,7 +18422,6 @@ ${text2}
       post.id,
       options.red ? 1 : 0,
       options.redSiteLinks ? 1 : 0,
-      options.inspectLafi ? 1 : 0,
       options.cdk ? 1 : 0,
       options.lottery ? 1 : 0,
       keywordSignature
@@ -18317,38 +18434,30 @@ ${text2}
     distributionCache.set(key, { cooked, title, found });
     return found;
   }
-  function isLafiKeyBlocked(key, found, visibleText, blockedTypes, activityMeta) {
-    if (!blockedTypes.length || !key.startsWith("lafi:")) return false;
-    const meta = activityMeta?.get?.(key);
-    if (meta) return Boolean(matchBlockedRedPacketType(meta, blockedTypes));
-    return Boolean(matchBlockedRedPacketFallback({
-      hasShareParam: Boolean(found?.lafiShareParam),
-      visibleText
-    }, blockedTypes));
-  }
-  function collectCandidateLafiKeys(state, posts, enabled2) {
-    const candidates = /* @__PURE__ */ new Set();
-    const blockedTypes = Array.isArray(enabled2?.blockedPacketTypes) ? enabled2.blockedPacketTypes : [];
-    if (!blockedTypes.length || !enabled2?.red && !enabled2?.redSiteLinks || state.cursor == null) return candidates;
+  function collectCandidatePackets(state, posts, enabled2) {
+    const candidates = /* @__PURE__ */ new Map();
+    if (!enabled2.red && !enabled2.redSiteLinks || state.cursor == null) return candidates;
+    const inspectLafi = hasLafiBlockRules(enabled2.blockedPacketTypes);
+    const inspectUnsnow = hasUnsnowBlockRules(enabled2.blockedPacketTypes);
     const recent = new Set(state.recent);
     const seen = new Set(state.seen);
     for (const post of posts.toReversed()) {
       const notice = postNotice(post);
       if (!notice || post.id <= state.cursor && !recent.has(post.id)) continue;
       const found = cachedDistributions(post, {
-        red: !!enabled2.red,
+        red: true,
         redSiteLinks: !!enabled2.redSiteLinks,
         redSiteKeywords: enabled2.redSiteKeywords,
-        inspectLafi: true,
         title: notice.floor === 1 ? post.topic_title : "",
         cdk: false,
         lottery: false
       });
-      if (!found.lafi.size) continue;
-      const needsRed = !!enabled2.red && [...found.lafi].some((key) => !seen.has(key));
-      const needsSite = !!enabled2.redSiteLinks && found.redSiteLink && !seen.has("red-site-post:" + post.id);
-      if (!needsRed && !needsSite) continue;
-      for (const key of found.lafi) candidates.add(key);
+      const needsSite = found.redSiteLink && !seen.has("red-site-post:" + post.id);
+      for (const key of found.red) {
+        if (!needsSite && (!enabled2.red || seen.has(key))) continue;
+        if (inspectLafi && key.startsWith("lafi:")) candidates.set(key, null);
+        if (inspectUnsnow && found.unsnowCards.has(key)) candidates.set(key, found.unsnowCards.get(key));
+      }
     }
     return candidates;
   }
@@ -18362,17 +18471,17 @@ ${text2}
     const lotterySeenBefore = lottery ? lottery.seen.size : 0;
     const discoveries = [];
     const hasBlockRules = Array.isArray(blockRules) && blockRules.length > 0;
-    const blockedTypes = Array.isArray(enabled2.blockedPacketTypes) ? enabled2.blockedPacketTypes : [];
+    const blockedTypes = enabled2.blockedPacketTypes ?? [];
     const hasTypeBlocking = blockedTypes.length > 0;
+    const inspectLafi = hasLafiBlockRules(blockedTypes);
     for (const post of posts.toReversed()) {
       const notice = postNotice(post);
       if (!notice) continue;
       const scanLottery = !!lottery && notice.floor === 1;
       const found = cachedDistributions(post, {
-        red: !!red && enabled2.red,
+        red: enabled2.red || enabled2.redSiteLinks && hasTypeBlocking,
         redSiteLinks: !!red && enabled2.redSiteLinks,
         redSiteKeywords: enabled2.redSiteKeywords,
-        inspectLafi: hasTypeBlocking && !!red,
         title: notice.floor === 1 ? post.topic_title : "",
         cdk: !!cdk,
         lottery: scanLottery
@@ -18383,11 +18492,14 @@ ${text2}
       const cdkNew = !!cdk && foundNew(cdk, post.id, found.cdk);
       const lotteryNew = scanLottery && found.lottery && foundNew(lottery, post.id, [String(notice.topicId)]);
       if (!redNew && !redSiteLinkNew && !cdkNew && !lotteryNew) continue;
-      const bodyText = hasBlockRules || hasTypeBlocking && found.lafi.size > 0 ? extractVisiblePostText(post.cooked) : "";
-      const redAllowed = redNew && (!hasTypeBlocking || newRedKeys.some((key) => !isLafiKeyBlocked(key, found, bodyText, blockedTypes, activityMeta)));
-      const hasNonLafiRed = [...found.red].some((key) => !key.startsWith("lafi:"));
-      const allLafiBlocked = hasTypeBlocking && found.lafi.size > 0 && !hasNonLafiRed && [...found.lafi].every((key) => isLafiKeyBlocked(key, found, bodyText, blockedTypes, activityMeta));
-      const redSiteAllowed = redSiteLinkNew && !allLafiBlocked;
+      const bodyText = hasBlockRules || inspectLafi && [...found.red].some((key) => key.startsWith("lafi:")) ? extractVisiblePostText(post.cooked) : "";
+      const isBlocked = (key) => {
+        const meta = activityMeta?.get(key);
+        if (meta) return matchBlockedRedPacketType(meta, blockedTypes);
+        return inspectLafi && key.startsWith("lafi:") && matchBlockedRedPacketFallback({ hasShareParam: found.lafiShareParam, visibleText: bodyText }, blockedTypes);
+      };
+      const redAllowed = redNew && (!hasTypeBlocking || newRedKeys.some((key) => !isBlocked(key)));
+      const redSiteAllowed = redSiteLinkNew && !(hasTypeBlocking && found.red.size && [...found.red].every(isBlocked));
       if ((redAllowed || redSiteAllowed) && (!hasBlockRules || !isNoticeBlocked(notice, blockRules, bodyText))) {
         discoveries.push(redAllowed ? notice : cleanNotice({ ...notice, source: "red-site" }));
       }
@@ -18462,7 +18574,7 @@ ${text2}
     const seenBefore = seen.size;
     const discoveries = [];
     const hasBlockRules = Array.isArray(blockRules) && blockRules.length > 0;
-    const blockedTypes = Array.isArray(enabled2?.blockedPacketTypes) ? enabled2.blockedPacketTypes : [];
+    const blockedTypes = enabled2.blockedPacketTypes ?? [];
     for (const item of items.toReversed()) {
       const key = signature(item.id);
       if (seen.has(key)) continue;
@@ -18573,6 +18685,7 @@ ${text2}
     if (!Array.isArray(saved)) return map;
     for (const entry of saved.slice(-maxActivityMetaCache)) {
       if (!Array.isArray(entry) || typeof entry[0] !== "string" || !entry[1] || typeof entry[1] !== "object") continue;
+      if (entry[1].source === "card" && entry[1].type === void 0) continue;
       map.set(entry[0], entry[1]);
     }
     return map;
@@ -18660,7 +18773,7 @@ ${text2}
     const lastIssues = /* @__PURE__ */ new Map();
     let session, timer, job, away = false, storageBlocked = false;
     let localActivityAt = Date.now(), lastActivityWriteAt = 0, lastAfkMultiplier = 1;
-    let activityLookupRetryAt = 0;
+    const activityLookupRetryAt = /* @__PURE__ */ new Map();
     function readSharedActivityAt(now) {
       try {
         const saved = Number(localStorage.getItem(activityKey));
@@ -18906,41 +19019,41 @@ ${text2}
         storageFailure();
       }
     }
-    async function fetchMissingActivityDetails(cache, keys, signal) {
-      if (!keys.length || Date.now() < activityLookupRetryAt) return false;
+    async function fetchMissingActivityDetails(cache, candidates, blockedTypes, signal) {
       const targets = [];
-      for (const key of keys) {
-        if (!key.startsWith("lafi:")) continue;
-        const uuid3 = decodeSquarePacketCode(key.slice(5));
-        if (!uuid3) continue;
-        targets.push({ key, uuid: uuid3 });
+      for (const [key, cardUrl] of candidates) {
+        const cached2 = cache.get(key);
+        if (cached2 && !needsActivityDetailForSquareItem(cached2, blockedTypes)) continue;
+        const origin = cardUrl ? new URL(cardUrl).origin : lafiOrigin2;
+        if (Date.now() < (activityLookupRetryAt.get(origin) ?? 0)) continue;
+        const uuid3 = cardUrl ? null : decodeSquarePacketCode(key.slice(5));
+        if (!cardUrl && !uuid3) continue;
+        targets.push({ key, origin, cardUrl, uuid: uuid3 });
         if (targets.length >= maxActivityLookupsPerPoll) break;
       }
       if (!targets.length) return false;
-      const results = await Promise.all(targets.map(async ({ key, uuid: uuid3 }) => ({
-        key,
-        ...await fetchSquareActivity(uuid3, signal)
-      })));
+      const results = await Promise.all(targets.map((target) => fetchPacketActivity(target, signal)));
       let dirty = false;
-      for (const result of results) {
-        if (result.cooldownMs > 0) {
-          activityLookupRetryAt = Math.max(activityLookupRetryAt, Date.now() + result.cooldownMs);
+      for (const [index, { meta, cooldownMs }] of results.entries()) {
+        const { key, origin } = targets[index];
+        if (cooldownMs > 0) {
+          activityLookupRetryAt.set(origin, Math.max(activityLookupRetryAt.get(origin) ?? 0, Date.now() + cooldownMs));
         }
-        if (result.meta) {
-          cache.delete(result.key);
-          cache.set(result.key, result.meta);
+        if (meta) {
+          cache.delete(key);
+          cache.set(key, meta);
           dirty = true;
         }
       }
       return dirty;
     }
     async function resolveActivityMeta(source, feed, page, options2, signal) {
-      const blockedTypes = Array.isArray(options2?.blockedPacketTypes) ? options2.blockedPacketTypes : [];
+      const blockedTypes = options2.blockedPacketTypes ?? [];
       if (source !== squareSource && (!blockedTypes.length || source !== forumSource)) return null;
       const cache = readActivityMetaCache();
+      const candidates = source === forumSource ? collectCandidatePackets(feed, page, options2) : /* @__PURE__ */ new Map();
       let dirty = false;
       if (source === squareSource) {
-        const detailKeys = [];
         const seen = new Set(feed.seen);
         for (const item of page) {
           const key = lafiSignature(squarePacketCode(item.id));
@@ -18950,22 +19063,12 @@ ${text2}
             cache.set(key, item.meta);
             dirty = true;
           }
-          const currentMeta = cache.get(key) ?? item.meta;
-          if (blockedTypes.length && feed.square.ready && !seen.has(key) && needsActivityDetailForSquareItem(currentMeta, blockedTypes)) {
-            detailKeys.push(key);
+          if (blockedTypes.length && feed.square.ready && !seen.has(key) && cache.has(key)) {
+            candidates.set(key, null);
           }
         }
-        if (detailKeys.length && await fetchMissingActivityDetails(cache, detailKeys, signal)) dirty = true;
-        if (dirty) saveActivityMetaCache(cache);
-        return cache;
       }
-      const candidates = collectCandidateLafiKeys(feed, page, options2);
-      const missing = [...candidates].filter((key) => {
-        const cached2 = cache.get(key);
-        if (!cached2) return true;
-        return needsActivityDetailForSquareItem(cached2, blockedTypes);
-      });
-      if (missing.length && await fetchMissingActivityDetails(cache, missing, signal)) dirty = true;
+      if (await fetchMissingActivityDetails(cache, candidates, blockedTypes, signal)) dirty = true;
       if (dirty) saveActivityMetaCache(cache);
       return cache;
     }
@@ -19758,6 +19861,114 @@ ${text2}
     };
   }
 
+  // src/platform/screen-track.js
+  function installShortReadTracking(minimum) {
+    let tracker;
+    try {
+      tracker = currentOwner()?.lookup("service:screen-track");
+    } catch {
+      return null;
+    }
+    if (!tracker?._timings?.has || !tracker._timings.set || !tracker.session) return null;
+    const entered = /* @__PURE__ */ new Map();
+    const missed = /* @__PURE__ */ new Map();
+    function clear() {
+      entered.clear();
+      missed.clear();
+    }
+    function foreground() {
+      return tracker._topicId && tracker.currentUser && tracker.session.hasFocus && !document.hidden && document.hasFocus();
+    }
+    function updateVisible() {
+      if (!foreground()) {
+        entered.clear();
+        return;
+      }
+      const now = performance.now();
+      const visible = new Set(tracker._onscreen);
+      for (const number of tracker._readOnscreen ?? []) {
+        visible.delete(number);
+        entered.delete(number);
+        missed.delete(number);
+      }
+      for (const [number, start] of entered) {
+        if (visible.has(number)) continue;
+        entered.delete(number);
+        const duration = Math.floor(now - start);
+        if (duration >= minimum) missed.set(number, (missed.get(number) ?? 0) + duration);
+      }
+      for (const number of visible) {
+        if (!entered.has(number) && !tracker._timings.has(number)) entered.set(number, now);
+      }
+    }
+    function afterTick(previousTick) {
+      entered.clear();
+      if (tracker._lastTick === previousTick) {
+        missed.clear();
+        return;
+      }
+      if (!missed.size || !foreground()) return;
+      for (const [number, duration] of missed) {
+        if (!tracker._timings.has(number)) tracker._timings.set(number, duration);
+      }
+      missed.clear();
+    }
+    function after(key, callback) {
+      return replaceMethod(findMethodOwner(tracker, key), key, (original) => function(...args) {
+        const previousTick = this._lastTick;
+        const result = original.apply(this, args);
+        if (this === tracker) callback(previousTick);
+        return result;
+      });
+    }
+    const restores = [after("setOnscreen", updateVisible), after("tick", afterTick), after("reset", clear)];
+    if (restores.includes(null)) {
+      for (const restore of restores) restore?.();
+      return null;
+    }
+    document.addEventListener("visibilitychange", updateVisible);
+    window.addEventListener("blur", updateVisible);
+    window.addEventListener("focus", updateVisible);
+    updateVisible();
+    return () => {
+      document.removeEventListener("visibilitychange", updateVisible);
+      window.removeEventListener("blur", updateVisible);
+      window.removeEventListener("focus", updateVisible);
+      for (const restore of restores) restore();
+      clear();
+    };
+  }
+
+  // src/features/short-read/index.js
+  function initializeShortReadDetection({ settingsStore }) {
+    let minimum = 0, stop;
+    function sync() {
+      const { shortReadDetection, shortReadMinimumMs } = settingsStore.value;
+      const next = shortReadDetection ? Number(shortReadMinimumMs) : 0;
+      if (next === minimum) return;
+      minimum = next;
+      stop?.();
+      if (!minimum) {
+        stop = null;
+        return;
+      }
+      stop = installShortReadTracking(minimum);
+      if (!stop) {
+        const unsubscribe2 = subscribePostMutations({ onPosts() {
+          unsubscribe2();
+          stop = installShortReadTracking(minimum);
+        } });
+        stop = unsubscribe2;
+      }
+    }
+    const unsubscribe = settingsStore.subscribe(sync);
+    sync();
+    return { destroy() {
+      unsubscribe();
+      stop?.();
+    } };
+  }
+
   // ldt-asset-ref:src/features/timeline/timeline.css
   var timeline_default = readAsset("src/features/timeline/timeline.css");
 
@@ -19787,74 +19998,6 @@ ${text2}
     const index = /* @__PURE__ */ new Map();
     topics?.forEach((topic) => index.set(String(topic.id), topic));
     return index;
-  }
-
-  // src/ui/floating.js
-  function el2(tag, className, text2) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
-    return node;
-  }
-  function showTopLayer(node, supported = typeof node?.showPopover === "function") {
-    if (!supported || !node) return false;
-    try {
-      if (!node.matches?.(":popover-open")) node.showPopover();
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  function hideTopLayer(node, supported = typeof node?.hidePopover === "function") {
-    if (!supported || !node) return false;
-    try {
-      if (node.matches?.(":popover-open")) node.hidePopover();
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  function resolvePopoverOrigin(node, usesTopLayer) {
-    if (usesTopLayer) return { originX: 0, originY: 0 };
-    node.style.left = "0px";
-    node.style.top = "0px";
-    const r = node.getBoundingClientRect();
-    return { originX: r.left || 0, originY: r.top || 0 };
-  }
-  function clampFloatingBox({
-    anchor,
-    width,
-    height,
-    viewportWidth = document.documentElement?.clientWidth || window.innerWidth,
-    viewportHeight = document.documentElement?.clientHeight || window.innerHeight,
-    pad: pad2 = 10,
-    gap = 8,
-    preferRight = false,
-    preferAbove = false,
-    centerOnWideAnchor = false
-  }) {
-    let x = preferRight ? anchor.right - width : anchor.left;
-    if (centerOnWideAnchor && anchor.width > width) {
-      x = anchor.left + (anchor.width - width) / 2;
-    }
-    if (x + width + pad2 > viewportWidth) x = Math.max(pad2, viewportWidth - width - pad2);
-    if (x < pad2) x = pad2;
-    let y = preferAbove ? anchor.top - height - gap : anchor.bottom + gap;
-    let flipY = preferAbove;
-    if (!preferAbove && y + height + pad2 > viewportHeight) {
-      y = Math.max(pad2, anchor.top - height - gap);
-      flipY = true;
-    } else if (preferAbove && y < pad2) {
-      y = Math.min(viewportHeight - height - pad2, anchor.bottom + gap);
-      flipY = false;
-    }
-    y = Math.max(pad2, y);
-    return {
-      x: Math.round(x),
-      y: Math.round(y),
-      flipY,
-      origin: `${flipY ? "bottom" : "top"} ${preferRight ? "right" : "left"}`
-    };
   }
 
   // src/features/topic-age/age.js
@@ -25641,6 +25784,7 @@ ${body}
     "src/features/red-packets/filters.js": { DEFAULT_ALERT_BLOCK_RULES, DEFAULT_RED_PACKET_NOTICE_KEYWORDS, MAX_ALERT_BLOCK_RULES, MAX_KEYWORD_LENGTH, MAX_RED_PACKET_NOTICE_KEYWORDS, cloneDefaultAlertBlockRules, cloneDefaultRedPacketNoticeKeywords, findMatchingBlockRule, normalizeAlertBlockRules, normalizeKeyword, normalizeRedPacketNoticeKeywords, sameAlertBlockRules, sameRedPacketNoticeKeywords },
     "src/features/red-packets/index.js": { initializeRedPackets },
     "src/features/red-packets/packet-types.js": { DEFAULT_BLOCKED_RED_PACKET_TYPES, MAX_BLOCKED_RED_PACKET_TYPES, MAX_BLOCKED_RED_PACKET_TYPE_LENGTH, RED_PACKET_TYPE_PRESETS, cloneDefaultBlockedRedPacketTypes, findRedPacketTypePreset, normalizeBlockedRedPacketTypeEntry, normalizeBlockedRedPacketTypes, sameBlockedRedPacketTypes },
+    "src/features/short-read/index.js": { initializeShortReadDetection },
     "src/features/timeline/index.js": { initializeTimeline },
     "src/features/topic-age/index.js": { initializeTopicAge },
     "src/features/topic-cooldown/index.js": { initializeTopicCooldown },
