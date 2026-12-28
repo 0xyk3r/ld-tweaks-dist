@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LD Tweaks
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.160.0
+// @version      1.160.1
 // @author       0xyk3r
 // @license      MIT
 // @homepageURL  https://ld-tweaks.isdoro.com/
@@ -23700,7 +23700,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // package.json with { type: 'json' }
   var package_default = {
     name: "ld-tweaks",
-    version: "1.160.0",
+    version: "1.160.1",
     private: true,
     description: "Linux DO 上的 Discourse 体验增强用户脚本",
     author: "0xyk3r",
@@ -34139,7 +34139,7 @@ ${titleLine}${mergedBody}
   var initializeUserStyles = forum["src/features/user-styles/index.js"].initializeUserStyles;
 
   // package.json
-  var version = "1.160.0";
+  var version = "1.160.1";
 
   // src/features/updates/version.js
   function parseVersion(value) {
