@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LD Tweaks
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.157.2
+// @version      1.160.0
 // @author       0xyk3r
 // @license      MIT
 // @homepageURL  https://ld-tweaks.isdoro.com/
@@ -9,8 +9,8 @@
 // @match        https://linux.do/*
 // @run-at       document-idle
 // @noframes     
-// @require      https://update.greasyfork.org/scripts/610580/2050219/LD%20Tweaks%20Assets.js
-// @require      https://update.greasyfork.org/scripts/610949/2050163/LD%20Tweaks%20Forum.js
+// @require      https://update.greasyfork.org/scripts/610580/2052192/LD%20Tweaks%20Assets.js
+// @require      https://update.greasyfork.org/scripts/610949/2052193/LD%20Tweaks%20Forum.js
 // @grant        GM_registerMenuCommand
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -21,6 +21,8 @@
 // @connect      api.greasyfork.org
 // @connect      greasyfork.org
 // @connect      hb.lafi.sh
+// @connect      hb.unsnow.org
+// @connect      cdn3.ldstatic.com
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADQ0lEQVR4nN2XS2gTURRArwn5kZ+kRCtCAwU/sQE/JSELFaHSLiIUlKzqJlAXxpVuUkk2olW7UChCu1Bx0RSEIqS0XbiTIhgTqkILaVO7aKWfCAl1kja/NnrvpKmZ/KxmRsEDd/LeZZJ38t6b5N19UAW73a7FFymGGKMetjEyIyMj3/C1jDKBzs7OE5FI5GY6nT6bzWaPY6puxGLxrEKheNvQ0PB4YmIihKldOAJms7knmUzezmQymu1tEucPlACpVMrIZLL7U1NTfZhi2RWgwTc3Nx+kUinsCYdcLgelUtkTCARYCVaApn1hYeEdfnsNdgUHl4MxGAxWWg5WwGq1Po3FYt18T3s1aDl0Ot0zv99/bR/t9nA47E8kErxsuL2i1WrnjEajhQT0oVDoK04/prk4nU685gkGg2yUgnuHjWLoPopa4DIAChwggUYUWK0kMDMzg9c8AwMDbJRCkhSlMAwDXq+34nuIHYFDggkU8Pl84PF4sMXlrwkQJEAixQgm0NHRQY81J7e8vMzmixFMwGQy4RWgt7eXFSlAAiRSQHCBtrY26O/vx1Yeh8PBeTL+f4F/tgQ0EA1cnFtZWYH29nZs/eS3BUohGQoaiKIWvDyGpdDgFDQ4RTVGR0fB7XZji4vgAvF4HIaGhth7KrEngUofXIB2NAX9EVEUQ3mKWuxJQEh4F9ivzIFKloNEWgTrGyLM1IZXgYPaHNy5HIWLpg14Pa2Cuz4drK3XligWqHog+XBvCTSKHLaq82lJDs/faMB1KQZXBxvBe30N+sZ10H2BgZNNKWCSIjjjacI7uewIsAcS7fz8fAB37VHMc3CcZ0D9C4F4SgTTX2Tw8sYqvAqq4Io5AfYnh+G0IQkqeQ7iKPBisvysq1ar51paWiy8HEpV8u9wpDELtlMJGP+ogs8RCSRS7EdXhHMoxT7YbDbj4uLie1wGNXYFB2uDeHNzs2VsbGyWFSBaW1tdWI49RAnsCQetPYYTfycGsZsvTApYLBYXVkduLM3Uf7oc1aBpx9IsjoO7CoMTHAGCliMajd7CEu3c1tbWMUzVjUQiCWNNOKnX6x/RtGNqlzKBAl1dXRqcCRk26y7P8Zunh4eHGWyX8QPdXTEVYtHiUQAAAABJRU5ErkJggg==
 // @icon64       data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAGPElEQVR4nO2bX0xTVxzHf6WlIuWfgojAMhGsS2RvMhPHGAqKb/gvhow/Ck+TB198wGQ81AySQdyDLmL2InOwxGg26d7AWQFD9qCJDyNTEgbooBACiFBa/rXd93eh/Oul91K62Hvlkxzu+fWS5p7PPed3TntPNfSB45eA+/fva81ms8HpdEYg1KO8T2a1Wq0tPz9/6vz5807EG0K2gMLCwqihoaHTc3NzhRqNJgWND0c90e124+z7A9dCoaGhVkiwo96p0+keGo3G3+rq6mw4LYmkAJPJpLNYLN+5XK4Ldrs9bnp6mmZmZnAm+Ni2bRuFhYXxcRQi6nNycipw/S6cWhefAnJzczNnZ2fr3717l2azyRIaNBgMBoqJielGz7j45MmTDrwkyroCMjMzS9DFb4+MjIQjVCxxcXF2vV7/1dOnT80IvRAVsNj4u2g8IuUDCQQJpyGhCeEqvARwt5+cnGxG4xV959cCCfbw8PATa4fDKgGmhYT3cmBgIA2h6khOTu4+evToAdOKxLhKQHZ29vW3b99eUVrCk0tERARFR0dfa29vN9EiSwJ4nu/r6+vBXB+LULUkJCSM7Nu3b29DQ8MUwmUBmDMv4O7/hCkPkXqJioqiHTt2lFgslgaEywKysrJakPiOB+siJ1BgkUTx8fFNra2tpxEuCOC1/a1bt7r6+/tTEaoeJMN/kAyNnAwFATz+X79+/XJwcDARoerZs2eP1Wg0fnLnzp1JQUBBQUFib2/vAIYAInl0dnbirzjp6en4Kx9f7zUxMUFdXV2EqZmePXtGz58/F+qbAWsCSklJSbp3757VI2BvT09P7+joKCJ5+LroQAoQg0Xg055w9IfY2FjCTJACAX2KFOChqamJamtrhV6yEVQjgHn16hWVlZVtSIKqBDA8FEpLS1GTh+oEMJwTuMhBlQJ4CJw8eVI4SqEoAXl5eZSRkUHHjh0Tii+4B3CRQlECVr4XPq9QVVUVRUZGIvKGE+K5c+dQ841iBTDl5eVCWQ/uMVILJUULYFpaWigxUXzVzrMBzwq+ULyA+vp6IS+IUVlZKSyQfKF4AVevXqWioiLUvOEkyMUXihfAOYCLGNx4Lr5QvIDq6mrCs0DUvPkghkBzczMlJSWh5o3qk2BxcTFVVFSgJs6RI0ckV4OKFcCZ/8aNG8IXm2LwFydnz55FzTeKEsB39NChQ8Iy+NSpU3hlfTj5cZHifxcgxVpBm3kvD3icJ6wCpbo/o0oBfOe5yEF1Ajjrc/aXi6oEcOLjxsvp+h5UI8BsNlNNTc2GGs8oXgB3eR7vfPQHRQng7M5fdFitVqHBXKQ+70sREAFKZkvAloAtAVsCglbA4dRpupg1IRyjtrvoUWc43WyOoZdWPc4GhqAVEBHmpvbKf4WGr2TCEUJZVR+RbVq43E0jJmDDGyQu543T5RPjqG0evsuX6uPpTIaNagtGqH9MR0W3E3CGqPHSECXvnKevcf4P/N/t0mE6nm7HmWVutsQIvUQuvEFi//79iY2NjYOCAH+2yHR/30eBgi+eG8FCWawnZta+5onXknZlL8mFt8igHHjw4IFNEODPJim+CL6YQCDWAwrrFnrAL+WB7wFem6SYYNgmF4mx3/ZNv2gO+LI6mSZx3Cy8TW7Xrl1NbW1ty9vkmNzc3JKxsbG773uj5OG0aSr9YoI+W5wF+K7zHf57IDCzQHR0NG+ULH78+HEjwmUBeNAQ8eLFi77h4eFYhKpl9+7do6mpqR97bZVlMAyuj4+PX5maEs6pDt4sjbtvam1tvYZQQIOyhMlkCrFYLF34uJmGUFVoNBp+otyNb5fX3y7PIDt+brfbHyEhbkeoGpD4HAaDIQdj/0+ES3gJYPBdfLHT6fwZEhApH175hYaG5nd0dPyOcBWiAphFCT9CgmJ7And7rPocWq22QKzxzLoCGB4OLpfrLhJjqtJ+RcIJD1NeN+58ydpuvxKfAhjTQmKsmZ+fL3M4HDt5ocQlGOFFDv9wEmVUr9f/kJ2d/S2ufynhiSEpwAOeyhowO5xBjzjjdrs/xfDYPhdEP53F0RESEvKXTqf7Fdn+oWeel0K2gJWY0CvevHljwGwRiTAwSzQ/QYPRIWcmDx48aMd1+bzbYvglQE38BxbRoX3htYnXAAAAAElFTkSuQmCC
 // ==/UserScript==
@@ -56,7 +58,7 @@ THE SOFTWARE.
 
   // ldt-asset-runtime:ldt-asset-runtime
   var REGISTRY_KEY = "__LD_TWEAKS_ASSETS__";
-  var EXPECTED_DIGEST = "4b69a1fc12c5";
+  var EXPECTED_DIGEST = "9be9925efc07";
   var warnedDigestMismatch = false;
   function getRegistry() {
     const host2 = typeof window !== "undefined" ? window : globalThis;
@@ -88,8 +90,8 @@ THE SOFTWARE.
   if (typeof registry?.create !== "function") {
     throw new Error("LD Tweaks: 缺少功能库 LD Tweaks Forum。请检查 @require 或改用 standalone 单文件版本。");
   }
-  if (registry.digest !== "2b94de95c6cc") {
-    throw new Error("LD Tweaks: LD Tweaks Forum 指纹不一致（期望 2b94de95c6cc，实际 " + (registry.digest || "unknown") + "）。请同步更新主脚本与功能库。");
+  if (registry.digest !== "6ecc3f184823") {
+    throw new Error("LD Tweaks: LD Tweaks Forum 指纹不一致（期望 6ecc3f184823，实际 " + (registry.digest || "unknown") + "）。请同步更新主脚本与功能库。");
   }
   var forum = registry.create(readAsset);
 
@@ -23698,7 +23700,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // package.json with { type: 'json' }
   var package_default = {
     name: "ld-tweaks",
-    version: "1.157.2",
+    version: "1.160.0",
     private: true,
     description: "Linux DO 上的 Discourse 体验增强用户脚本",
     author: "0xyk3r",
@@ -33679,6 +33681,9 @@ ${titleLine}${mergedBody}
   // ldt-forum-ref:src/features/post-insights/index.js
   var initializePostInsights = forum["src/features/post-insights/index.js"].initializePostInsights;
 
+  // ldt-forum-ref:src/features/short-read/index.js
+  var initializeShortReadDetection = forum["src/features/short-read/index.js"].initializeShortReadDetection;
+
   // ldt-forum-ref:src/features/post-hover-preview/index.js
   var initializePostHoverPreview = forum["src/features/post-hover-preview/index.js"].initializePostHoverPreview;
 
@@ -34134,7 +34139,7 @@ ${titleLine}${mergedBody}
   var initializeUserStyles = forum["src/features/user-styles/index.js"].initializeUserStyles;
 
   // package.json
-  var version = "1.157.2";
+  var version = "1.160.0";
 
   // src/features/updates/version.js
   function parseVersion(value) {
@@ -38050,7 +38055,7 @@ ${body}
       editingKey = "";
       entry.node.dataset.editing = "false";
       entry.editInput.hidden = true;
-      entry.keywordBtn.hidden = false;
+      entry.keywordLabel.hidden = false;
       if (!commit) {
         entry.editInput.value = entry.rule.keyword;
         return;
@@ -38084,7 +38089,7 @@ ${body}
       if (!entry) return;
       editingKey = key;
       entry.node.dataset.editing = "true";
-      entry.keywordBtn.hidden = true;
+      entry.keywordLabel.hidden = true;
       entry.editInput.hidden = false;
       entry.editInput.value = entry.rule.keyword;
       entry.editInput.focus();
@@ -38094,13 +38099,12 @@ ${body}
       const node = el14("div", "abr-rule");
       node.setAttribute("role", "listitem");
       const left = el14("div", "abr-rule-left");
+      const keywordLabel = el14("label", "abr-keyword-label");
+      const keywordText = el14("span", "abr-keyword-text user-value", rule.keyword);
       const keywordBtn = el14("button", "abr-keyword-btn");
       keywordBtn.type = "button";
-      const keywordText = el14("span", "abr-keyword-text", rule.keyword);
-      const editHint = el14("span", "abr-edit-hint");
-      editHint.setAttribute("aria-hidden", "true");
-      editHint.append(uiIcon("pencil"));
-      keywordBtn.append(keywordText, editHint);
+      keywordBtn.append(uiIcon("pencil"));
+      keywordLabel.append(keywordText, keywordBtn);
       const editInput = el14("input", "abr-edit-input");
       editInput.type = "text";
       editInput.maxLength = MAX_KEYWORD_LENGTH;
@@ -38112,7 +38116,7 @@ ${body}
       const hitTag = el14("span", "abr-tag abr-tag-hit", "命中");
       hitTag.hidden = true;
       tags.append(defaultTag, pausedTag, hitTag);
-      left.append(keywordBtn, editInput, tags);
+      left.append(keywordLabel, editInput, tags);
       const right = el14("div", "abr-rule-right");
       const pillsWrap = el14("div", "abr-pills");
       pillsWrap.setAttribute("role", "group");
@@ -38121,6 +38125,7 @@ ${body}
       const entry = {
         key: rule.keyword.toLowerCase(),
         node,
+        keywordLabel,
         keywordBtn,
         keywordText,
         editInput,
@@ -38583,7 +38588,7 @@ ${body}
     function updateChipNode(entry, keyword) {
       entry.keyword = keyword;
       entry.textEl.textContent = keyword;
-      entry.editBtn.title = `点击编辑「${keyword}」`;
+      entry.editLabel.title = `点击编辑「${keyword}」`;
       entry.editBtn.setAttribute("aria-label", `编辑关键词 ${keyword}`);
       entry.removeBtn.title = `移除「${keyword}」`;
       entry.removeBtn.setAttribute("aria-label", `移除关键词 ${keyword}`);
@@ -38594,7 +38599,7 @@ ${body}
     function exitEditUI(entry) {
       entry.node.dataset.editing = "false";
       entry.editBox.hidden = true;
-      entry.editBtn.hidden = false;
+      entry.editLabel.hidden = false;
       entry.removeBtn.hidden = false;
     }
     function finishEdit(key, commit, { restoreFocus = false } = {}) {
@@ -38647,7 +38652,7 @@ ${body}
       if (!entry) return;
       editingKey = entry.key;
       entry.node.dataset.editing = "true";
-      entry.editBtn.hidden = true;
+      entry.editLabel.hidden = true;
       entry.removeBtn.hidden = true;
       entry.editBox.hidden = false;
       entry.editInput.value = entry.keyword;
@@ -38658,11 +38663,12 @@ ${body}
       const node = el15("div", "rpk-chip");
       node.setAttribute("role", "listitem");
       node.dataset.editing = "false";
+      const editLabel = el15("label", "rpk-edit-label");
+      const textEl = el15("span", "rpk-chip-text user-value", keyword);
       const editBtn = el15("button", "rpk-edit");
       editBtn.type = "button";
-      const textEl = el15("span", "rpk-chip-text", keyword);
-      const editIcon = uiIcon("pencil");
-      editBtn.append(textEl, editIcon);
+      editBtn.append(uiIcon("pencil"));
+      editLabel.append(textEl, editBtn);
       const removeBtn = el15("button", "rpk-remove");
       removeBtn.type = "button";
       removeBtn.append(uiIcon("close"));
@@ -38682,11 +38688,12 @@ ${body}
       cancelBtn.setAttribute("aria-label", "取消编辑");
       cancelBtn.append(uiIcon("close"));
       editBox.append(editInput, confirmBtn, cancelBtn);
-      node.append(editBtn, removeBtn, editBox);
+      node.append(editLabel, removeBtn, editBox);
       const entry = {
         key: keyword.toLowerCase(),
         keyword,
         node,
+        editLabel,
         editBtn,
         textEl,
         removeBtn,
@@ -39059,6 +39066,7 @@ ${body}
       const body = el16("div", "rpt-item-body");
       const head = el16("div", "rpt-item-head");
       const title = el16("span", "rpt-item-title", preset ? preset.label : entry);
+      if (!preset) title.classList.add("user-value");
       head.append(title);
       if (preset) {
         head.append(el16("span", "rpt-badge", "预设"));
@@ -41280,6 +41288,9 @@ ${body}
           syncAllChoiceThumbs();
         });
       });
+      dialog.addEventListener("dragstart", (event) => {
+        if (!event.target.closest?.('[draggable="true"]')) event.preventDefault();
+      });
       dialog.addEventListener("keydown", (event) => {
         if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) {
           const tag = shadow.activeElement?.tagName;
@@ -41297,14 +41308,20 @@ ${body}
         }
       });
       let pressedOutside = false;
+      let valueStart;
       function outside(event) {
         const r = dialog.getBoundingClientRect();
         return event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom);
       }
       dialog.addEventListener("pointerdown", (event) => {
         pressedOutside = outside(event);
+        valueStart = event.target.matches("label > .user-value") ? { x: event.clientX, y: event.clientY } : null;
       });
       dialog.addEventListener("click", (event) => {
+        if (valueStart && event.detail && Math.hypot(event.clientX - valueStart.x, event.clientY - valueStart.y) > 4) {
+          event.preventDefault();
+        }
+        valueStart = null;
         if (pressedOutside && outside(event)) closePanel();
       });
       dialog.addEventListener("cancel", (event) => {
@@ -41417,6 +41434,7 @@ ${body}
       initializeCleanMode(context),
       initializePostMetaBadges(context),
       initializePostInsights(context),
+      initializeShortReadDetection(context),
       initializePostHoverPreview({ ...context, pinPreview: topicTools.pinPreview }),
       topicJumpBack,
       initializeCodeBlocks(context),
