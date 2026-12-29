@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LD Tweaks
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.160.1
+// @version      1.162.1
 // @author       0xyk3r
 // @license      MIT
 // @homepageURL  https://ld-tweaks.isdoro.com/
@@ -9,8 +9,8 @@
 // @match        https://linux.do/*
 // @run-at       document-idle
 // @noframes     
-// @require      https://update.greasyfork.org/scripts/610580/2052192/LD%20Tweaks%20Assets.js
-// @require      https://update.greasyfork.org/scripts/610949/2052193/LD%20Tweaks%20Forum.js
+// @require      https://update.greasyfork.org/scripts/610580/2053513/LD%20Tweaks%20Assets.js
+// @require      https://update.greasyfork.org/scripts/610949/2053514/LD%20Tweaks%20Forum.js
 // @grant        GM_registerMenuCommand
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -58,7 +58,7 @@ THE SOFTWARE.
 
   // ldt-asset-runtime:ldt-asset-runtime
   var REGISTRY_KEY = "__LD_TWEAKS_ASSETS__";
-  var EXPECTED_DIGEST = "9be9925efc07";
+  var EXPECTED_DIGEST = "9b39b77332c2";
   var warnedDigestMismatch = false;
   function getRegistry() {
     const host2 = typeof window !== "undefined" ? window : globalThis;
@@ -90,8 +90,8 @@ THE SOFTWARE.
   if (typeof registry?.create !== "function") {
     throw new Error("LD Tweaks: 缺少功能库 LD Tweaks Forum。请检查 @require 或改用 standalone 单文件版本。");
   }
-  if (registry.digest !== "6ecc3f184823") {
-    throw new Error("LD Tweaks: LD Tweaks Forum 指纹不一致（期望 6ecc3f184823，实际 " + (registry.digest || "unknown") + "）。请同步更新主脚本与功能库。");
+  if (registry.digest !== "28c90f8ccc4e") {
+    throw new Error("LD Tweaks: LD Tweaks Forum 指纹不一致（期望 28c90f8ccc4e，实际 " + (registry.digest || "unknown") + "）。请同步更新主脚本与功能库。");
   }
   var forum = registry.create(readAsset);
 
@@ -207,8 +207,10 @@ THE SOFTWARE.
   var reducedMotion = forum["src/ui/motion.js"].reducedMotion;
   var revealSurface = forum["src/ui/motion.js"].revealSurface;
   var springSurface = forum["src/ui/motion.js"].springSurface;
+  var staggerReveal = forum["src/ui/motion.js"].staggerReveal;
 
   // ldt-forum-ref:src/platform/discourse-modules.js
+  var forumIcon = forum["src/platform/discourse-modules.js"].forumIcon;
   var pageModule = forum["src/platform/discourse-modules.js"].pageModule;
   var registeredComponent = forum["src/platform/discourse-modules.js"].registeredComponent;
 
@@ -1620,7 +1622,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // src/features/chat-online/presence-order.js
   function createPresenceOrder() {
     const entries = /* @__PURE__ */ new Map();
-    let sequence = 0, ready = false, source;
+    let sequence2 = 0, ready = false, source;
     return {
       update(snapshot, presence, now = Date.now()) {
         if (snapshot.status !== "ready") {
@@ -1632,7 +1634,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         const online = new Set(snapshot.onlineIds);
         for (const id of entries.keys()) if (!online.has(id)) entries.delete(id);
         for (const id of online) {
-          if (!entries.has(id)) entries.set(id, { arrival: ++sequence, highlightUntil: continuous ? now + 1800 : 0 });
+          if (!entries.has(id)) entries.set(id, { arrival: ++sequence2, highlightUntil: continuous ? now + 1800 : 0 });
           else if (!continuous) entries.get(id).highlightUntil = 0;
         }
         ready = true;
@@ -3541,7 +3543,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const copy = node.cloneNode(true);
     for (const image2 of copy.querySelectorAll("img")) image2.replaceWith(emojiText(image2) || image2.alt || "");
     for (const br of copy.querySelectorAll("br")) br.replaceWith("\n");
-    for (const block of copy.querySelectorAll("p, div, pre, li, blockquote")) block.append("\n");
+    for (const block2 of copy.querySelectorAll("p, div, pre, li, blockquote")) block2.append("\n");
     return copy.textContent.trim();
   }
   function readChatContextTarget(current, target, selection = null) {
@@ -5346,11 +5348,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     if (!selection.isCollapsed) {
       for (let i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i));
     } else if (root.host && selection.getComposedRanges) {
-      for (const part of selection.getComposedRanges({ shadowRoots: [root] })) {
-        if (part.collapsed || !root.contains(part.startContainer) || !root.contains(part.endContainer)) continue;
+      for (const part2 of selection.getComposedRanges({ shadowRoots: [root] })) {
+        if (part2.collapsed || !root.contains(part2.startContainer) || !root.contains(part2.endContainer)) continue;
         const range = document.createRange();
-        range.setStart(part.startContainer, part.startOffset);
-        range.setEnd(part.endContainer, part.endOffset);
+        range.setStart(part2.startContainer, part2.startOffset);
+        range.setEnd(part2.endContainer, part2.endOffset);
         ranges.push(range);
       }
     }
@@ -5981,7 +5983,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     line.append(text.slice(offset));
     return line;
   }
-  function messageLink(channelId, row, keyword, authors) {
+  function messageLink(channelId, row, keyword, authors2) {
     const link = element2("a", "ldt-cs-result");
     link.href = chatMessagePath(channelId, row);
     const username = row.user?.username;
@@ -6003,7 +6005,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     time.dateTime = new Date(row.time).toISOString();
     time.setAttribute("aria-label", dayLabel.format(row.time) + " " + time.textContent);
     const author = element2("strong");
-    if (authors) authors.set(author, row.user || row.partialAuthor);
+    if (authors2) authors2.set(author, row.user || row.partialAuthor);
     else author.textContent = username ? "@" + username : "未知用户";
     info.append(author);
     if (row.threadId) {
@@ -6076,8 +6078,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     presets.append(toggleFilters, today, week, reset);
     const activeChips = element2("div", "ldt-cs-active-chips");
     activeChips.hidden = true;
-    const extras = element2("div", "ldt-cs-extras");
-    extras.dataset.collapsed = "false";
+    const extras2 = element2("div", "ldt-cs-extras");
+    extras2.dataset.collapsed = "false";
     const extrasInner = element2("div", "ldt-cs-extras-inner");
     const authorCard = element2("div", "ldt-cs-card ldt-cs-card--author");
     const authorField = element2("div", "ldt-cs-field ldt-cs-field--author");
@@ -6136,8 +6138,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     });
     mediaCard.append(mediaCaption, mediaInput, mediaRow);
     extrasInner.append(authorCard, dateCard, mediaCard);
-    extras.append(extrasInner);
-    form.append(hero, presets, activeChips, extras);
+    extras2.append(extrasInner);
+    form.append(hero, presets, activeChips, extras2);
     return {
       form,
       hero,
@@ -6155,7 +6157,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       today,
       week,
       reset,
-      extras,
+      extras: extras2,
       extrasInner,
       toggleFilters,
       toggleText,
@@ -10197,7 +10199,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // src/features/chat-standalone/lightbox.js
   var registeredLightboxCss = [];
   function setLightboxCss(css) {
-    if (Array.isArray(css)) registeredLightboxCss = css.filter((part) => typeof part === "string" && part);
+    if (Array.isArray(css)) registeredLightboxCss = css.filter((part2) => typeof part2 === "string" && part2);
     else if (typeof css === "string") registeredLightboxCss = css ? [css] : [];
   }
   var SVG_NS = "http://www.w3.org/2000/svg";
@@ -19684,8 +19686,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const wrap = el3("div", type);
     const matrix = type === "matrix";
     for (let i = 0; i < count; i++) {
-      const glyphs = matrix ? Math.random().toString(36).slice(2).toUpperCase() : i % 3 ? "•" : "❄";
-      const node = el3("span", "", glyphs);
+      const glyphs2 = matrix ? Math.random().toString(36).slice(2).toUpperCase() : i % 3 ? "•" : "❄";
+      const node = el3("span", "", glyphs2);
       node.style.left = (i + Math.random()) * 100 / count + "%";
       node.style.animationDuration = random(6, 15) + "s";
       node.style.animationDelay = -random(0, 15) + "s";
@@ -19879,9 +19881,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   function watchNativeChat(settings) {
     const mounts = /* @__PURE__ */ new Map();
     function remove(scroller) {
-      const mount = mounts.get(scroller);
-      mount?.sub?.destroy();
-      mount?.effects.destroy();
+      const mount2 = mounts.get(scroller);
+      mount2?.sub?.destroy();
+      mount2?.effects.destroy();
       mounts.delete(scroller);
     }
     function sync(scroller) {
@@ -23700,7 +23702,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // package.json with { type: 'json' }
   var package_default = {
     name: "ld-tweaks",
-    version: "1.160.1",
+    version: "1.162.1",
     private: true,
     description: "Linux DO 上的 Discourse 体验增强用户脚本",
     author: "0xyk3r",
@@ -24971,24 +24973,24 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     if (msg.edited) headerParts.push("(已编辑)");
     if (msg.deleted) headerParts.push("(已删除)");
     let body = typeof msg.message === "string" && msg.message.trim() ? msg.message.trim() : typeof msg.excerpt === "string" && msg.excerpt.trim() ? msg.excerpt.trim() : stripMessageHtml(msg.cooked || "").trim();
-    const extras = [];
+    const extras2 = [];
     if (Array.isArray(msg.uploads) && msg.uploads.length) {
       const names = msg.uploads.map((u) => u.filename || u.extension || "附件").filter(Boolean);
-      if (names.length) extras.push(`[附件: ${names.join(", ")}]`);
+      if (names.length) extras2.push(`[附件: ${names.join(", ")}]`);
     }
     if (msg.thread?.id) {
       const title = msg.thread.title ? ` ${msg.thread.title}` : "";
       const cnt = msg.thread.replyCount ? ` (${msg.thread.replyCount} 条回复)` : "";
-      extras.push(`[话题串 #${msg.thread.id}${title}${cnt}]`);
+      extras2.push(`[话题串 #${msg.thread.id}${title}${cnt}]`);
     }
     if (Array.isArray(msg.reactions) && msg.reactions.length) {
       const rx = msg.reactions.filter((r) => r?.emoji && Number(r.count) > 0).map((r) => `:${r.emoji}:×${r.count}`);
-      if (rx.length) extras.push(`[反应: ${rx.join(" ")}]`);
+      if (rx.length) extras2.push(`[反应: ${rx.join(" ")}]`);
     }
-    if (!body && !extras.length) {
+    if (!body && !extras2.length) {
       body = msg.deleted ? "[已删除消息]" : "[空消息]";
     }
-    const suffix = extras.length ? ` ${extras.join(" ")}` : "";
+    const suffix = extras2.length ? ` ${extras2.join(" ")}` : "";
     if (!body.includes("\n")) {
       return `- ${headerParts.join(" ")}: ${body}${suffix}`.trimEnd();
     }
@@ -33477,12 +33479,12 @@ ${titleLine}${mergedBody}
     if (!window.AudioContext) return;
     const audio = new AudioContext();
     const buffer = audio.createBuffer(1, Math.round(audio.sampleRate * 0.65), audio.sampleRate);
-    const samples = buffer.getChannelData(0);
+    const samples2 = buffer.getChannelData(0);
     let volume = 0;
-    for (let i = 0; i < samples.length; i++) {
+    for (let i = 0; i < samples2.length; i++) {
       if (Math.random() < 7e-4) volume = Math.random() * 0.23;
       volume *= 0.989;
-      samples[i] = (Math.random() - 0.5) * (0.024 + volume) * (1 - i / samples.length);
+      samples2[i] = (Math.random() - 0.5) * (0.024 + volume) * (1 - i / samples2.length);
     }
     const sound = audio.createBufferSource();
     sound.buffer = buffer;
@@ -33541,7 +33543,7 @@ ${titleLine}${mergedBody}
       });
       observer.observe(banner);
     }
-    function mount(target) {
+    function mount2(target) {
       if (owned.get(target)?.isConnected) return;
       if (target.matches(campaign)) return celebrate(target);
       let node;
@@ -33568,20 +33570,20 @@ ${titleLine}${mergedBody}
       stopSound = crackle();
     }
     if (s.fxFire && s.fxCrackle) document.addEventListener("click", onClick, true);
-    document.querySelectorAll(selector).forEach(mount);
+    document.querySelectorAll(selector).forEach(mount2);
     const unsubscribe = subscribePostMutations({
       onRecords(records) {
         for (const [target, node] of owned) {
           if (!target.isConnected) {
             node.remove();
             owned.delete(target);
-          } else if (!node.isConnected) mount(target);
+          } else if (!node.isConnected) mount2(target);
         }
         for (const record of records) {
           for (const node of record.addedNodes) {
             if (node.nodeType !== 1 || !node.isConnected) continue;
-            if (node.matches(selector)) mount(node);
-            if (node.childElementCount) node.querySelectorAll(selector).forEach(mount);
+            if (node.matches(selector)) mount2(node);
+            if (node.childElementCount) node.querySelectorAll(selector).forEach(mount2);
             if (s.fxCampaign && node.matches(".campaign-banner-progress-success")) {
               const banner = node.closest(campaign);
               if (banner) celebrate(banner);
@@ -33695,6 +33697,9 @@ ${titleLine}${mergedBody}
 
   // ldt-forum-ref:src/features/copy-markdown/index.js
   var initializeCopyMarkdown = forum["src/features/copy-markdown/index.js"].initializeCopyMarkdown;
+
+  // ldt-forum-ref:src/features/selection-actions/index.js
+  var initializeSelectionActions = forum["src/features/selection-actions/index.js"].initializeSelectionActions;
 
   // ldt-forum-ref:src/features/wide-reading/index.js
   var initializeWideReading = forum["src/features/wide-reading/index.js"].initializeWideReading;
@@ -34139,7 +34144,7 @@ ${titleLine}${mergedBody}
   var initializeUserStyles = forum["src/features/user-styles/index.js"].initializeUserStyles;
 
   // package.json
-  var version = "1.160.1";
+  var version = "1.162.1";
 
   // src/features/updates/version.js
   function parseVersion(value) {
@@ -34147,7 +34152,7 @@ ${titleLine}${mergedBody}
     const match = value.match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([\da-zA-Z-]+(?:\.[\da-zA-Z-]+)*))?(?:\+[\da-zA-Z-]+(?:\.[\da-zA-Z-]+)*)?$/);
     if (!match) return null;
     const release = match.slice(1, 4).map(Number), pre = match[4]?.split(".") || [];
-    if (release.some((part) => !Number.isSafeInteger(part)) || pre.some((part) => /^0\d+$/.test(part))) return null;
+    if (release.some((part2) => !Number.isSafeInteger(part2)) || pre.some((part2) => /^0\d+$/.test(part2))) return null;
     return { release, pre };
   }
   function compareVersions(left, right) {
@@ -36399,7 +36404,7 @@ ${body}
       const duplicates = entries.length - count;
       return "已保存 " + count + " 张" + (count ? "到默认分组" : "") + (duplicates ? "，已收藏 " + duplicates + " 张" : "") + (skipped ? "，跳过 " + skipped + " 个无效文件" : "") + "。";
     }
-    function mount(picker) {
+    function mount2(picker) {
       ensureStyle();
       const existing = galleries.get(picker);
       if (existing) {
@@ -36471,7 +36476,7 @@ ${body}
         galleries.delete(picker);
         if (picker.isConnected) active.add(picker);
       }
-      for (const picker of active) mount(picker);
+      for (const picker of active) mount2(picker);
     }
     function scheduleScan() {
       if (scanFrame) return;
@@ -36650,7 +36655,7 @@ ${body}
         if (!listeners || String(account) !== String(imageEmojiAccount())) return;
         for (const gallery of galleries.values()) gallery.refresh();
       }) || null;
-      for (const picker of [...livePickers]) mount(picker);
+      for (const picker of [...livePickers]) mount2(picker);
     }
     const unsubscribe = settingsStore.subscribe(sync);
     sync();
@@ -36775,6 +36780,306 @@ ${body}
     return { element: element3, sync, suspend, destroy: suspend };
   }
 
+  // src/ui/panel-popups.js
+  function clearableSearch(input) {
+    const field = el3("div", "clearable-search");
+    const clear = el3("button", "field-clear");
+    clear.type = "button";
+    clear.setAttribute("aria-label", "清空搜索");
+    clear.append(uiIcon("close"));
+    clear.addEventListener("click", () => {
+      input.value = "";
+      input.focus({ preventScroll: true });
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    field.append(input, clear);
+    return field;
+  }
+  var panels = /* @__PURE__ */ new WeakMap();
+  function mount(dialog, anchor, node, tip) {
+    for (const previous of dialog.querySelectorAll(":scope > .panel-float[inert]")) {
+      for (const animation of previous.getAnimations()) animation.finish();
+    }
+    node.setAttribute("popover", "manual");
+    node.classList.add("panel-float");
+    dialog.append(node);
+    const topLayer = showTopLayer(node);
+    const motion = createSurfaceTransition(node, { exitDuration: 125 });
+    const viewport = window.visualViewport;
+    function position() {
+      const width = viewport?.width ?? window.innerWidth;
+      const height = viewport?.height ?? window.innerHeight;
+      const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
+      const rect = anchor.getBoundingClientRect();
+      const space = Math.max(rect.top - top, height - rect.bottom + top) - 18;
+      node.style.setProperty("--available-width", width - 20 + "px");
+      const isDialog = node.getAttribute("role") === "dialog";
+      node.style.maxHeight = (!isDialog && space >= 165 ? Math.min(height - 20, space) : height - 20) + "px";
+      const origin = resolvePopoverOrigin(node, topLayer);
+      const w = node.offsetWidth, h = node.offsetHeight;
+      const centered = isDialog && h > space;
+      const center2 = rect.left + rect.width / 2 - left;
+      const pos = clampFloatingBox({
+        anchor: { top: rect.top - top, bottom: rect.bottom - top, left: center2 - w / 2, right: rect.right - left },
+        width: w,
+        height: h,
+        viewportWidth: width,
+        viewportHeight: height,
+        preferRight: !tip,
+        preferAbove: tip
+      });
+      node.style.left = pos.x + left - origin.originX + "px";
+      node.style.top = (centered ? (height - h) / 2 : Math.min(pos.y, height - h - 10)) + top - origin.originY + "px";
+      const x = Math.max(14, Math.min(w - 14, center2 - pos.x));
+      node.style.setProperty("--pivot", x + "px");
+      node.dataset.above = String(pos.flipY);
+      return centered ? "center" : pos.flipY ? "bottom" : "top";
+    }
+    const edge = position();
+    const y = edge === "top" ? -6 : 6;
+    motion.show({ from: { opacity: 0, scale: tip ? 0.96 : 0.935, y }, origin: "var(--pivot) " + edge });
+    const events = new AbortController();
+    for (const target of [window, viewport]) target?.addEventListener("resize", position, { signal: events.signal });
+    viewport?.addEventListener("scroll", position, { signal: events.signal });
+    function hide(immediate) {
+      events.abort();
+      node.removeAttribute("id");
+      node.setAttribute("aria-hidden", "true");
+      motion.hide({ immediate, exit: { y, scale: 0.96, opacity: 0 }, onHidden() {
+        hideTopLayer(node, topLayer);
+        node.remove();
+      } });
+    }
+    return { hide, position };
+  }
+  function openPanelPopup(anchor, node, options = {}) {
+    const panel = panels.get(anchor.closest("dialog"));
+    panel.show(anchor, node, options);
+    return panel.close;
+  }
+  function togglePanelPopup(anchor, show) {
+    if (anchor.getAttribute("aria-expanded") === "true") panels.get(anchor.closest("dialog")).close();
+    else show();
+  }
+  function installPanelPopups(dialog) {
+    let open, hover, timer, hideTip;
+    function clearTip(immediate = false) {
+      clearTimeout(timer);
+      hideTip?.(immediate);
+      if (hover?.getAttribute("aria-describedby") === "panel-tip") hover.removeAttribute("aria-describedby");
+      hover = hideTip = null;
+    }
+    function hint(event) {
+      if (event.pointerType === "touch" || event.buttons || dialog.dataset.closing) return;
+      const target = event.target.closest("[title], [data-tip]");
+      if (!target || target === hover || event.type === "focusin" && !target.matches(":focus-visible")) return;
+      if (target.title) {
+        target.dataset.tip = target.title;
+        target.removeAttribute("title");
+      }
+      if (open) return;
+      clearTip();
+      hover = target;
+      timer = setTimeout(() => {
+        if (!target.isConnected || !target.dataset.tip || !dialog.open) return;
+        const tip = el3("div", "panel-tip", target.dataset.tip);
+        tip.setAttribute("role", "tooltip");
+        tip.id = "panel-tip";
+        if (!target.hasAttribute("aria-describedby")) target.setAttribute("aria-describedby", tip.id);
+        hideTip = mount(dialog, target, tip, true).hide;
+      }, event.type === "focusin" ? 320 : 450);
+    }
+    function dismiss(restore = false, immediate = false) {
+      clearTip(immediate);
+      if (!open) return;
+      const { anchor, hide, onClose } = open;
+      open = null;
+      anchor.setAttribute("aria-expanded", "false");
+      anchor.removeAttribute("aria-controls");
+      anchor.removeAttribute("aria-activedescendant");
+      onClose?.();
+      if (restore) anchor.focus({ preventScroll: true });
+      hide(immediate);
+    }
+    function show(anchor, node, { onClose, keydown, controls: controls2 }) {
+      dismiss(false, true);
+      open = { anchor, node, onClose, keydown, ...mount(dialog, anchor, node, false) };
+      anchor.setAttribute("aria-expanded", "true");
+      anchor.setAttribute("aria-controls", controls2 || node.id);
+    }
+    panels.set(dialog, { show, close: () => dismiss(true) });
+    for (const event of ["pointerover", "focusin"]) dialog.addEventListener(event, hint);
+    for (const event of ["pointerout", "focusout"]) dialog.addEventListener(event, (e) => {
+      if (hover?.contains(e.target) && !hover.contains(e.relatedTarget)) clearTip();
+    });
+    for (const event of ["pointerdown", "focusin"]) dialog.addEventListener(event, (e) => {
+      clearTip();
+      if (event === "focusin" && e.target === dialog) return;
+      if (open && !open.node.contains(e.target) && !open.anchor.contains(e.target)) dismiss();
+    }, true);
+    dialog.addEventListener("scroll", (event) => {
+      clearTip();
+      if (!open || !event.target.contains(open.anchor)) return;
+      const area = event.target.getBoundingClientRect();
+      const a = open.anchor.getBoundingClientRect();
+      if (a.bottom <= area.top || a.top >= area.bottom) dismiss();
+      else open.position();
+    }, true);
+    dialog.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
+      if (event.key === "Escape" && (open || hideTip)) {
+        dismiss(true);
+      } else if (!open?.keydown?.(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+    dialog.addEventListener("cancel", (event) => {
+      if (!open) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dismiss(true);
+    });
+    return () => dismiss(false, true);
+  }
+
+  // src/ui/dropdown.js
+  var models = /* @__PURE__ */ new WeakMap();
+  var sequence = 0;
+  function setDropdownChoices(button3, choices) {
+    models.get(button3).choices = choices;
+    setDropdownValue(button3, button3.value);
+  }
+  function setDropdownValue(button3, value) {
+    const { choices, caption } = models.get(button3);
+    const label = choices.find(([id]) => id === value)?.[1] || "";
+    if (caption.textContent === label && button3.value === value) return;
+    const changed = !!button3.value && button3.value !== value;
+    button3.value = value;
+    caption.textContent = label;
+    if (changed) revealSurface(caption, 4);
+  }
+  function createDropdown(label, choices, icon = "settings", sample) {
+    const button3 = el3("button", "dropdown");
+    button3.type = "button";
+    button3.setAttribute("role", "combobox");
+    button3.setAttribute("aria-label", label);
+    button3.setAttribute("aria-haspopup", "listbox");
+    button3.setAttribute("aria-expanded", "false");
+    const caption = el3("span", "dropdown-label");
+    const arrow = el3("span", "dropdown-arrow");
+    arrow.append(createSvgIcon("m6 9 6 6 6-6", { className: "icon", strokeWidth: 2.3 }));
+    button3.append(caption, arrow);
+    models.set(button3, { choices, caption, label, icon, sample });
+    button3.addEventListener("click", () => togglePanelPopup(button3, () => showList(button3)));
+    button3.addEventListener("keydown", (event) => {
+      if (event.key === "/" || event.ctrlKey || event.metaKey || event.isComposing || event.altKey && event.key !== "ArrowDown") return;
+      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || event.key.length === 1 && event.key !== " ") {
+        event.preventDefault();
+        event.stopPropagation();
+        showList(button3, event.key);
+      }
+    });
+    return button3;
+  }
+  function showList(button3, initialKey) {
+    const { label, icon, choices, sample } = models.get(button3);
+    const menu2 = el3("div", "dropdown-menu");
+    const header = el3("div", "dropdown-heading");
+    header.append(uiIcon(icon), el3("span", "", label));
+    const list = el3("div", "dropdown-list");
+    list.id = "ldt-options-" + ++sequence;
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", label);
+    const pill = el3("div", "dropdown-pill");
+    pill.setAttribute("aria-hidden", "true");
+    list.append(pill);
+    menu2.append(header, list);
+    menu2.style.minWidth = "min(" + Math.min(320, Math.max(184, button3.offsetWidth)) + "px, var(--available-width))";
+    const entries = choices.map(([value, text, disabled], index) => {
+      const item = el3("div", "dropdown-option");
+      item.id = list.id + "-" + index;
+      item.dataset.value = value;
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", String(button3.value === value));
+      if (disabled) item.setAttribute("aria-disabled", "true");
+      if (sample) {
+        const thumbnail = sample(value);
+        thumbnail.setAttribute("aria-hidden", "true");
+        item.append(thumbnail);
+      }
+      item.append(el3("span", "dropdown-text", text));
+      if (button3.value === value) {
+        const check = el3("span", "dropdown-check");
+        check.append(uiIcon("check", "icon", 2.6));
+        item.append(check);
+      }
+      list.append(item);
+      return item;
+    });
+    const enabled = entries.filter((item) => !item.hasAttribute("aria-disabled"));
+    let current, prefix = "", lastKey = 0;
+    function highlight(item, scroll = true) {
+      if (!item || item === current) return;
+      current?.removeAttribute("data-current");
+      current = item;
+      item.dataset.current = "";
+      button3.setAttribute("aria-activedescendant", item.id);
+      if (scroll) {
+        const y = item.offsetTop;
+        if (y < list.scrollTop) list.scrollTop = y;
+        else if (y + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = y + item.offsetHeight - list.clientHeight;
+      }
+      positionMagneticPill(pill, item);
+    }
+    function choose(item) {
+      if (!item) return;
+      close();
+      if (button3.value === item.dataset.value) return;
+      setDropdownValue(button3, item.dataset.value);
+      button3.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    function navigate(key) {
+      const index = enabled.indexOf(current);
+      if (key === "Home") highlight(enabled[0]);
+      else if (key === "End") highlight(enabled.at(-1));
+      else if (key === "ArrowDown") highlight(enabled[index + 1]);
+      else if (key === "ArrowUp") highlight(enabled[index - 1]);
+      else if (key === " " || key === "Enter") choose(current);
+      else if (key.length === 1) {
+        const now = performance.now();
+        prefix = (now - lastKey < 700 ? prefix : "") + key.toLowerCase();
+        lastKey = now;
+        highlight(enabled.find((item) => item.querySelector(".dropdown-text").textContent.toLowerCase().startsWith(prefix)));
+      } else return false;
+      return true;
+    }
+    function option(event) {
+      return event.target.closest(".dropdown-option:not([aria-disabled])");
+    }
+    list.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "mouse") highlight(option(event), false);
+    });
+    list.addEventListener("mousedown", (event) => event.preventDefault());
+    list.addEventListener("click", (event) => choose(option(event)));
+    button3.focus({ preventScroll: true });
+    const close = openPanelPopup(button3, menu2, {
+      controls: list.id,
+      keydown(event) {
+        if (event.key === "Tab" || event.key === "/") {
+          close();
+          return false;
+        }
+        return !event.ctrlKey && !event.metaKey && navigate(event.key);
+      }
+    });
+    highlight(enabled.find((item) => item.dataset.value === button3.value) || enabled[0]);
+    if (initialKey && !initialKey.startsWith("Arrow")) navigate(initialKey);
+    if (entries.length <= 12) staggerReveal(entries, menu2.dataset.above === "true" ? -1 : 1);
+  }
+
+  // ldt-asset-ref:src/ui/panel-popups.css
+  var panel_popups_default = readAsset("src/ui/panel-popups.css");
+
   // ldt-forum-ref:src/features/boost/emoji-catalog.js
   var normalizeEmojiCatalog = forum["src/features/boost/emoji-catalog.js"].normalizeEmojiCatalog;
 
@@ -36857,7 +37162,7 @@ ${body}
     searchInput.spellcheck = false;
     const addDirectBtn = el11("button", "cqr-add-btn", "添加");
     addDirectBtn.type = "button";
-    searchRow.append(searchInput, addDirectBtn);
+    searchRow.append(clearableSearch(searchInput), addDirectBtn);
     const hint = el11("p", "cqr-hint");
     const candidates = el11("div", "cqr-candidates");
     candidates.setAttribute("role", "listbox");
@@ -36945,7 +37250,7 @@ ${body}
         slot.dataset.selected = String(index === selectedIndex);
         slot.setAttribute("role", "listitem");
         slot.setAttribute("aria-pressed", String(index === selectedIndex));
-        slot.title = `:${item.emoji}: · 点击编辑顺序或替换，拖拽可排序`;
+        slot.dataset.tip = `:${item.emoji}: · 点击编辑顺序或替换，拖拽可排序`;
         slot.setAttribute("aria-label", `第 ${index + 1} 格 ${item.label} (:${item.emoji}:)`);
         const thumb = el11("span", "cqr-thumb");
         renderEmojiThumb(thumb, item.emoji, item.glyph, urlByName.get(item.emoji.toLowerCase()) || "");
@@ -37011,8 +37316,8 @@ ${body}
       } else {
         pool = fallbackSuggestions.map((item) => ({ ...item, url: urlByName.get(item.emoji.toLowerCase()) || "" }));
       }
-      const filtered = cleanTerm ? pool.filter((item) => item.emoji.toLowerCase().includes(cleanTerm) || item.label.toLowerCase().includes(cleanTerm)) : pool;
-      const display = filtered.slice(0, 40);
+      const filtered2 = cleanTerm ? pool.filter((item) => item.emoji.toLowerCase().includes(cleanTerm) || item.label.toLowerCase().includes(cleanTerm)) : pool;
+      const display = filtered2.slice(0, 40);
       hint.textContent = selectedIndex >= 0 ? `正在替换第 ${selectedIndex + 1} 格：点击下方表情替换，或输入短代码后点「替换」。` : full ? "已满 15 枚：先点击上方任意一格，再选择表情进行替换，或移除后再添加。" : catalog ? `已加载论坛全部 ${catalog.length} 枚表情，点击即可加入快捷栏。` : "点击表情即可加入快捷栏；聚焦搜索框将加载论坛完整表情库。";
       const fragment = document.createDocumentFragment();
       for (const item of display) {
@@ -37023,7 +37328,7 @@ ${body}
         btn.dataset.used = String(used);
         btn.setAttribute("role", "option");
         btn.setAttribute("aria-selected", String(used));
-        btn.title = `:${item.emoji}:` + (used ? "（已在快捷栏中）" : "");
+        btn.dataset.tip = `:${item.emoji}:` + (used ? "（已在快捷栏中）" : "");
         const thumb = el11("span", "cqr-thumb");
         renderEmojiThumb(thumb, item.emoji, item.glyph, item.url);
         const name2 = el11("span", "cqr-candidate-name", item.emoji);
@@ -37154,7 +37459,7 @@ ${body}
     recordBtn.append(keycaps, actionTag);
     const resetBtn = el12("button", "csk-ghost-btn", "恢复默认");
     resetBtn.type = "button";
-    resetBtn.title = "恢复默认快捷键 (Alt + C)";
+    resetBtn.dataset.tip = "恢复默认快捷键 (Alt + C)";
     top.append(recordBtn, resetBtn);
     const hint = el12("div", "csk-hint");
     hint.hidden = true;
@@ -37215,9 +37520,9 @@ ${body}
         );
         return;
       }
-      info.parts.forEach((part, idx) => {
+      info.parts.forEach((part2, idx) => {
         if (idx > 0) keycaps.append(el12("span", "csk-plus", "+"));
-        keycaps.append(el12("kbd", "csk-kbd", part));
+        keycaps.append(el12("kbd", "csk-kbd", part2));
       });
     }
     function renderPresets() {
@@ -37406,23 +37711,255 @@ ${body}
   // ldt-asset-ref:src/features/chat-standalone/shortcut-editor.css
   var shortcut_editor_default = readAsset("src/features/chat-standalone/shortcut-editor.css");
 
-  // src/features/chat-styles/editor.js
-  function el13(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== void 0) node.textContent = text;
-    return node;
+  // ldt-asset-ref:src/features/clean-mode/preview.css
+  var preview_default2 = readAsset("src/features/clean-mode/preview.css");
+
+  // src/features/chat-styles/color-picker.js
+  function parseHex(value) {
+    const digits = value.trim().replace(/^#/, "").toLowerCase();
+    if (/^[\da-f]{6}$/.test(digits)) return "#" + digits;
+    if (/^[\da-f]{3}$/.test(digits)) return "#" + [...digits].map((c) => c + c).join("");
+    return "";
   }
+  function fromHex(code, previousHue = 0) {
+    const [r, g, b] = code.slice(1).match(/../g).map((c) => parseInt(c, 16) / 255);
+    const v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+    if (!d) return { h: previousHue, s: 0, v };
+    const sector = v === r ? (g - b) / d : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (sector + 6) % 6 * 60, s: d / v, v };
+  }
+  function toHex({ h, s, v }) {
+    return "#" + [5, 3, 1].map((offset) => {
+      const k = (offset + h / 60) % 6;
+      const channel = v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)));
+      return Math.round(255 * channel).toString(16).padStart(2, "0");
+    }).join("");
+  }
+  function hexField(name2) {
+    const input = el3("input", "chat-style-hex-input");
+    input.type = "text";
+    input.maxLength = 7;
+    input.spellcheck = false;
+    input.autocomplete = "off";
+    input.placeholder = "#RRGGBB";
+    input.setAttribute("aria-label", name2 + "十六进制色值");
+    return input;
+  }
+  function swatchRow(name2, swatches, pick) {
+    const bar = el3("div", "chat-style-swatches");
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", name2 + "精选色板");
+    for (const code of swatches) {
+      const button3 = el3("button", "chat-style-swatch");
+      button3.type = "button";
+      button3.dataset.swatch = code;
+      button3.dataset.tip = code.toUpperCase();
+      button3.style.setProperty("--swatch-color", code);
+      button3.setAttribute("aria-label", name2 + "推荐色 " + code.toUpperCase());
+      button3.addEventListener("click", () => pick(code));
+      bar.append(button3);
+    }
+    return bar;
+  }
+  function syncSwatches(bar, code, disabled = false) {
+    for (const button3 of bar.children) {
+      button3.disabled = disabled;
+      button3.setAttribute("aria-pressed", String(button3.dataset.swatch === code));
+    }
+  }
+  function slider(label, className, max, update) {
+    const track = el3("div", className);
+    track.tabIndex = 0;
+    track.setAttribute("role", "slider");
+    track.setAttribute("aria-label", label);
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", max);
+    const knob = el3("span", "color-pin");
+    track.append(knob);
+    const clamp2 = (n) => Math.max(0, Math.min(1, n));
+    function move(event) {
+      const rect = track.getBoundingClientRect();
+      update(clamp2((event.clientX - rect.left) / rect.width), clamp2((rect.bottom - event.clientY) / rect.height));
+    }
+    track.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      track.focus({ preventScroll: true });
+      track.setPointerCapture(event.pointerId);
+      move(event);
+      springSurface(knob, {}, { from: { scale: 0.75 }, preset: "pop", reset: true });
+    });
+    track.addEventListener("pointermove", (event) => {
+      if (track.hasPointerCapture(event.pointerId)) move(event);
+    });
+    return track;
+  }
+  function openMixer(trigger, { name: name2, author, swatches, onPick }) {
+    const original = trigger.value;
+    let hsv = fromHex(original), code = original;
+    const mixer = el3("div", "color-mixer");
+    mixer.id = "ldt-color-mixer";
+    mixer.setAttribute("role", "dialog");
+    mixer.setAttribute("aria-label", "调整" + name2 + "颜色");
+    const preview = trigger.closest("dialog").querySelector(".chat-style-preview .chat-style-scene");
+    const bg = author ? "--ldt-chat-" + author + "-bg" : "--ldt-chat-preview-surface";
+    const ink = author ? "--ldt-chat-" + author + "-ink" : "--ldt-chat-preview-ink";
+    const header = el3("div", "color-head");
+    const sample = el3("span", "color-sample", name2);
+    sample.prepend(uiIcon(author ? "bubbles" : "appearance"));
+    const revert = el3("button", "color-revert", "原色");
+    revert.type = "button";
+    revert.style.setProperty("--original", original);
+    revert.setAttribute("aria-label", "还原到 " + original);
+    revert.addEventListener("click", () => load(original));
+    header.append(sample, revert);
+    const plane = slider("饱和度与明度，左右调饱和度，上下调明度", "color-plane", 100, (s, v) => {
+      hsv.s = s;
+      hsv.v = v;
+      draw();
+    });
+    const hue = slider("色相", "color-hue", 360, (x) => {
+      hsv.h = x * 360;
+      draw();
+    });
+    const palette2 = swatchRow(name2, swatches, load);
+    const footer = el3("div", "color-footer");
+    const hex = hexField(name2);
+    const cancel = el3("button", "color-cancel", "取消");
+    const apply = el3("button", "color-apply", "应用");
+    cancel.type = apply.type = "button";
+    apply.prepend(uiIcon("check", "icon", 2.4));
+    footer.append(hex, cancel, apply);
+    mixer.append(header, plane, hue, palette2, footer);
+    function draw(editing = false) {
+      code = toHex(hsv);
+      const text = chatColorInk(code);
+      const s = Math.round(hsv.s * 100), v = Math.round(hsv.v * 100);
+      const h = Math.round(hsv.h);
+      mixer.style.setProperty("--mix", code);
+      mixer.style.setProperty("--mix-ink", text);
+      mixer.style.setProperty("--pure", "hsl(" + hsv.h + " 100% 50%)");
+      plane.style.setProperty("--x", hsv.s * 100 + "%");
+      plane.style.setProperty("--y", (1 - hsv.v) * 100 + "%");
+      hue.style.setProperty("--x", hsv.h / 3.6 + "%");
+      hue.setAttribute("aria-valuenow", h);
+      hue.setAttribute("aria-valuetext", h + "°");
+      plane.setAttribute("aria-valuenow", s);
+      plane.setAttribute("aria-valuetext", "饱和度 " + s + "%，明度 " + v + "%");
+      if (!editing) hex.value = code.toUpperCase();
+      hex.removeAttribute("aria-invalid");
+      apply.disabled = false;
+      syncSwatches(palette2, code);
+      preview.style.setProperty(bg, code === original ? "" : code);
+      preview.style.setProperty(ink, code === original ? "" : text);
+    }
+    function load(value) {
+      hsv = fromHex(value, hsv.h);
+      draw();
+    }
+    hex.addEventListener("input", () => {
+      const parsed = parseHex(hex.value);
+      apply.disabled = !parsed;
+      hex.setAttribute("aria-invalid", String(!parsed));
+      if (parsed) {
+        hsv = fromHex(parsed, hsv.h);
+        draw(true);
+      }
+    });
+    function keydown(event) {
+      const key = event.key;
+      if (key === "Tab" && (event.shiftKey ? event.target === revert : event.target === (apply.disabled ? cancel : apply))) {
+        close();
+        return true;
+      }
+      if (key === "Enter" && !event.target.matches("button")) {
+        apply.click();
+        return true;
+      }
+      if (event.target !== plane && event.target !== hue) return false;
+      if (!["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return false;
+      const step = event.shiftKey ? 10 : 1;
+      const channel = event.target === hue ? "h" : ["ArrowUp", "ArrowDown"].includes(key) ? "v" : "s";
+      const max = channel === "h" ? 360 : 1;
+      const delta = (key === "ArrowUp" || key === "ArrowRight" ? step : -step) / (max === 1 ? 100 : 1);
+      hsv[channel] = key === "Home" ? 0 : key === "End" ? max : Math.min(max, Math.max(0, hsv[channel] + delta));
+      draw();
+      return true;
+    }
+    const close = openPanelPopup(trigger, mixer, {
+      keydown,
+      onClose() {
+        preview.style.removeProperty(bg);
+        preview.style.removeProperty(ink);
+        preview.removeAttribute("data-mixing");
+      }
+    });
+    preview.dataset.mixing = "";
+    draw();
+    plane.focus({ preventScroll: true });
+    cancel.addEventListener("click", close);
+    apply.addEventListener("click", () => {
+      close();
+      if (code !== original) onPick(code);
+    });
+  }
+  function createColorField({ name: name2, author, swatches, onPick }) {
+    const field = el3("div", "chat-style-color-field");
+    const trigger = el3("button", "chat-style-color-label");
+    trigger.type = "button";
+    trigger.setAttribute("aria-label", "调整" + name2 + "颜色");
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-expanded", "false");
+    const info = el3("span", "chat-style-color-info");
+    const status = el3("span", "chat-style-color-status");
+    info.append(el3("span", "chat-style-color-title", name2), status);
+    const chip = el3("span", "chat-color-chip");
+    chip.append(uiIcon("pencil"));
+    trigger.append(info, chip);
+    const tools = el3("div", "chat-style-color-tools");
+    const hex = hexField(name2);
+    const palette2 = swatchRow(name2, swatches, onPick);
+    tools.append(hex, palette2);
+    field.append(trigger, tools);
+    let lastValid;
+    trigger.addEventListener("click", () => togglePanelPopup(trigger, () => {
+      openMixer(trigger, { name: name2, author, swatches, onPick });
+    }));
+    function commitHex() {
+      const value = parseHex(hex.value);
+      hex.value = (value || lastValid).toUpperCase();
+      if (value && value !== lastValid) onPick(value);
+    }
+    hex.addEventListener("change", commitHex);
+    hex.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commitHex();
+      }
+    });
+    return { element: field, sync(value, effective, disabled, message) {
+      field.dataset.disabled = String(disabled);
+      trigger.disabled = hex.disabled = disabled;
+      trigger.value = effective;
+      chip.style.backgroundColor = effective;
+      chip.style.color = chatColorInk(effective);
+      status.textContent = message || value.toUpperCase();
+      lastValid = value;
+      if (field.getRootNode().activeElement !== hex) hex.value = value.toUpperCase();
+      syncSwatches(palette2, value, disabled);
+    } };
+  }
+
+  // src/features/chat-styles/editor.js
   function scene(compact = false) {
-    const element3 = el13("div", "chat-style-scene" + (compact ? " compact" : ""));
+    const element3 = el3("div", "chat-style-scene" + (compact ? " compact" : ""));
     if (compact) element3.setAttribute("aria-hidden", "true");
     else element3.setAttribute("aria-label", "聊天样式效果预览");
     for (const [author, name2, message] of [["other", "佬友", "今天也在认真摸鱼。"], ["own", "我", "同款频道，慢慢聊。"]]) {
-      const row = el13("div", "chat-style-message");
+      const row = el3("div", "chat-style-message");
       row.dataset.author = author;
-      const avatar = el13("span", "chat-style-avatar", name2.slice(0, 1));
-      const content = el13("div", "chat-style-content");
-      content.append(el13("span", "chat-style-name", name2), el13(
+      const avatar = el3("span", "chat-style-avatar", name2.slice(0, 1));
+      const content = el3("div", "chat-style-content");
+      content.append(el3("span", "chat-style-name", name2), el3(
         "span",
         "chat-style-text",
         compact ? author === "own" ? "慢慢聊。" : "摸鱼中。" : message
@@ -37445,13 +37982,13 @@ ${body}
     }
   }
   function createChatStylePicker({ onChange }) {
-    const element3 = el13("div", "chat-style-picker");
-    const cards = el13("div", "chat-style-presets");
+    const element3 = el3("div", "chat-style-picker");
+    const cards = el3("div", "chat-style-presets");
     cards.setAttribute("role", "radiogroup");
     cards.setAttribute("aria-label", "聊天皮肤预设");
     for (const preset of chatStylePresets) {
-      const card = el13("label", "pick chat-style-pick");
-      const input = el13("input");
+      const card = el3("label", "pick chat-style-pick");
+      const input = el3("input");
       input.type = "radio";
       input.name = "ld-tweaks-chatStylePreset";
       input.value = preset.id;
@@ -37460,8 +37997,8 @@ ${body}
       });
       const thumbnail = scene(true);
       paintScene(thumbnail, resolveChatStyle({ chatStylePreset: preset.id }));
-      const meta = el13("div", "chat-style-meta");
-      meta.append(el13("strong", "", preset.name), el13("small", "", preset.description));
+      const meta = el3("div", "chat-style-meta");
+      meta.append(el3("strong", "", preset.name), el3("small", "", preset.description));
       card.append(input, thumbnail, meta);
       cards.append(card);
     }
@@ -37476,17 +38013,17 @@ ${body}
     } };
   }
   function createChatStylePreview() {
-    const element3 = el13("div", "chat-style-preview");
-    const frame = el13("div", "chat-preview-frame");
-    const bar = el13("div", "chat-preview-bar");
+    const element3 = el3("div", "chat-style-preview");
+    const frame = el3("div", "chat-preview-frame");
+    const bar = el3("div", "chat-preview-bar");
     bar.setAttribute("aria-hidden", "true");
-    const dots = el13("span", "chat-preview-dots");
-    dots.append(el13("i"), el13("i"), el13("i"));
-    const barTitle = el13("span", "chat-preview-title", "聊天室效果");
+    const dots = el3("span", "chat-preview-dots");
+    dots.append(el3("i"), el3("i"), el3("i"));
+    const barTitle = el3("span", "chat-preview-title", "聊天室效果");
     bar.append(dots, barTitle);
     const preview = scene();
     frame.append(bar, preview);
-    const caption = el13("p", "chat-style-caption");
+    const caption = el3("p", "chat-style-caption");
     element3.append(frame, caption);
     return { element: element3, sync(settings) {
       const appearance = resolveChatStyle(settings);
@@ -37498,107 +38035,38 @@ ${body}
   var backgroundSwatches = ["#ededed", "#f5f3ee", "#e9f2f7", "#fdf2f4", "#121210", "#182026"];
   var ownBubbleSwatches = ["#95ec69", "#3eb575", "#2b90ff", "#ffb003", "#ec4899", "#7c3aed"];
   var otherBubbleSwatches = ["#ffffff", "#f3f4f6", "#e5e7eb", "#2c2c2c", "#1f2937", "#312e2b"];
-  function parseHexInput(raw) {
-    const cleaned = String(raw || "").trim().replace(/^#/, "");
-    if (/^[0-9a-f]{6}$/i.test(cleaned)) return "#" + cleaned.toLowerCase();
-    if (/^[0-9a-f]{3}$/i.test(cleaned)) {
-      return "#" + cleaned.toLowerCase().split("").map((c) => c + c).join("");
-    }
-    return "";
-  }
-  function createColorControls({ swatches, ariaPrefix, onPick }) {
-    const tools = el13("div", "chat-style-color-tools");
-    const hex = el13("input", "chat-style-hex-input");
-    hex.type = "text";
-    hex.maxLength = 7;
-    hex.spellcheck = false;
-    hex.autocomplete = "off";
-    hex.placeholder = "#RRGGBB";
-    hex.setAttribute("aria-label", ariaPrefix + "十六进制色值");
-    let lastValid = "";
-    const commitHex = () => {
-      const parsed = parseHexInput(hex.value);
-      if (parsed) {
-        hex.value = parsed.toUpperCase();
-        if (parsed !== lastValid) onPick(parsed);
-      } else {
-        hex.value = lastValid ? lastValid.toUpperCase() : "";
-      }
-    };
-    hex.addEventListener("change", commitHex);
-    hex.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        commitHex();
-      }
-    });
-    const bar = el13("div", "chat-style-swatches");
-    bar.setAttribute("role", "group");
-    bar.setAttribute("aria-label", ariaPrefix + "精选色板");
-    const buttons = swatches.map((code) => {
-      const btn = el13("button", "chat-style-swatch");
-      btn.type = "button";
-      btn.dataset.swatch = code;
-      btn.style.setProperty("--swatch-color", code);
-      btn.title = code.toUpperCase();
-      btn.setAttribute("aria-label", `${ariaPrefix}推荐色 ${code.toUpperCase()}`);
-      btn.addEventListener("click", () => onPick(code));
-      bar.append(btn);
-      return btn;
-    });
-    tools.append(hex, bar);
-    return {
-      element: tools,
-      sync(activeHex, disabled) {
-        lastValid = (activeHex || "").toLowerCase();
-        hex.disabled = disabled;
-        const root = hex.getRootNode?.();
-        const active = root?.activeElement ?? document.activeElement;
-        if (active !== hex) hex.value = lastValid ? lastValid.toUpperCase() : "";
-        for (const btn of buttons) {
-          btn.disabled = disabled;
-          btn.setAttribute("aria-pressed", String(btn.dataset.swatch === lastValid));
-        }
-      }
-    };
+  function chatOptionSample(value) {
+    if (value === "preset") return uiIcon("appearance");
+    const sample = el3("span", "chat-option-sample");
+    sample.dataset.style = value;
+    return sample;
   }
   function createChatStyleBackgroundEditor({ onChange }) {
-    const element3 = el13("div", "chat-style-background-editor");
-    const choices = el13("div", "choices chat-style-background-choices");
+    const element3 = el3("div", "chat-style-background-editor");
+    const choices = el3("div", "choices chat-style-background-choices");
     choices.setAttribute("role", "radiogroup");
     choices.setAttribute("aria-label", "聊天背景来源");
-    const thumb = el13("span", "choice-thumb");
+    const thumb = el3("span", "choice-thumb");
     thumb.setAttribute("aria-hidden", "true");
     choices.append(thumb);
     for (const [id, name2] of chatStyleBackgroundModes) {
-      const label2 = el13("label", "pick");
-      const input = el13("input");
+      const label = el3("label", "pick");
+      const input = el3("input");
       input.type = "radio";
       input.name = "ld-tweaks-chatStyleBackground";
       input.value = id;
       input.addEventListener("change", () => {
         if (input.checked) onChange((latest) => ({ ...latest, mode: id }));
       });
-      label2.append(input, el13("span", "", name2));
-      choices.append(label2);
+      label.append(input, el3("span", "", name2));
+      choices.append(label);
     }
-    const field = el13("div", "chat-style-color-field");
-    const label = el13("label", "chat-style-color-label");
-    const color2 = el13("input");
-    color2.type = "color";
-    color2.setAttribute("aria-label", "自定义聊天背景色");
-    color2.addEventListener("change", () => onChange((latest) => ({ ...latest, color: color2.value })));
-    const info = el13("div", "chat-style-color-info");
-    const status = el13("span", "chat-style-color-status");
-    info.append(el13("span", "chat-style-color-title", "自定义底色"), status);
-    label.append(info, color2);
-    const extras = createColorControls({
+    const field = createColorField({
+      name: "自定义底色",
       swatches: backgroundSwatches,
-      ariaPrefix: "聊天背景",
-      onPick: (code) => onChange((latest) => ({ ...latest, color: code }))
+      onPick: (color2) => onChange((latest) => ({ ...latest, color: color2 }))
     });
-    field.append(label, extras.element);
-    element3.append(choices, field);
+    element3.append(choices, field.element);
     return { element: element3, sync(settings) {
       const background = normalizeChatStyleBackground(settings.chatStyleBackground);
       const disabled = settings.chatStylesEnabled === false;
@@ -37607,53 +38075,34 @@ ${body}
         input.disabled = disabled;
         input.checked = input.value === background.mode;
       }
-      color2.value = background.color;
-      color2.disabled = disabled || background.mode !== "custom";
-      field.dataset.disabled = String(color2.disabled);
-      status.textContent = background.mode === "custom" ? background.color.toUpperCase() : "选择「自定义颜色」后可调色";
-      extras.sync(background.mode === "custom" ? background.color : "", color2.disabled);
+      const custom = background.mode === "custom";
+      field.sync(custom ? background.color : "", background.color, disabled || !custom, custom ? "" : "选择「自定义颜色」后可调色");
     } };
   }
   function createChatStyleColorEditor({ onChange }) {
-    const element3 = el13("div", "chat-style-colors");
+    const element3 = el3("div", "chat-style-colors");
     const fields = [];
     for (const [author, name2, swatches] of [["own", "自己的气泡", ownBubbleSwatches], ["other", "其他人的气泡", otherBubbleSwatches]]) {
-      const field = el13("div", "chat-style-color-field");
-      const label = el13("label", "chat-style-color-label");
-      const input = el13("input");
-      input.type = "color";
-      input.dataset.author = author;
-      input.setAttribute("aria-label", name2 + "颜色");
-      input.addEventListener("change", () => onChange((latest) => ({ ...latest, [author]: input.value })));
-      const info = el13("div", "chat-style-color-info");
-      const status = el13("span", "chat-style-color-status");
-      info.append(el13("span", "chat-style-color-title", name2), status);
-      label.append(info, input);
-      const extras = createColorControls({
-        swatches,
-        ariaPrefix: name2,
-        onPick: (code) => onChange((latest) => ({ ...latest, [author]: code }))
-      });
-      const reset = el13("button", "chat-style-color-reset", "跟随皮肤");
+      const onPick = (color2) => onChange((latest) => ({ ...latest, [author]: color2 }));
+      const field = createColorField({ name: name2, author, swatches, onPick });
+      const reset = el3("button", "chat-style-color-reset", "跟随皮肤");
       reset.type = "button";
       reset.setAttribute("aria-label", name2 + "恢复跟随皮肤");
-      reset.addEventListener("click", () => onChange((latest) => ({ ...latest, [author]: "" })));
-      field.append(label, extras.element, reset);
-      element3.append(field);
-      fields.push({ author, input, reset, status, extras });
+      reset.addEventListener("click", () => onPick(""));
+      field.element.append(reset);
+      element3.append(field.element);
+      fields.push({ author, field, reset });
     }
     return { element: element3, sync(settings) {
       const appearance = resolveChatStyle(settings);
       const original = settings.chatStylesEnabled === false || appearance.preset.id === "original";
-      const hostMode = element3.getRootNode?.()?.host?.dataset?.mode;
-      const tone = hostMode === "dark" ? "dark" : "light";
+      const tone = element3.getRootNode()?.host?.dataset?.mode === "dark" ? "dark" : "light";
       element3.dataset.disabled = String(original);
-      for (const { author, input, reset, status, extras } of fields) {
-        input.disabled = original;
-        input.value = appearance.colors[author] || appearance.preset[tone]?.[author]?.[0] || appearance.preset.light?.[author]?.[0] || "#eeeeee";
-        reset.disabled = original || !appearance.colors[author];
-        status.textContent = appearance.colors[author] ? appearance.colors[author].toUpperCase() : "跟随皮肤";
-        extras.sync(appearance.colors[author] || "", original);
+      for (const { author, field, reset } of fields) {
+        const color2 = appearance.colors[author];
+        const effective = color2 || appearance.preset[tone]?.[author][0] || "#eeeeee";
+        reset.disabled = original || !color2;
+        field.sync(color2, effective, original, color2 ? "" : "跟随皮肤");
       }
     } };
   }
@@ -37683,7 +38132,7 @@ ${body}
     { key: "lottery", label: "抽奖", full: "抽奖提醒", icon: "lottery" }
   ];
   var DEFAULT_KEYWORD_SET = new Set(DEFAULT_ALERT_BLOCK_RULES.map((rule) => rule.keyword.toLowerCase()));
-  function el14(tag, className, text) {
+  function el13(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -37716,62 +38165,62 @@ ${body}
     else setTimeout(clear, 360);
   }
   function createAlertBlockRulesEditor({ onChange }) {
-    const element3 = el14("div", "abr-studio");
-    const bar = el14("div", "abr-bar");
-    const summary = el14("div", "abr-summary");
-    const statusPill = el14("span", "abr-status");
-    const statusDot = el14("span", "abr-status-dot");
+    const element3 = el13("div", "abr-studio");
+    const bar = el13("div", "abr-bar");
+    const summary = el13("div", "abr-summary");
+    const statusPill = el13("span", "abr-status");
+    const statusDot = el13("span", "abr-status-dot");
     statusDot.setAttribute("aria-hidden", "true");
-    const statusText = el14("span", "abr-status-text", "开启提醒后生效");
+    const statusText = el13("span", "abr-status-text", "开启提醒后生效");
     statusPill.append(statusDot, statusText);
-    const countStrip = el14("div", "abr-counts");
+    const countStrip = el13("div", "abr-counts");
     const countChips = /* @__PURE__ */ new Map();
     for (const ch of CHANNELS) {
-      const chip = el14("span", "abr-count-chip");
+      const chip = el13("span", "abr-count-chip");
       chip.dataset.channel = ch.key;
-      const dot = el14("span", "abr-count-dot");
+      const dot = el13("span", "abr-count-dot");
       dot.setAttribute("aria-hidden", "true");
-      const label = el14("span", "abr-count-label", ch.label);
-      const num = el14("strong", "abr-count-num", "0");
+      const label = el13("span", "abr-count-label", ch.label);
+      const num = el13("strong", "abr-count-num", "0");
       chip.append(dot, label, num);
       countStrip.append(chip);
       countChips.set(ch.key, { chip, num, last: -1 });
     }
     summary.append(statusPill, countStrip);
-    const actions = el14("div", "abr-actions");
-    const testBtn = el14("button", "abr-tool-btn abr-test-btn");
+    const actions = el13("div", "abr-actions");
+    const testBtn = el13("button", "abr-tool-btn abr-test-btn");
     testBtn.type = "button";
     testBtn.setAttribute("aria-expanded", "false");
-    testBtn.append(uiIcon("search"), el14("span", "", "试测"));
-    const resetBtn = el14("button", "abr-tool-btn abr-reset-btn");
+    testBtn.append(uiIcon("search"), el13("span", "", "试测"));
+    const resetBtn = el13("button", "abr-tool-btn abr-reset-btn");
     resetBtn.type = "button";
-    resetBtn.append(uiIcon("refresh"), el14("span", "", "恢复默认"));
-    resetBtn.title = "恢复默认屏蔽规则（muse、社区邀请码）";
+    resetBtn.append(uiIcon("refresh"), el13("span", "", "恢复默认"));
+    resetBtn.dataset.tip = "恢复默认屏蔽规则（muse、社区邀请码）";
     actions.append(testBtn, resetBtn);
     bar.append(summary, actions);
-    const simWrap = el14("div", "abr-sim-wrap");
-    const simPanel = el14("div", "abr-sim");
+    const simWrap = el13("div", "abr-sim-wrap");
+    const simPanel = el13("div", "abr-sim");
     simPanel.hidden = true;
-    const simInputWrap = el14("div", "abr-sim-input-wrap");
-    const simInput = el14("input", "abr-sim-input");
+    const simInputWrap = el13("div", "abr-sim-input-wrap");
+    const simInput = el13("input", "abr-sim-input");
     simInput.type = "text";
     simInput.placeholder = "输入任意帖子标题或正文片段，实时查看各类型是否被拦截…";
     simInput.setAttribute("aria-label", "试测屏蔽效果");
-    const simClear = el14("button", "abr-sim-clear");
+    const simClear = el13("button", "abr-sim-clear");
     simClear.type = "button";
     simClear.hidden = true;
     simClear.setAttribute("aria-label", "清空试测内容");
     simClear.append(uiIcon("close"));
     simInputWrap.append(uiIcon("spark"), simInput, simClear);
-    const simVerdicts = el14("div", "abr-sim-verdicts");
+    const simVerdicts = el13("div", "abr-sim-verdicts");
     const verdictNodes = /* @__PURE__ */ new Map();
     for (const ch of CHANNELS) {
-      const item = el14("div", "abr-verdict");
+      const item = el13("div", "abr-verdict");
       item.dataset.channel = ch.key;
       item.dataset.state = "idle";
-      const head = el14("span", "abr-verdict-head");
-      head.append(channelIcon(ch.icon), el14("span", "", ch.label));
-      const badge = el14("span", "abr-verdict-badge", "待测试");
+      const head = el13("span", "abr-verdict-head");
+      head.append(channelIcon(ch.icon), el13("span", "", ch.label));
+      const badge = el13("span", "abr-verdict-badge", "待测试");
       item.append(head, badge);
       simVerdicts.append(item);
       verdictNodes.set(ch.key, { item, badge, lastState: "idle" });
@@ -37786,29 +38235,29 @@ ${body}
       exitDuration: 140,
       origin: "top center"
     });
-    const composer = el14("div", "abr-composer");
-    const inputRow = el14("div", "abr-input-row");
-    const inputIcon = el14("span", "abr-input-icon");
+    const composer = el13("div", "abr-composer");
+    const inputRow = el13("div", "abr-input-row");
+    const inputIcon = el13("span", "abr-input-icon");
     inputIcon.setAttribute("aria-hidden", "true");
     inputIcon.append(uiIcon("filter"));
-    const input = el14("input", "abr-input");
+    const input = el13("input", "abr-input");
     input.type = "text";
     input.maxLength = MAX_KEYWORD_LENGTH;
     input.placeholder = "输入要屏蔽的关键词，按 Enter 添加…";
     input.setAttribute("aria-label", "新增屏蔽关键词");
     const draftChannels = { red: false, cdk: true, lottery: true };
-    const draftWrap = el14("div", "abr-draft-channels");
+    const draftWrap = el13("div", "abr-draft-channels");
     draftWrap.setAttribute("role", "group");
     draftWrap.setAttribute("aria-label", "新关键词默认屏蔽类型");
     const draftBtns = /* @__PURE__ */ new Map();
     for (const ch of CHANNELS) {
-      const btn = el14("button", "abr-pill abr-pill-draft");
+      const btn = el13("button", "abr-pill abr-pill-draft");
       btn.type = "button";
       btn.dataset.channel = ch.key;
       btn.dataset.active = String(draftChannels[ch.key]);
       btn.setAttribute("aria-pressed", String(draftChannels[ch.key]));
-      btn.title = `新关键词是否屏蔽${ch.full}`;
-      btn.append(channelIcon(ch.icon), el14("span", "abr-pill-text", ch.label));
+      btn.dataset.tip = `新关键词是否屏蔽${ch.full}`;
+      btn.append(channelIcon(ch.icon), el13("span", "abr-pill-text", ch.label));
       btn.addEventListener("click", () => {
         if (disabled) return;
         draftChannels[ch.key] = !draftChannels[ch.key];
@@ -37819,26 +38268,26 @@ ${body}
       draftWrap.append(btn);
       draftBtns.set(ch.key, btn);
     }
-    const addDivider = el14("span", "abr-composer-sep");
+    const addDivider = el13("span", "abr-composer-sep");
     addDivider.setAttribute("aria-hidden", "true");
-    const addBtn = el14("button", "abr-add-btn");
+    const addBtn = el13("button", "abr-add-btn");
     addBtn.type = "button";
     addBtn.disabled = true;
-    addBtn.append(uiIcon("plus"), el14("span", "", "添加"));
+    addBtn.append(uiIcon("plus"), el13("span", "", "添加"));
     inputRow.append(inputIcon, input, draftWrap, addDivider, addBtn);
-    const feedback = el14("div", "abr-feedback");
+    const feedback = el13("div", "abr-feedback");
     feedback.hidden = true;
     feedback.setAttribute("role", "status");
-    const suggestions = el14("div", "abr-suggestions");
+    const suggestions = el13("div", "abr-suggestions");
     suggestions.hidden = true;
     composer.append(inputRow, feedback, suggestions);
-    const undoWrap = el14("div", "abr-undo-wrap");
-    const undoBar = el14("div", "abr-undo");
+    const undoWrap = el13("div", "abr-undo-wrap");
+    const undoBar = el13("div", "abr-undo");
     undoBar.hidden = true;
-    const undoText = el14("span", "abr-undo-text");
-    const undoAction = el14("button", "abr-undo-btn", "撤销");
+    const undoText = el13("span", "abr-undo-text");
+    const undoAction = el13("button", "abr-undo-btn", "撤销");
     undoAction.type = "button";
-    const undoClose = el14("button", "abr-undo-close");
+    const undoClose = el13("button", "abr-undo-close");
     undoClose.type = "button";
     undoClose.setAttribute("aria-label", "关闭撤销提示");
     undoClose.append(uiIcon("close"));
@@ -37852,18 +38301,18 @@ ${body}
       exitDuration: 135,
       origin: "top center"
     });
-    const listShell = el14("div", "abr-list-shell");
-    const listEl = el14("div", "abr-list");
+    const listShell = el13("div", "abr-list-shell");
+    const listEl = el13("div", "abr-list");
     listEl.setAttribute("role", "list");
-    const emptyEl = el14("div", "abr-empty");
+    const emptyEl = el13("div", "abr-empty");
     emptyEl.hidden = true;
-    const emptyIcon = el14("span", "abr-empty-icon");
+    const emptyIcon = el13("span", "abr-empty-icon");
     emptyIcon.setAttribute("aria-hidden", "true");
     emptyIcon.append(uiIcon("filter"));
     emptyEl.append(
       emptyIcon,
-      el14("strong", "abr-empty-title", "暂无屏蔽关键词"),
-      el14("span", "abr-empty-sub", "在上方输入关键词，可分别勾选是否屏蔽红包、CDK 或抽奖提醒。")
+      el13("strong", "abr-empty-title", "暂无屏蔽关键词"),
+      el13("span", "abr-empty-sub", "在上方输入关键词，可分别勾选是否屏蔽红包、CDK 或抽奖提醒。")
     );
     listShell.append(listEl, emptyEl);
     element3.append(bar, simWrap, composer, undoWrap, listShell);
@@ -37966,13 +38415,13 @@ ${body}
         return;
       }
       suggestions.hidden = false;
-      suggestions.append(el14("span", "abr-suggest-label", "常用推荐"));
+      suggestions.append(el13("span", "abr-suggest-label", "常用推荐"));
       for (const preset of missing) {
-        const chip = el14("button", "abr-suggest-chip");
+        const chip = el13("button", "abr-suggest-chip");
         chip.type = "button";
         chip.disabled = disabled;
-        chip.append(uiIcon("plus"), el14("span", "", preset.keyword));
-        chip.title = `一键添加「${preset.keyword}」（默认屏蔽 CDK 与抽奖）`;
+        chip.append(uiIcon("plus"), el13("span", "", preset.keyword));
+        chip.dataset.tip = `一键添加「${preset.keyword}」（默认屏蔽 CDK 与抽奖）`;
         chip.addEventListener("click", () => {
           if (disabled) return;
           addRule(preset.keyword, { red: preset.red, cdk: preset.cdk, lottery: preset.lottery });
@@ -38046,7 +38495,7 @@ ${body}
         pill.disabled = disabled;
         pill.dataset.active = String(active);
         pill.setAttribute("aria-pressed", String(active));
-        pill.title = active ? `已屏蔽含「${rule.keyword}」的${ch.full}（点击取消）` : `点击屏蔽含「${rule.keyword}」的${ch.full}`;
+        pill.dataset.tip = active ? `已屏蔽含「${rule.keyword}」的${ch.full}（点击取消）` : `点击屏蔽含「${rule.keyword}」的${ch.full}`;
       }
     }
     function finishInlineEdit(key, commit) {
@@ -38096,29 +38545,29 @@ ${body}
       entry.editInput.select();
     }
     function createRowNode(rule) {
-      const node = el14("div", "abr-rule");
+      const node = el13("div", "abr-rule");
       node.setAttribute("role", "listitem");
-      const left = el14("div", "abr-rule-left");
-      const keywordLabel = el14("label", "abr-keyword-label");
-      const keywordText = el14("span", "abr-keyword-text user-value", rule.keyword);
-      const keywordBtn = el14("button", "abr-keyword-btn");
+      const left = el13("div", "abr-rule-left");
+      const keywordLabel = el13("label", "abr-keyword-label");
+      const keywordText = el13("span", "abr-keyword-text user-value", rule.keyword);
+      const keywordBtn = el13("button", "abr-keyword-btn");
       keywordBtn.type = "button";
       keywordBtn.append(uiIcon("pencil"));
       keywordLabel.append(keywordText, keywordBtn);
-      const editInput = el14("input", "abr-edit-input");
+      const editInput = el13("input", "abr-edit-input");
       editInput.type = "text";
       editInput.maxLength = MAX_KEYWORD_LENGTH;
       editInput.hidden = true;
       editInput.setAttribute("aria-label", "修改屏蔽关键词");
-      const tags = el14("span", "abr-tags");
-      const defaultTag = el14("span", "abr-tag abr-tag-default", "默认");
-      const pausedTag = el14("span", "abr-tag abr-tag-paused", "已暂停");
-      const hitTag = el14("span", "abr-tag abr-tag-hit", "命中");
+      const tags = el13("span", "abr-tags");
+      const defaultTag = el13("span", "abr-tag abr-tag-default", "默认");
+      const pausedTag = el13("span", "abr-tag abr-tag-paused", "已暂停");
+      const hitTag = el13("span", "abr-tag abr-tag-hit", "命中");
       hitTag.hidden = true;
       tags.append(defaultTag, pausedTag, hitTag);
       left.append(keywordLabel, editInput, tags);
-      const right = el14("div", "abr-rule-right");
-      const pillsWrap = el14("div", "abr-pills");
+      const right = el13("div", "abr-rule-right");
+      const pillsWrap = el13("div", "abr-pills");
       pillsWrap.setAttribute("role", "group");
       pillsWrap.setAttribute("aria-label", "屏蔽提醒类型");
       const pills = /* @__PURE__ */ new Map();
@@ -38137,12 +38586,12 @@ ${body}
         rule
       };
       for (const ch of CHANNELS) {
-        const pill = el14("button", "abr-pill");
+        const pill = el13("button", "abr-pill");
         pill.type = "button";
         pill.dataset.channel = ch.key;
-        const dot = el14("span", "abr-pill-dot");
+        const dot = el13("span", "abr-pill-dot");
         dot.setAttribute("aria-hidden", "true");
-        pill.append(channelIcon(ch.icon), el14("span", "abr-pill-text", ch.label), dot);
+        pill.append(channelIcon(ch.icon), el13("span", "abr-pill-text", ch.label), dot);
         pill.addEventListener("click", () => {
           if (disabled) return;
           const key = entry.key;
@@ -38153,7 +38602,7 @@ ${body}
         pillsWrap.append(pill);
         pills.set(ch.key, pill);
       }
-      const delBtn = el14("button", "abr-del-btn");
+      const delBtn = el13("button", "abr-del-btn");
       delBtn.type = "button";
       delBtn.append(uiIcon("close"));
       delBtn.addEventListener("click", () => removeRule(entry.key));
@@ -38456,7 +38905,7 @@ ${body}
   var filter_editor_default = readAsset("src/features/red-packets/filter-editor.css");
 
   // src/features/red-packets/keywords-editor.js
-  function el15(tag, className, text) {
+  function el14(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -38479,51 +38928,51 @@ ${body}
     else setTimeout(clear, 300);
   }
   function createRedPacketKeywordsEditor({ onChange }) {
-    const element3 = el15("div", "rpk-editor");
-    const toolbar = el15("div", "rpk-toolbar");
-    const summary = el15("div", "rpk-summary");
-    const status = el15("span", "rpk-status");
-    const statusDot = el15("span", "rpk-status-dot");
+    const element3 = el14("div", "rpk-editor");
+    const toolbar = el14("div", "rpk-toolbar");
+    const summary = el14("div", "rpk-summary");
+    const status = el14("span", "rpk-status");
+    const statusDot = el14("span", "rpk-status-dot");
     statusDot.setAttribute("aria-hidden", "true");
-    const statusText = el15("span", "rpk-status-text", "开启提醒后生效");
+    const statusText = el14("span", "rpk-status-text", "开启提醒后生效");
     status.append(statusDot, statusText);
-    const count = el15("span", "rpk-count");
+    const count = el14("span", "rpk-count");
     summary.append(status, count);
-    const reset = el15("button", "rpk-reset");
+    const reset = el14("button", "rpk-reset");
     reset.type = "button";
-    reset.title = `恢复默认关键词（${DEFAULT_RED_PACKET_NOTICE_KEYWORDS.join("、")}）`;
-    const resetText = el15("span", "", "恢复默认");
+    reset.dataset.tip = `恢复默认关键词（${DEFAULT_RED_PACKET_NOTICE_KEYWORDS.join("、")}）`;
+    const resetText = el14("span", "", "恢复默认");
     reset.append(uiIcon("refresh"), resetText);
     toolbar.append(summary, reset);
-    const composer = el15("div", "rpk-composer");
-    const inputRow = el15("div", "rpk-input-row");
-    const inputIcon = el15("span", "rpk-input-icon");
+    const composer = el14("div", "rpk-composer");
+    const inputRow = el14("div", "rpk-input-row");
+    const inputIcon = el14("span", "rpk-input-icon");
     inputIcon.setAttribute("aria-hidden", "true");
     inputIcon.append(uiIcon("search"));
-    const input = el15("input", "rpk-input");
+    const input = el14("input", "rpk-input");
     input.type = "text";
     input.maxLength = MAX_KEYWORD_LENGTH;
     input.placeholder = "输入关键词或域名，按 Enter 添加…";
     input.setAttribute("aria-label", "添加识别关键词");
-    const add = el15("button", "rpk-add");
+    const add = el14("button", "rpk-add");
     add.type = "button";
     add.disabled = true;
-    add.append(uiIcon("plus"), el15("span", "", "添加"));
+    add.append(uiIcon("plus"), el14("span", "", "添加"));
     inputRow.append(inputIcon, input, add);
     composer.append(inputRow);
-    const feedback = el15("div", "rpk-feedback");
+    const feedback = el14("div", "rpk-feedback");
     feedback.hidden = true;
     feedback.setAttribute("role", "status");
-    const list = el15("div", "rpk-list");
+    const list = el14("div", "rpk-list");
     list.setAttribute("role", "list");
-    const empty = el15("div", "rpk-empty");
-    const emptyIcon = el15("span", "rpk-empty-icon");
+    const empty = el14("div", "rpk-empty");
+    const emptyIcon = el14("span", "rpk-empty-icon");
     emptyIcon.setAttribute("aria-hidden", "true");
     emptyIcon.append(uiIcon("search"));
     empty.append(
       emptyIcon,
-      el15("strong", "rpk-empty-title", "暂无识别关键词"),
-      el15("span", "rpk-empty-help", "在上方输入词语或域名，命中新帖标题、正文或链接时就会提醒。")
+      el14("strong", "rpk-empty-title", "暂无识别关键词"),
+      el14("span", "rpk-empty-help", "在上方输入词语或域名，命中新帖标题、正文或链接时就会提醒。")
     );
     element3.append(toolbar, composer, feedback, list, empty);
     let current = cloneDefaultRedPacketNoticeKeywords();
@@ -38567,7 +39016,7 @@ ${body}
       status.dataset.empty = String(!disabled && current.length === 0);
       statusText.textContent = disabled ? "开启提醒后生效" : current.length > 0 ? "识别生效中" : "未配置关键词";
       count.textContent = `${current.length} / ${MAX_RED_PACKET_NOTICE_KEYWORDS}`;
-      count.title = `已配置 ${current.length} 项，最多 ${MAX_RED_PACKET_NOTICE_KEYWORDS} 项，每项最多 ${MAX_KEYWORD_LENGTH} 字`;
+      count.dataset.tip = `已配置 ${current.length} 项，最多 ${MAX_RED_PACKET_NOTICE_KEYWORDS} 项，每项最多 ${MAX_KEYWORD_LENGTH} 字`;
       reset.disabled = disabled || sameRedPacketNoticeKeywords(current, DEFAULT_RED_PACKET_NOTICE_KEYWORDS);
     }
     function updateComposer() {
@@ -38588,9 +39037,9 @@ ${body}
     function updateChipNode(entry, keyword) {
       entry.keyword = keyword;
       entry.textEl.textContent = keyword;
-      entry.editLabel.title = `点击编辑「${keyword}」`;
+      entry.editLabel.dataset.tip = `点击编辑「${keyword}」`;
       entry.editBtn.setAttribute("aria-label", `编辑关键词 ${keyword}`);
-      entry.removeBtn.title = `移除「${keyword}」`;
+      entry.removeBtn.dataset.tip = `移除「${keyword}」`;
       entry.removeBtn.setAttribute("aria-label", `移除关键词 ${keyword}`);
       entry.editInput.setAttribute("aria-label", `修改关键词 ${keyword}`);
       if (editingKey !== entry.key) entry.editInput.value = keyword;
@@ -38660,31 +39109,31 @@ ${body}
       entry.editInput.select();
     }
     function createChipNode(keyword) {
-      const node = el15("div", "rpk-chip");
+      const node = el14("div", "rpk-chip");
       node.setAttribute("role", "listitem");
       node.dataset.editing = "false";
-      const editLabel = el15("label", "rpk-edit-label");
-      const textEl = el15("span", "rpk-chip-text user-value", keyword);
-      const editBtn = el15("button", "rpk-edit");
+      const editLabel = el14("label", "rpk-edit-label");
+      const textEl = el14("span", "rpk-chip-text user-value", keyword);
+      const editBtn = el14("button", "rpk-edit");
       editBtn.type = "button";
       editBtn.append(uiIcon("pencil"));
       editLabel.append(textEl, editBtn);
-      const removeBtn = el15("button", "rpk-remove");
+      const removeBtn = el14("button", "rpk-remove");
       removeBtn.type = "button";
       removeBtn.append(uiIcon("close"));
-      const editBox = el15("div", "rpk-edit-box");
+      const editBox = el14("div", "rpk-edit-box");
       editBox.hidden = true;
-      const editInput = el15("input", "rpk-inline-input");
+      const editInput = el14("input", "rpk-inline-input");
       editInput.type = "text";
       editInput.maxLength = MAX_KEYWORD_LENGTH;
-      const confirmBtn = el15("button", "rpk-edit-btn rpk-edit-confirm");
+      const confirmBtn = el14("button", "rpk-edit-btn rpk-edit-confirm");
       confirmBtn.type = "button";
-      confirmBtn.title = "保存（Enter）";
+      confirmBtn.dataset.tip = "保存（Enter）";
       confirmBtn.setAttribute("aria-label", "保存修改");
       confirmBtn.append(uiIcon("check"));
-      const cancelBtn = el15("button", "rpk-edit-btn rpk-edit-cancel");
+      const cancelBtn = el14("button", "rpk-edit-btn rpk-edit-cancel");
       cancelBtn.type = "button";
-      cancelBtn.title = "取消（Esc）";
+      cancelBtn.dataset.tip = "取消（Esc）";
       cancelBtn.setAttribute("aria-label", "取消编辑");
       cancelBtn.append(uiIcon("close"));
       editBox.append(editInput, confirmBtn, cancelBtn);
@@ -38909,7 +39358,7 @@ ${body}
   var sameBlockedRedPacketTypes = forum["src/features/red-packets/packet-types.js"].sameBlockedRedPacketTypes;
 
   // src/features/red-packets/types-editor.js
-  function el16(tag, className, text) {
+  function el15(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -38932,53 +39381,53 @@ ${body}
     else setTimeout(clear, 300);
   }
   function createRedPacketBlockedTypesEditor({ onChange }) {
-    const element3 = el16("div", "rpt-editor");
-    const toolbar = el16("div", "rpt-toolbar");
-    const summary = el16("div", "rpt-summary");
-    const status = el16("span", "rpt-status");
-    const statusDot = el16("span", "rpt-status-dot");
+    const element3 = el15("div", "rpt-editor");
+    const toolbar = el15("div", "rpt-toolbar");
+    const summary = el15("div", "rpt-summary");
+    const status = el15("span", "rpt-status");
+    const statusDot = el15("span", "rpt-status-dot");
     statusDot.setAttribute("aria-hidden", "true");
-    const statusText = el16("span", "rpt-status-text", "开启提醒后生效");
+    const statusText = el15("span", "rpt-status-text", "开启提醒后生效");
     status.append(statusDot, statusText);
-    const count = el16("span", "rpt-count");
+    const count = el15("span", "rpt-count");
     summary.append(status, count);
-    const reset = el16("button", "rpt-reset");
+    const reset = el15("button", "rpt-reset");
     reset.type = "button";
-    reset.title = "恢复默认屏蔽玩法（拼一刀 / 砍价裂变）";
-    const resetText = el16("span", "", "恢复默认");
+    reset.dataset.tip = "恢复默认屏蔽玩法（拼一刀 / 砍价裂变）";
+    const resetText = el15("span", "", "恢复默认");
     reset.append(uiIcon("refresh"), resetText);
     toolbar.append(summary, reset);
-    const composer = el16("div", "rpt-composer");
-    const inputRow = el16("div", "rpt-input-row");
-    const inputIcon = el16("span", "rpt-input-icon");
+    const composer = el15("div", "rpt-composer");
+    const inputRow = el15("div", "rpt-input-row");
+    const inputIcon = el15("span", "rpt-input-icon");
     inputIcon.setAttribute("aria-hidden", "true");
     inputIcon.append(uiIcon("filter"));
-    const input = el16("input", "rpt-input");
+    const input = el15("input", "rpt-input");
     input.type = "text";
     input.maxLength = MAX_BLOCKED_RED_PACKET_TYPE_LENGTH;
     input.placeholder = "输入附带网页域名或玩法关键词，按 Enter 添加…";
     input.setAttribute("aria-label", "添加屏蔽玩法规则");
-    const add = el16("button", "rpt-add");
+    const add = el15("button", "rpt-add");
     add.type = "button";
     add.disabled = true;
-    add.append(uiIcon("plus"), el16("span", "", "添加"));
+    add.append(uiIcon("plus"), el15("span", "", "添加"));
     inputRow.append(inputIcon, input, add);
     composer.append(inputRow);
-    const feedback = el16("div", "rpt-feedback");
+    const feedback = el15("div", "rpt-feedback");
     feedback.hidden = true;
     feedback.setAttribute("role", "status");
-    const presetsRow = el16("div", "rpt-presets");
+    const presetsRow = el15("div", "rpt-presets");
     presetsRow.hidden = true;
-    const list = el16("div", "rpt-list");
+    const list = el15("div", "rpt-list");
     list.setAttribute("role", "list");
-    const empty = el16("div", "rpt-empty");
-    const emptyIcon = el16("span", "rpt-empty-icon");
+    const empty = el15("div", "rpt-empty");
+    const emptyIcon = el15("span", "rpt-empty-icon");
     emptyIcon.setAttribute("aria-hidden", "true");
     emptyIcon.append(uiIcon("filter"));
     empty.append(
       emptyIcon,
-      el16("strong", "rpt-empty-title", "暂无屏蔽玩法"),
-      el16("span", "rpt-empty-help", "可点击内置预设或输入附带网页域名（如 fission.lafi.sh）、玩法关键词，命中时自动跳过。")
+      el15("strong", "rpt-empty-title", "暂无屏蔽玩法"),
+      el15("span", "rpt-empty-help", "可点击内置预设或输入附带网页域名（如 fission.lafi.sh）、玩法关键词，命中时自动跳过。")
     );
     element3.append(toolbar, composer, feedback, presetsRow, list, empty);
     let current = cloneDefaultBlockedRedPacketTypes();
@@ -39042,13 +39491,13 @@ ${body}
         return;
       }
       presetsRow.hidden = false;
-      presetsRow.append(el16("span", "rpt-presets-label", "内置预设"));
+      presetsRow.append(el15("span", "rpt-presets-label", "内置预设"));
       for (const preset of missing) {
-        const btn = el16("button", "rpt-preset-chip");
+        const btn = el15("button", "rpt-preset-chip");
         btn.type = "button";
         btn.disabled = disabled;
-        btn.title = `添加预设「${preset.label}」（${preset.summary}）`;
-        btn.append(uiIcon("plus"), el16("span", "", preset.label));
+        btn.dataset.tip = `添加预设「${preset.label}」（${preset.summary}）`;
+        btn.append(uiIcon("plus"), el15("span", "", preset.label));
         btn.addEventListener("click", () => addEntry(preset.id));
         presetsRow.append(btn);
       }
@@ -39056,32 +39505,32 @@ ${body}
     function createItemNode(entry) {
       const preset = findRedPacketTypePreset(entry);
       const isCodeMode = !preset && (entry.toLowerCase() === "mode:code" || entry === "代码判定");
-      const node = el16("div", "rpt-item");
+      const node = el15("div", "rpt-item");
       node.setAttribute("role", "listitem");
       node.dataset.preset = String(Boolean(preset));
       if (isCodeMode) node.dataset.mode = "code";
-      const leading = el16("span", "rpt-item-icon");
+      const leading = el15("span", "rpt-item-icon");
       leading.setAttribute("aria-hidden", "true");
       leading.append(uiIcon(preset ? "redPacket" : isCodeMode ? "spark" : "filter"));
-      const body = el16("div", "rpt-item-body");
-      const head = el16("div", "rpt-item-head");
-      const title = el16("span", "rpt-item-title", preset ? preset.label : entry);
+      const body = el15("div", "rpt-item-body");
+      const head = el15("div", "rpt-item-head");
+      const title = el15("span", "rpt-item-title", preset ? preset.label : entry);
       if (!preset) title.classList.add("user-value");
       head.append(title);
       if (preset) {
-        head.append(el16("span", "rpt-badge", "预设"));
+        head.append(el15("span", "rpt-badge", "预设"));
       } else if (isCodeMode) {
-        head.append(el16("span", "rpt-badge rpt-badge-mode", "全部代码判定"));
+        head.append(el15("span", "rpt-badge rpt-badge-mode", "全部代码判定"));
       }
       body.append(head);
-      if (preset?.summary) body.append(el16("span", "rpt-item-sub", preset.summary));
-      const left = el16("div", "rpt-item-left");
+      if (preset?.summary) body.append(el15("span", "rpt-item-sub", preset.summary));
+      const left = el15("div", "rpt-item-left");
       left.append(leading, body);
-      const removeBtn = el16("button", "rpt-remove");
+      const removeBtn = el15("button", "rpt-remove");
       removeBtn.type = "button";
       removeBtn.disabled = disabled;
       const label = preset ? preset.label : entry;
-      removeBtn.title = `移除「${label}」`;
+      removeBtn.dataset.tip = `移除「${label}」`;
       removeBtn.setAttribute("aria-label", `移除屏蔽玩法 ${label}`);
       removeBtn.append(uiIcon("close"));
       removeBtn.addEventListener("click", () => removeEntry(entry.toLowerCase()));
@@ -39242,6 +39691,344 @@ ${body}
   // ldt-asset-ref:src/features/red-packets/types-editor.css
   var types_editor_default = readAsset("src/features/red-packets/types-editor.css");
 
+  // ldt-forum-ref:src/features/selection-actions/actions.js
+  var actionVisible = forum["src/features/selection-actions/actions.js"].actionVisible;
+  var actionsForEditor = forum["src/features/selection-actions/actions.js"].actionsForEditor;
+  var conditionsFor = forum["src/features/selection-actions/actions.js"].conditionsFor;
+  var decodeBase64 = forum["src/features/selection-actions/actions.js"].decodeBase64;
+
+  // src/features/selection-actions/sorter.js
+  function reorder(items, from, to) {
+    const next = items.slice();
+    next.splice(to, 0, ...next.splice(from, 1));
+    return next;
+  }
+  function moveRow(row, from, to) {
+    while (from < to) {
+      row.before(row.nextElementSibling);
+      from++;
+    }
+    while (from > to) {
+      row.after(row.previousElementSibling);
+      from--;
+    }
+  }
+  function scrollBounds(main2) {
+    const { top, bottom } = main2.getBoundingClientRect();
+    const header = main2.querySelector(".section-jumps:not([hidden])");
+    return { top: header ? header.getBoundingClientRect().bottom : top, bottom };
+  }
+  function revealRow(row) {
+    const main2 = row.closest("main");
+    const bounds = scrollBounds(main2);
+    const top = row.parentElement.getBoundingClientRect().top + row.offsetTop;
+    const delta = Math.min(0, top - bounds.top) || Math.max(0, top + row.offsetHeight - bounds.bottom);
+    if (delta) main2.scrollBy({ top: delta, behavior: reducedMotion() ? "instant" : "smooth" });
+  }
+  function createActionSorter(list, { getItems, preview, commit }) {
+    let drag;
+    list.addEventListener("keydown", (event) => {
+      if (drag) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          cancel();
+        }
+        return;
+      }
+      if (!event.target.matches(".sa-grip:enabled")) return;
+      const row = event.target.closest("li");
+      const from = [...list.children].indexOf(row);
+      const end = list.children.length - 1;
+      const to = { ArrowUp: from - 1, ArrowDown: from + 1, Home: 0, End: end }[event.key];
+      if (to === void 0) return;
+      event.preventDefault();
+      if (to < 0 || to > end || to === from) return;
+      const next = reorder(getItems(), from, to);
+      flipNodes(list.children, () => moveRow(row, from, to), { preset: "snappy" });
+      commit(next);
+      revealRow(row);
+    });
+    function position() {
+      const { row, card, from, y, offset, step } = drag;
+      const dy = y - list.getBoundingClientRect().top - offset;
+      const last = list.children.length - 1;
+      const distance = Math.max(-from * step, Math.min((last - from) * step, dy));
+      const to = from + Math.round(distance / step);
+      if (drag.to !== to) {
+        flipNodes(drag.siblings, () => moveRow(row, drag.to, to), { preset: "snappy" });
+        drag.to = to;
+        preview(reorder(getItems(), from, to));
+      }
+      card.style.transform = "translateY(" + (distance - (to - from) * step) + "px)";
+    }
+    function scrollAtEdge() {
+      const { main: main2, y, step } = drag;
+      const bounds = scrollBounds(main2);
+      const direction = y < bounds.top + 36 ? -1 : y > bounds.bottom - 36 ? 1 : 0;
+      if (direction === drag.direction) return;
+      if (drag.direction) main2.scrollTo({ top: main2.scrollTop, behavior: "instant" });
+      drag.direction = direction;
+      if (!direction) return;
+      const rect = list.getBoundingClientRect();
+      const top = direction < 0 ? Math.min(0, rect.top - bounds.top - step / 2) : Math.max(0, rect.bottom - bounds.bottom + step / 2);
+      main2.scrollBy({ top, behavior: reducedMotion() ? "instant" : "smooth" });
+    }
+    function finish(save) {
+      const { row, card, grip, id, main: main2, direction, from, to, siblings } = drag;
+      drag = null;
+      main2.removeEventListener("scroll", position);
+      window.removeEventListener("blur", cancel);
+      if (direction) main2.scrollTo({ top: main2.scrollTop, behavior: "instant" });
+      if (grip.hasPointerCapture(id)) grip.releasePointerCapture(id);
+      flipNodes(save ? [card] : [card, ...siblings], () => {
+        if (!save) moveRow(row, to, from);
+        delete row.dataset.held;
+        card.style.transform = "";
+      }, { preset: "pop" });
+      if (!save && to !== from) preview(getItems());
+      if (save && to !== from) commit(reorder(getItems(), from, to));
+    }
+    function cancel() {
+      if (drag) finish(false);
+    }
+    list.addEventListener("pointerdown", (event) => {
+      const grip = event.target.closest(".sa-grip:enabled");
+      if (!grip || drag || event.button !== 0) return;
+      event.preventDefault();
+      grip.focus({ preventScroll: true });
+      grip.setPointerCapture(event.pointerId);
+      const row = grip.closest("li");
+      const card = row.firstElementChild;
+      const main2 = list.closest("main");
+      const from = [...list.children].indexOf(row);
+      const step = list.children[1].offsetTop - list.children[0].offsetTop;
+      const offset = event.clientY - list.getBoundingClientRect().top;
+      const siblings = [...list.children].filter((node) => node !== row);
+      drag = { row, card, siblings, grip, main: main2, from, to: from, offset, step, id: event.pointerId, y: event.clientY, direction: 0 };
+      row.dataset.held = "true";
+      springSurface(row, {}, { from: { scale: 0.986 }, preset: "pop", reset: true });
+      springSurface(card, {}, { immediate: true });
+      main2.addEventListener("scroll", position);
+      window.addEventListener("blur", cancel);
+    });
+    list.addEventListener("pointermove", (event) => {
+      if (drag?.id !== event.pointerId) return;
+      drag.y = event.clientY;
+      position();
+      scrollAtEdge();
+    });
+    list.addEventListener("pointerup", (event) => {
+      if (drag?.id === event.pointerId) finish(true);
+    });
+    for (const type of ["pointercancel", "lostpointercapture"]) {
+      list.addEventListener(type, (event) => {
+        if (drag?.id === event.pointerId) cancel();
+      });
+    }
+    return { cancel, get dragging() {
+      return !!drag;
+    } };
+  }
+
+  // src/features/selection-actions/editor.js
+  var glyphs = {
+    quote: "M10 5c-5 1-7 4-7 9v4h7v-7H6c0-2 2-4 4-4ZM21 5c-5 1-7 4-7 9v4h7v-7h-4c0-2 2-4 4-4Z",
+    "share-x": "M4 3h5l12 18h-5L4 3ZM20 3l-7 8m-2 3-7 7",
+    "share-email": "M3 5h18v14H3z M3 6l9 7 9-7",
+    base64: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"
+  };
+  function actionIcon(id) {
+    if (glyphs[id]) return createSvgIcon(glyphs[id], { className: "icon" });
+    return uiIcon(id === "edit" ? "pencil" : id === "copy-quote" ? "clipboard" : "bubbles");
+  }
+  function conditionIcon(value) {
+    const lines = {
+      single: "M4 12h16",
+      multi: "M4 6h16M4 12h16M4 18h10",
+      code: "m8 6-6 6 6 6m8-12 6 6-6 6"
+    };
+    if (lines[value]) return createSvgIcon(lines[value], { className: "icon" });
+    return value === "base64" ? actionIcon(value) : uiIcon(value === "url" ? "link" : "spark");
+  }
+  var samples = [
+    ["单行", "值得收藏的好帖"],
+    ["多行", "分享经验\n一起进步"],
+    ["网址", "https://linux.do"],
+    ["代码", "const n = 42;", true],
+    ["Base64", "5L2g5aW9"]
+  ];
+  function createPreview(locate) {
+    const element3 = el3("div", "sa-preview");
+    const head = el3("div", "sa-head");
+    const caption = el3("span", "sa-caption");
+    caption.append(uiIcon("cursor"), "菜单预览");
+    const tabs = el3("div", "sa-samples");
+    tabs.setAttribute("role", "radiogroup");
+    tabs.setAttribute("aria-label", "选择预览示例");
+    const thumb = el3("span", "sa-thumb");
+    tabs.append(thumb);
+    head.append(caption, tabs);
+    const menu2 = el3("div", "sa-menu");
+    menu2.setAttribute("role", "group");
+    menu2.setAttribute("aria-label", "菜单预览，点击操作可定位到对应设置");
+    const empty = el3("span", "sa-empty", "当前示例没有可显示的操作");
+    const sample = el3("span", "sa-sample");
+    const selection = el3("div", "sa-selection");
+    selection.append(sample);
+    element3.append(head, menu2, empty, selection);
+    let items = [], context, activeId;
+    function choose(index) {
+      const [, text, code = false] = samples[index];
+      context = { text, code, decoded: decodeBase64(text) };
+      thumb.style.transform = "translateX(" + index * 100 + "%)";
+      sample.textContent = text;
+      if (items.length) {
+        springSurface(sample, {}, { from: { y: 3, scale: 0.93, opacity: 0 }, preset: "pop", reset: true });
+        update(items);
+      }
+    }
+    samples.forEach(([label], index) => {
+      const tab = el3("label");
+      const radio = el3("input");
+      radio.type = "radio";
+      radio.name = "sa-sample";
+      radio.checked = index === samples.length - 1;
+      radio.addEventListener("change", () => choose(index));
+      tab.append(radio, label);
+      tabs.append(tab);
+    });
+    choose(samples.length - 1);
+    function update(next) {
+      const current = new Map([...menu2.children].map((node) => [node.dataset.action, node]));
+      const visible = next.filter((item) => actionVisible(item.id, item, context));
+      const nodes = visible.map(({ id, label }) => {
+        const existing = current.get(id);
+        if (existing?.textContent === label) return existing;
+        const node = el3("button", "sa-command");
+        node.type = "button";
+        node.dataset.action = id;
+        node.toggleAttribute("data-active", activeId === id);
+        node.dataset.tip = "定位到「" + label + "」";
+        node.setAttribute("aria-label", node.dataset.tip);
+        node.addEventListener("click", () => locate(id));
+        node.append(actionIcon(id), el3("span", "", label));
+        return node;
+      });
+      const initial = !items.length;
+      items = next;
+      if (!initial && nodes.length === current.size && nodes.every((node, i) => node === menu2.children[i])) return;
+      flipNodes(menu2.children, () => {
+        menu2.replaceChildren(...nodes);
+        menu2.hidden = !nodes.length;
+        empty.hidden = !!nodes.length;
+      }, { preset: "snappy" });
+      if (!initial) {
+        for (const node of nodes) {
+          if (!current.has(node.dataset.action)) springSurface(node, {}, { from: { scale: 0.8, opacity: 0 }, preset: "pop" });
+        }
+      }
+    }
+    function highlight(id) {
+      activeId = id;
+      for (const node of menu2.children) node.toggleAttribute("data-active", node.dataset.action === id);
+    }
+    return { element: element3, update, highlight };
+  }
+  function createRow({ id, label }, change) {
+    const row = el3("li", "sa-item");
+    row.dataset.id = id;
+    const card = el3("div", "sa-card");
+    const grip = el3("button", "sa-grip");
+    grip.type = "button";
+    grip.setAttribute("role", "slider");
+    grip.setAttribute("aria-orientation", "vertical");
+    grip.setAttribute("aria-label", label + "的位置");
+    grip.setAttribute("aria-valuemin", "1");
+    grip.dataset.tip = "拖动排序，或按 ↑ ↓ 移动";
+    grip.append(createSvgIcon("M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01", { className: "icon", strokeWidth: 3.5 }));
+    const icon = el3("span", "sa-glyph");
+    icon.append(actionIcon(id));
+    const name2 = el3("span", "sa-name", label);
+    name2.dataset.tip = label;
+    const source = el3("span", "sa-source");
+    if (id === "base64") source.append(uiIcon("spark"), "插件");
+    else source.textContent = "论坛原生";
+    const condition = createDropdown(label + "的显示条件", conditionsFor(id), "filter", conditionIcon);
+    condition.addEventListener("change", () => change(id, { condition: condition.value }));
+    const eye = el3("button", "sa-eye");
+    eye.type = "button";
+    eye.setAttribute("aria-label", "显示" + label);
+    eye.append(uiIcon("eye"), createSvgIcon("M3 3l18 18", { className: "icon sa-slash", strokeWidth: 2 }));
+    eye.addEventListener("click", () => change(id, { enabled: eye.getAttribute("aria-pressed") !== "true" }));
+    card.append(grip, icon, name2, source, condition, eye);
+    row.append(card);
+    function sync(item, index, count) {
+      grip.setAttribute("aria-valuenow", index + 1);
+      grip.setAttribute("aria-valuemax", count);
+      grip.setAttribute("aria-valuetext", "第 " + (index + 1) + " 项，共 " + count + " 项");
+      row.dataset.enabled = item.enabled;
+      setDropdownValue(condition, item.condition);
+      condition.disabled = !item.enabled;
+      eye.setAttribute("aria-pressed", item.enabled);
+      eye.dataset.tip = (item.enabled ? "隐藏" : "显示") + label;
+    }
+    return { row, grip, label, sync };
+  }
+  function createSelectionActionsEditor({ onChange }) {
+    const element3 = el3("fieldset", "sa-editor");
+    const rows = /* @__PURE__ */ new Map();
+    const preview = createPreview((id) => {
+      const { grip, row } = rows.get(id);
+      grip.focus({ preventScroll: true });
+      revealRow(row);
+      springSurface(row.querySelector(".sa-glyph"), {}, { from: { scale: 0.72 }, preset: "pop", reset: true });
+    });
+    const list = el3("ol", "sa-list");
+    list.addEventListener("focusin", (event) => preview.highlight(event.target.closest("li").dataset.id));
+    list.addEventListener("focusout", () => preview.highlight(null));
+    element3.append(preview.element, list);
+    let items = [];
+    const sorter = createActionSorter(list, {
+      preview: preview.update,
+      commit: onChange,
+      getItems: () => items
+    });
+    function change(id, patch) {
+      onChange(items.map((item) => item.id === id ? { ...item, ...patch } : item));
+    }
+    return {
+      element: element3,
+      sync(settings, { disabled }) {
+        element3.disabled = disabled;
+        const next = actionsForEditor(settings.selectionActions);
+        if (sorter.dragging) {
+          if (!disabled && JSON.stringify(items) === JSON.stringify(next)) return;
+          sorter.cancel();
+        }
+        items = next;
+        for (const [id, entry] of rows) {
+          if (!items.some((item) => item.id === id && item.label === entry.label)) {
+            entry.row.remove();
+            rows.delete(id);
+          }
+        }
+        items.forEach((item, index) => {
+          if (!rows.has(item.id)) rows.set(item.id, createRow(item, change));
+          const entry = rows.get(item.id);
+          entry.sync(item, index, items.length);
+          if (list.children[index] !== entry.row) list.insertBefore(entry.row, list.children[index] || null);
+        });
+        preview.update(items);
+      },
+      suspend: sorter.cancel,
+      destroy: sorter.cancel
+    };
+  }
+
+  // ldt-asset-ref:src/features/selection-actions/editor.css
+  var editor_default3 = readAsset("src/features/selection-actions/editor.css");
+
   // ldt-forum-ref:src/features/user-styles/decorations.js
   var createAvatarFlair = forum["src/features/user-styles/decorations.js"].createAvatarFlair;
   var createAvatarHalo = forum["src/features/user-styles/decorations.js"].createAvatarHalo;
@@ -39260,121 +40047,135 @@ ${body}
   var forumFlairIcons = forum["src/features/user-styles/forum-icons.js"].forumFlairIcons;
 
   // src/features/user-styles/editor.js
-  function el17(tag, className, text) {
+  function el16(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
     return node;
   }
   function presetSwatch(preset) {
-    const swatch = el17("span", "style-swatch");
+    const swatch = el16("span", "style-swatch");
     swatch.setAttribute("aria-hidden", "true");
-    const avatar = el17("span", "ldt-preview-avatar", "LD");
+    const avatar = el16("span", "ldt-preview-avatar", "LD");
     avatar.dataset.ldtStyle = preset.id;
     avatar.dataset.ldtAvatarShape = "preset";
-    const copy = el17("span", "style-swatch-copy");
-    const name2 = el17("span", "", "Linux DO");
+    const copy = el16("span", "style-swatch-copy");
+    const name2 = el16("span", "", "Linux DO");
     name2.dataset.ldtStyle = preset.id;
     name2.dataset.ldtPart = "name";
-    copy.append(name2, el17("span", "style-swatch-line"));
+    copy.append(name2, el16("span", "style-swatch-line"));
     swatch.append(avatar, copy);
     return swatch;
   }
   function createUserStyleEditor({ onChange }) {
-    const root = el17("div", "style-editor");
+    const root = el16("div", "style-editor");
     let settings, selected = styledUsernames[0].toLowerCase();
     let catalogue = [...new Map([...referenceBadges, ...doroDefaultBadges].map((badge2) => [badge2.id, badge2])).values()];
     let chosen = [], request, disposed = false, disabled = false;
     const dirty = /* @__PURE__ */ new Set();
-    const previewPanel = el17("div", "style-preview-panel");
-    const userLabel = el17("label", "style-field style-preview-user");
-    userLabel.append(el17("span", "", "预览成员"));
-    const user = el17("select");
-    user.setAttribute("aria-label", "选择装扮用户");
-    for (const name2 of styledUsernames) user.add(new Option(name2, name2.toLowerCase()));
+    const previewPanel = el16("div", "style-preview-panel");
+    const userLabel = el16("label", "style-field style-preview-user");
+    userLabel.append(el16("span", "", "预览成员"));
+    const user = createDropdown(
+      "选择装扮用户",
+      styledUsernames.map((name2) => [name2.toLowerCase(), name2]),
+      "people",
+      (key) => rosterButtons.get(key).mini.cloneNode(true)
+    );
     userLabel.append(user);
-    const roster = el17("div", "style-roster");
+    const roster = el16("div", "style-roster");
     roster.setAttribute("role", "listbox");
     roster.setAttribute("aria-label", "快速切换装扮成员");
     const rosterButtons = /* @__PURE__ */ new Map();
     for (const name2 of styledUsernames) {
       const key = name2.toLowerCase();
-      const chip = el17("button", "style-roster-chip");
+      const chip = el16("button", "style-roster-chip");
       chip.type = "button";
       chip.dataset.user = key;
       chip.setAttribute("role", "option");
-      const mini = el17("span", "ldt-preview-avatar style-roster-avatar", name2.slice(0, 1).toUpperCase());
+      const mini = el16("span", "ldt-preview-avatar style-roster-avatar", name2.slice(0, 1).toUpperCase());
       mini.dataset.ldtAvatarShape = "circle";
-      const statusDot = el17("span", "style-roster-dot");
-      chip.append(mini, el17("span", "style-roster-name", name2), statusDot);
+      const statusDot = el16("span", "style-roster-dot");
+      chip.append(mini, el16("span", "style-roster-name", name2), statusDot);
       chip.addEventListener("click", () => selectUser(key));
       roster.append(chip);
       rosterButtons.set(key, { chip, mini });
     }
-    const preview = el17("div", "style-live-preview");
-    const previewStatus = el17("p", "style-caption");
-    const form = el17("div", "style-fields");
+    const preview = el16("div", "style-live-preview");
+    const previewStatus = el16("p", "style-caption");
+    const form = el16("div", "style-fields");
     function field(label, name2, type, limit) {
-      const wrapper = el17("label", "style-field");
-      wrapper.append(el17("span", "style-field-label", label));
-      const input = el17(type === "select" ? "select" : "input");
+      const wrapper = el16("label", "style-field");
+      wrapper.append(el16("span", "style-field-label", label));
+      const input = typeof type === "string" ? el16("input") : type;
       input.dataset.profileField = name2;
-      if (type !== "select") input.type = type;
+      if (typeof type === "string") input.type = type;
       if (limit) input.maxLength = limit;
       if (type === "checkbox") wrapper.classList.add("style-check");
       wrapper.append(input);
       form.append(wrapper);
       return input;
     }
+    function avatarSample(style, shape = "preset") {
+      const chip = rosterButtons.get(selected).mini.cloneNode(true);
+      chip.dataset.ldtStyle = style === "inherit" ? settings.userStylePreset : style;
+      chip.dataset.ldtAvatarShape = shape === "inherit" ? settings.userStyleAvatarShape : shape;
+      return chip;
+    }
     const enabled = field("为此成员开启装扮", "enabled", "checkbox");
-    const preset = field("专属风格", "preset", "select");
-    preset.add(new Option("跟随全局默认", "inherit"));
-    for (const item of userStylePresets) preset.add(new Option(item.name, item.id));
-    const avatarShape = field("头像形状", "avatarShape", "select");
-    avatarShape.add(new Option("跟随默认形状", "inherit"));
-    for (const [id, label] of userStyleAvatarShapes) avatarShape.add(new Option(label, id));
+    const preset = field("专属风格", "preset", createDropdown(
+      "专属风格",
+      [["inherit", "跟随全局默认"], ...userStylePresets.map((item) => [item.id, item.name])],
+      "appearance",
+      avatarSample
+    ));
+    const avatarShape = field("头像形状", "avatarShape", createDropdown(
+      "头像形状",
+      [["inherit", "跟随默认形状"], ...userStyleAvatarShapes],
+      "people",
+      (id) => avatarSample(preset.value, id)
+    ));
     const title = field("自定义称号", "title", "text", 40);
     title.setAttribute("aria-label", "自定义称号");
     title.placeholder = "留空沿用原称号（最多 40 字）";
     const titleGlow = field("称号流光特效", "titleGlow", "checkbox");
     const badge = field("头像角标文案", "badge", "text", 16);
     badge.placeholder = "例如 admins，留空沿用原角标";
-    const iconPicker = el17("fieldset", "style-icon-picker");
-    iconPicker.append(el17("legend", "", "头像角标图标"));
-    const iconTools = el17("div", "style-icon-tools");
-    const iconSearch = el17("input", "style-icon-search");
+    const iconPicker = el16("fieldset", "style-icon-picker");
+    iconPicker.append(el16("legend", "", "头像角标图标"));
+    const iconTools = el16("div", "style-icon-tools");
+    const iconSearch = el16("input", "style-icon-search");
     iconSearch.type = "search";
     iconSearch.placeholder = "筛选图标，例如 battery…";
     iconSearch.setAttribute("aria-label", "搜索论坛图标");
-    const refreshIcons = el17("button", "style-refresh-icons", "刷新图标");
+    const refreshIcons = el16("button", "style-refresh-icons", "刷新图标");
     refreshIcons.type = "button";
-    iconTools.append(iconSearch, refreshIcons);
-    const badgeIcon = el17("select");
+    iconTools.append(clearableSearch(iconSearch), refreshIcons);
+    const badgeIcon = createDropdown("头像角标图标", [], "spark", forumIcon);
     badgeIcon.dataset.profileField = "badgeIcon";
-    badgeIcon.setAttribute("aria-label", "头像角标图标");
-    const iconStatus = el17("p", "style-caption");
+    const iconStatus = el16("p", "style-caption");
     iconStatus.setAttribute("role", "status");
     iconPicker.append(iconTools, badgeIcon, iconStatus);
     form.append(iconPicker);
     const shield = field("显示原版盾牌", "shield", "checkbox");
-    const medals = el17("fieldset", "style-medals");
-    const medalLegend = el17("legend");
-    const medalCount = el17("span", "style-medal-count", "0 / 6");
-    medalLegend.append(el17("span", "", "论坛勋章"), medalCount);
-    const medalTools = el17("div", "style-medal-tools");
-    const search2 = el17("input", "style-badge-search");
+    const medals = el16("fieldset", "style-medals");
+    const medalLegend = el16("legend");
+    const medalCount = el16("span", "style-medal-count", "0 / 6");
+    medalLegend.append(el16("span", "", "论坛勋章"), medalCount);
+    const medalTools = el16("div", "style-medal-tools");
+    const search2 = el16("input", "style-badge-search");
     search2.type = "search";
     search2.placeholder = "筛选勋章名称…";
     search2.setAttribute("aria-label", "搜索论坛勋章");
-    const load = el17("button", "style-load-badges", "加载全部勋章");
+    const load = el16("button", "style-load-badges", "加载全部勋章");
     load.type = "button";
-    medalTools.append(search2, load);
-    const badgeStatus = el17("p", "style-caption", "点选佩戴，也可加载论坛全部勋章。");
+    medalTools.append(clearableSearch(search2), load);
+    const badgeStatus = el16("p", "style-caption", "点选佩戴，也可加载论坛全部勋章。");
     badgeStatus.setAttribute("role", "status");
-    const options = el17("div", "style-badge-options");
+    const options = el16("div", "style-badge-options");
     medals.append(medalLegend, medalTools, badgeStatus, options);
-    const footerBar = el17("div", "style-editor-footer");
-    const reset = el17("button", "style-reset", "恢复此人默认");
+    const footerBar = el16("div", "style-editor-footer");
+    const reset = el16("button", "style-reset", "恢复此人默认");
     reset.type = "button";
     footerBar.append(reset);
     previewPanel.append(userLabel, preview, previewStatus);
@@ -39400,13 +40201,10 @@ ${body}
       if (!force && key === lastIconKey && badgeIcon.value === value) return;
       lastIconKey = key;
       const matches = ids.filter((id) => id === value || flairIconLabel(id).toLowerCase().includes(query));
-      badgeIcon.replaceChildren(...matches.map((id) => new Option(flairIconLabel(id), id)));
-      if (!ids.includes(value)) {
-        const missing = new Option(value + "（待加载）", value);
-        missing.disabled = true;
-        badgeIcon.add(missing);
-      }
-      badgeIcon.value = value;
+      const choices = matches.map((id) => [id, flairIconLabel(id)]);
+      if (!ids.includes(value)) choices.push([value, value + "（待加载）", true]);
+      setDropdownChoices(badgeIcon, choices);
+      setDropdownValue(badgeIcon, value);
       iconStatus.textContent = ids.length > 1 ? ids.length + " 个可选图标" : "暂未发现图标，点击刷新试试。";
     }
     iconSearch.addEventListener("input", () => renderIcons());
@@ -39437,12 +40235,12 @@ ${body}
         medalItems.clear();
         const fragment = document.createDocumentFragment();
         for (const medal of entries.values()) {
-          const label = el17("label", "style-medal-option");
-          const input = el17("input");
+          const label = el16("label", "style-medal-option");
+          const input = el16("input");
           input.type = "checkbox";
           input.value = String(medal.id);
           input.dataset.medal = medal.id;
-          label.append(input, forumBadgeVisual(medal), el17("span", "", medal.name));
+          label.append(input, forumBadgeVisual(medal), el16("span", "", medal.name));
           input.addEventListener("change", () => {
             chosen = input.checked ? [...chosen, medal].slice(0, 6) : chosen.filter((item) => item.id !== medal.id);
             save({ medals: chosen });
@@ -39485,25 +40283,25 @@ ${body}
       if (!settings) return;
       const profile = currentDraft();
       const name2 = styledUsernames.find((name3) => name3.toLowerCase() === selected);
-      const row = el17("div", "style-preview-person");
-      const avatar = el17("span", "ldt-preview-avatar", name2.slice(0, 2).toUpperCase());
+      const row = el16("div", "style-preview-person");
+      const avatar = el16("span", "ldt-preview-avatar", name2.slice(0, 2).toUpperCase());
       avatar.dataset.ldtStyle = profile.preset;
       avatar.dataset.ldtAvatarShape = profile.avatarShape;
       avatar.dataset.ldtHasHalo = "";
-      const avatarHost = el17("span", "style-preview-avatar-host");
+      const avatarHost = el16("span", "style-preview-avatar-host");
       avatarHost.append(avatar, createAvatarHalo(profile, settings.userStyleMotion));
       if (profile.badge) avatarHost.append(createAvatarFlair(profile));
-      const names = el17("div", "style-preview-names");
-      const username = el17("strong", "", name2);
+      const names = el16("div", "style-preview-names");
+      const username = el16("strong", "", name2);
       username.dataset.ldtStyle = profile.preset;
       username.dataset.ldtPart = "name";
       names.append(username, createUserDecoration(profile));
       row.append(avatarHost, names);
-      const compact = el17("div", "style-preview-compact");
+      const compact = el16("div", "style-preview-compact");
       for (const [label, size] of [["Boost", 20], ["频繁发帖人", 24], ["右上角", 28], ["聊天 · 在线", 28]]) {
-        const sample = el17("span");
-        sample.title = label;
-        const icon = el17("span", "ldt-preview-avatar", name2.slice(0, 1).toUpperCase());
+        const sample = el16("span");
+        sample.dataset.tip = label;
+        const icon = el16("span", "ldt-preview-avatar", name2.slice(0, 1).toUpperCase());
         icon.dataset.ldtStyle = profile.preset;
         icon.dataset.ldtAvatarShape = profile.avatarShape;
         if (label === "Boost") {
@@ -39512,13 +40310,13 @@ ${body}
         }
         icon.style.width = icon.style.height = size + "px";
         if (label === "聊天 · 在线") {
-          const host2 = el17("span", "style-preview-chat-avatar");
+          const host2 = el16("span", "style-preview-chat-avatar");
           host2.dataset.ldtChatPresence = "";
           icon.dataset.ldtChatGlow = String(settings.userStyleChatGlow);
           host2.append(icon, createChatPresence());
           sample.append(host2);
         } else sample.append(icon);
-        sample.append(el17("span", "style-preview-context", label));
+        sample.append(el16("span", "style-preview-context", label));
         compact.append(sample);
       }
       preview.replaceChildren(row, compact);
@@ -39555,7 +40353,6 @@ ${body}
       if (selected === nextKey) return;
       clearResetConfirm();
       selected = nextKey;
-      user.value = nextKey;
       dirty.clear();
       iconSearch.value = "";
       if (settings) sync(settings, { disabled });
@@ -39580,7 +40377,7 @@ ${body}
       disabled = Boolean(state.disabled ?? !next.userStylesEnabled);
       root.dataset.disabled = String(disabled);
       if (disabled) clearResetConfirm();
-      user.value = selected;
+      setDropdownValue(user, selected);
       for (const [key, { chip, mini }] of rosterButtons) {
         const item = settings.userStyleProfiles[key];
         const effectivePreset = item.preset === "inherit" ? settings.userStylePreset : item.preset;
@@ -39596,6 +40393,7 @@ ${body}
         if (dirty.has(input)) continue;
         const value = profile[input.dataset.profileField];
         if (input.type === "checkbox") input.checked = value;
+        else if (input.type === "button") setDropdownValue(input, value);
         else input.value = value;
       }
       iconSearch.disabled = disabled;
@@ -39623,24 +40421,297 @@ ${body}
   }
 
   // ldt-asset-ref:src/features/user-styles/editor.css
-  var editor_default3 = readAsset("src/features/user-styles/editor.css");
+  var editor_default4 = readAsset("src/features/user-styles/editor.css");
 
   // ldt-asset-ref:src/features/user-styles/styles.css
   var styles_default4 = readAsset("src/features/user-styles/styles.css");
 
+  // src/features/clean-mode/preview.js
+  function block(className, ...children) {
+    const node = el3("div", className);
+    node.append(...children);
+    return node;
+  }
+  function part(key, className, ...children) {
+    const node = el3("button", className);
+    node.type = "button";
+    node.dataset.cleanKey = key;
+    node.append(...children);
+    return node;
+  }
+  function portraits() {
+    return ["sunset", "lake", "dusk"].map((tone) => el3("span", "cm-land " + tone));
+  }
+  function feed() {
+    const items = [
+      ["一起收集城市的晚霞", "社区指南", "活动", "置顶"],
+      ["今天拍到了橘色月亮", "日常生活", "摄影", "3 分钟"],
+      ["我的桌面配色方案", "开发调优", "分享", "1 小时"]
+    ];
+    const banner = part("cleanHideNewTopicsBanner", "cm-banner", uiIcon("refresh"), "有 3 个新话题");
+    const list = block("cm-feed", banner);
+    items.forEach(([title, category, tag, time], index) => {
+      const heading = block("cm-headline", part("cleanCompactTopicList", "cm-subject", title));
+      if (!index) heading.prepend(uiIcon("pin"));
+      if (index === 1) heading.append(part("cleanHideNewTopicDot", "cm-dot"));
+      if (index === 2) heading.append(part("cleanHideUnreadCount", "cm-unread", "6"));
+      const avatars = portraits();
+      const meta = block(
+        "cm-meta",
+        el3("span", "cm-category", category),
+        part("cleanHideTopicListTags", "cm-tag", tag),
+        el3("span", "cm-time", time)
+      );
+      const posters = part("cleanFeedAvatars", "cm-posters", ...avatars.slice(index), ...avatars.slice(0, index));
+      const topic = block("cm-topic", heading, posters, meta);
+      if (!index) topic.append(part("cleanHideTopicExcerpt", "cm-excerpt", "拍下窗外的天空，分享你所在城市的黄昏。"));
+      list.append(topic);
+    });
+    return list;
+  }
+  function authors() {
+    const posts = block("cm-authors");
+    for (const self of [true, false]) {
+      const avatar = part("cleanStaticAvatars", "cm-land " + (self ? "sunset" : "lake"));
+      const flair = part("cleanPostAvatarFlair", "cm-flair", uiIcon(self ? "spark" : "leaf"));
+      const badge = createSvgIcon("M8 13 6 22l6-3 6 3-2-9M19 8a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z", { className: "icon" });
+      const names = block(
+        "cm-names",
+        el3("b", "", self ? "我" : "青岚"),
+        part("cleanPostIdentity", "cm-shield", uiIcon("drafts")),
+        part("cleanHideSecondaryName", "cm-alias", self ? "@ember" : "@mist"),
+        part("cleanPostStatus", "cm-status", self ? "☕" : "🌱")
+      );
+      const awards = block(
+        "cm-awards",
+        part("cleanPostTitle", "cm-title", self ? "光影收藏家" : "城市漫游者"),
+        part("cleanPostBadges", "cm-medal", badge)
+      );
+      const post = block(
+        "cm-post",
+        block("cm-portrait", avatar, flair),
+        block("cm-byline", names, awards),
+        block("cm-copy", self ? "今天的晚霞，像一杯橘子汽水。" : "赶在日落前爬上了山，刚好拍到这一幕。")
+      );
+      if (self) post.dataset.self = "";
+      posts.append(post);
+    }
+    return posts;
+  }
+  function extras() {
+    const posts = block("cm-extras");
+    for (const self of [true, false]) {
+      const signature = block(
+        "cm-signature",
+        part("cleanPostSignatures", "cm-land " + (self ? "sunset" : "dusk")),
+        part("cleanHideTextSignatures", "cm-sign-text", self ? "在路上，慢慢拍。" : "山高，水远，风轻。")
+      );
+      const author = block("cm-author", el3("span", "cm-land " + (self ? "sunset" : "lake")), self ? "我" : "青岚");
+      const post = block("cm-post", author, self ? block("cm-copy", el3("b", "cm-mention", "@青岚"), part("cleanHideMentionStatus", "cm-status", "🌱"), " 这张在哪儿拍的？") : block("cm-copy", "沿着山脊走到观景台就能看到。"), signature);
+      if (self) {
+        post.dataset.self = "";
+        post.append(part("cleanHideTopicMap", "cm-map", block("cm-faces", ...portraits()), "18 回复 · 2.4k 浏览"));
+      }
+      posts.append(post);
+    }
+    posts.append(part(
+      "cleanHideSuggestedTopics",
+      "cm-suggested",
+      el3("b", "", "推荐话题"),
+      block("cm-link", "周末去哪里看日落？", uiIcon("arrow"))
+    ));
+    return posts;
+  }
+  var scenes = {
+    "clean-feed": ["信息流", feed],
+    "clean-post-meta": ["作者区", authors],
+    "clean-post-extra": ["签名与周边", extras]
+  };
+  function filtered(node, scope) {
+    return scope === "all" || scope === "self" && !node.closest("[data-self]");
+  }
+  function isHidden(node, settings) {
+    if (!settings) return false;
+    const key = node.dataset.cleanKey;
+    const value = settings[key];
+    if (key === "cleanStaticAvatars" || key === "cleanCompactTopicList") return false;
+    if (key === "cleanFeedAvatars") return value === "hide-all";
+    if (key === "cleanHideTextSignatures") return value && filtered(node, settings.cleanPostSignatures);
+    return value === true || filtered(node, value);
+  }
+  function createCleanModePreview({ section, initialKey, locate }) {
+    const groups = /* @__PURE__ */ new Map();
+    const labels = /* @__PURE__ */ new Map();
+    for (const group of section.groups) {
+      for (const { key, title } of group.controls) {
+        groups.set(key, group.id);
+        labels.set(key, title);
+      }
+    }
+    const thumb = el3("span", "cm-thumb");
+    const tabs = block("cm-tabs", thumb);
+    tabs.setAttribute("role", "radiogroup");
+    tabs.setAttribute("aria-label", "简洁模式预览场景");
+    const mode = part("cleanModeEnabled", "cm-mode");
+    const compare = el3("button", "cm-compare");
+    compare.type = "button";
+    const compareLabel = el3("span");
+    compare.append(uiIcon("compare"), compareLabel);
+    const paper = block("cm-paper");
+    const hidden2 = block("cm-hidden");
+    const hint = el3("span");
+    const guide = block("cm-guide", uiIcon("cursor"), hint);
+    const board = block("cm-board", block("cm-bar", mode, compare), paper, hidden2, guide);
+    const element3 = block("cm-preview", tabs, board);
+    let settings, groupId, held = false, selected;
+    function highlight(key) {
+      if (selected === key) return;
+      selected = key;
+      syncHighlight();
+    }
+    function syncHighlight() {
+      for (const node of board.querySelectorAll("[data-clean-key]")) {
+        node.toggleAttribute("data-lit", node.dataset.cleanKey === selected);
+      }
+      hint.textContent = labels.get(selected) || "点击预览中的元素定位设置";
+    }
+    function paint(animate) {
+      const enabled = settings.cleanModeEnabled !== held;
+      const parts = [...paper.querySelectorAll("[data-clean-key]")];
+      const removed = new Set(parts.filter((node) => isHidden(node, enabled && settings)));
+      const added = parts.filter((node) => node.hidden && !removed.has(node));
+      const update = () => {
+        mode.replaceChildren(uiIcon(enabled ? "leaf" : "site"), enabled ? "简洁模式" : "原版");
+        compareLabel.textContent = settings.cleanModeEnabled ? "按住看原版" : "按住试用";
+        compare.setAttribute("aria-pressed", String(held));
+        paper.toggleAttribute("data-single", enabled && settings.cleanFeedAvatars === "op-only");
+        paper.toggleAttribute("data-compact", enabled && settings.cleanCompactTopicList);
+        for (const node of parts) {
+          node.hidden = removed.has(node);
+          if (node.dataset.cleanKey === "cleanStaticAvatars") {
+            node.toggleAttribute("data-static", enabled && filtered(node, settings.cleanStaticAvatars));
+          }
+        }
+        const keys = new Set(Array.from(removed, (node) => node.dataset.cleanKey));
+        for (const node of parts) if (!node.hidden) keys.delete(node.dataset.cleanKey);
+        hidden2.hidden = !keys.size;
+        hidden2.replaceChildren(el3("span", "", "已隐藏"), ...Array.from(keys, (key) => part(key, "cm-chip", labels.get(key).replace(/^(隐藏|连同)/, "").replace(/(显示|隐藏)$/, ""))));
+        for (const node of board.querySelectorAll("[data-clean-key]")) {
+          node.dataset.tip = "定位到「" + labels.get(node.dataset.cleanKey) + "」";
+          node.setAttribute("aria-label", [node.textContent, node.dataset.tip].filter(Boolean).join("，"));
+        }
+      };
+      if (animate) {
+        const moving = parts.filter((node) => !node.hidden && !removed.has(node));
+        const text = paper.querySelectorAll(".cm-copy, .cm-category, .cm-time, .cm-names b, .cm-author, .cm-headline > .icon");
+        flipNodes([...moving, ...text, guide], update, { preset: "snappy" });
+        for (const node of added) revealSurface(node, 4);
+      } else update();
+      syncHighlight();
+    }
+    function showGroup(id) {
+      if (!scenes[id] || groupId === id) return;
+      groupId = id;
+      selected = null;
+      const radio = tabs.querySelector(`input[value="${id}"]`);
+      radio.checked = true;
+      thumb.style.transform = `translateX(${Object.keys(scenes).indexOf(id) * 100}%)`;
+      paper.replaceChildren(scenes[id][1]());
+      if (settings) {
+        paint(false);
+        element3.parentElement.scrollTop = 0;
+        revealSurface(paper, 6);
+      }
+    }
+    for (const [id, [name2]] of Object.entries(scenes)) {
+      const label = el3("label");
+      const radio = el3("input");
+      radio.type = "radio";
+      radio.name = "clean-preview";
+      radio.value = id;
+      radio.addEventListener("change", () => showGroup(id));
+      label.append(radio, name2);
+      tabs.append(label);
+    }
+    const initialGroup = groups.get(initialKey);
+    showGroup(scenes[initialGroup] ? initialGroup : "clean-feed");
+    board.addEventListener("click", (event) => {
+      const key = event.target.closest("[data-clean-key]")?.dataset.cleanKey;
+      if (key) locate(key);
+    });
+    for (const type of ["pointermove", "focusin"]) {
+      board.addEventListener(type, (event) => highlight(event.target.closest("[data-clean-key]")?.dataset.cleanKey));
+    }
+    board.addEventListener("pointerleave", () => highlight());
+    board.addEventListener("focusout", () => highlight());
+    function press() {
+      if (held) return;
+      held = true;
+      window.addEventListener("blur", release);
+      paint(true);
+    }
+    function release() {
+      if (!held) return;
+      held = false;
+      window.removeEventListener("blur", release);
+      paint(true);
+    }
+    compare.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      compare.setPointerCapture(event.pointerId);
+      press();
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) compare.addEventListener(type, release);
+    for (const type of ["keydown", "keyup"]) {
+      compare.addEventListener(type, (event) => {
+        if (event.key !== " " && event.key !== "Enter") return;
+        event.preventDefault();
+        if (type === "keydown") press();
+        else release();
+      });
+    }
+    return {
+      element: element3,
+      showGroup,
+      highlight,
+      follow(key) {
+        showGroup(groups.get(key));
+        highlight(key);
+      },
+      sync(next) {
+        const changed = settings && [...groups.keys()].some((key) => settings[key] !== next[key]);
+        const first = !settings;
+        settings = next;
+        if (first || changed) paint(!first);
+      },
+      suspend() {
+        release();
+        highlight();
+      },
+      destroy() {
+        release();
+        element3.remove();
+      }
+    };
+  }
+
   // src/ui/panel-editors.js
   var panelEditorStyles = [
     styles_default4,
-    editor_default3,
+    editor_default4,
     editor_default2,
     editor_default,
     shortcut_editor_default,
+    preview_default2,
     filter_editor_default,
     keywords_editor_default,
-    types_editor_default
+    types_editor_default,
+    editor_default3
   ];
   function createPanelCustomControl(config, { onChange, actions, getUserStyleEditor }) {
     switch (config.type) {
+      case "selection-actions":
+        return createSelectionActionsEditor({ onChange });
       case "chat-style-preset":
         return createChatStylePicker({ onChange });
       case "chat-style-colors":
@@ -39712,7 +40783,7 @@ ${body}
     const transferActions = el3("div", "io-actions");
     const exportBtn = el3("button", "io-btn");
     exportBtn.type = "button";
-    exportBtn.title = "导出当前设置为 JSON 备份";
+    exportBtn.dataset.tip = "导出当前设置为 JSON 备份";
     exportBtn.append(uiIcon("download"), el3("span", "", "导出配置"));
     exportBtn.addEventListener("click", () => {
       try {
@@ -39761,7 +40832,7 @@ ${body}
     });
     const importBtn = el3("button", "io-btn");
     importBtn.type = "button";
-    importBtn.title = "从 JSON 备份文件导入设置";
+    importBtn.dataset.tip = "从 JSON 备份文件导入设置";
     importBtn.append(uiIcon("upload"), el3("span", "", "导入配置"));
     importBtn.addEventListener("click", () => importInput.click());
     transferActions.append(exportBtn, importBtn, importInput);
@@ -39776,7 +40847,7 @@ ${body}
     const resetActions = el3("div", "io-actions");
     const resetBtn = el3("button", "io-btn io-btn--danger");
     resetBtn.type = "button";
-    resetBtn.title = "恢复全部设置为默认值";
+    resetBtn.dataset.tip = "恢复全部设置为默认值";
     const resetText = el3("span", "", "重置默认");
     resetBtn.append(uiIcon("refresh"), resetText);
     const clearResetConfirm = () => {
@@ -40075,11 +41146,11 @@ ${body}
     let host2, shadow, dialog, topBar, crumbTitle, nav, indicator, heading, description, eyebrow, main2, stage, content;
     let sectionHeader, sectionArt, sectionMeta, jumps;
     let previewDock, previewToggle, previewModeBtn, previewDismiss, previewTabs, previewBody, previewTitle, userStyleEditor;
-    let previewType = "chat";
+    let previewType = "chat", cleanPreview;
     let previewMode = "auto";
     let previewPreference;
     let search2, searchKeyHint, clearSearch, saveLabel, saveText, activityBtn, mobileActiveBtn, enabledCount, totalCount, ringProgress;
-    let returnFocus, saveTimer, closeTimer, closingAnimation, outgoingStage;
+    let returnFocus, saveTimer, closeTimer, closingAnimation, outgoingStage, dismissPopups;
     let spotFrame = 0;
     let activeIoGroup = null;
     let sectionAnimations = [];
@@ -40118,7 +41189,7 @@ ${body}
       if (!shadow || panelStylesLoaded) return;
       panelStylesLoaded = true;
       hostStyleEl?.remove();
-      hostStyleEl = applyShadowStyles(shadow, [tokens_default, toast_default, panel_default2, ...panelEditorStyles]);
+      hostStyleEl = applyShadowStyles(shadow, [tokens_default, toast_default, panel_default2, panel_popups_default, ...panelEditorStyles]);
     }
     function ensureHost({ full = false } = {}) {
       if (!shadow) {
@@ -40228,8 +41299,9 @@ ${body}
         control.append(knob);
         control.addEventListener("click", () => changeSetting(config.key, !settingsStore.value[config.key]));
       } else if (config.type === "select") {
-        control = el3("select");
-        for (const [id, name2] of config.choices) control.add(new Option(name2, id));
+        const icons = { chatSoundPreset: "volume", chatActionTrigger: "cursor", chatStyleBubble: "bubbles", chatStyleDirection: "chat" };
+        const sample = config.key.startsWith("chatStyle") ? chatOptionSample : null;
+        control = createDropdown(config.title, config.choices, icons[config.key] || "clock", sample);
         control.addEventListener("change", () => changeSetting(config.key, control.value));
       } else if (config.type === "number") {
         const effectiveMin = () => typeof config.minWhen === "function" ? config.minWhen(settingsStore.value) : config.min;
@@ -40477,7 +41549,7 @@ ${body}
         }
         const currentVal = settingsStore.value[config.key];
         const effectiveMin = config.type === "number" ? typeof config.minWhen === "function" ? config.minWhen(settingsStore.value) : config.min : void 0;
-        for (const input of row.querySelectorAll("button, select, input")) {
+        for (const input of row.querySelectorAll("button, input")) {
           if (input.dataset.action) {
             const id = input.dataset.action, pending = pendingActions.has(id);
             const valueMissing = !config.action?.allowAnyValue && !currentVal;
@@ -40501,7 +41573,7 @@ ${body}
           }
           input.disabled = disabled;
           if (input.type === "radio") input.checked = currentVal === input.value;
-          else if (config.type === "select") input.value = currentVal;
+          else if (config.type === "select") setDropdownValue(input, currentVal);
           else if (config.type === "number") {
             input.min = effectiveMin;
             input.value = currentVal;
@@ -40513,6 +41585,7 @@ ${body}
     }
     function syncSettings() {
       if (!dialog?.open) return;
+      dismissPopups();
       if (stage?.dataset.section === "active") {
         const currentActive = switchControls.filter(isSwitchActive);
         const added = currentActive.filter((control) => !activeSnapshotKeys?.has(control.key));
@@ -40551,6 +41624,7 @@ ${body}
         (available ? previewToggle : search2).focus({ preventScroll: true });
       }
       previewDock.toggleAttribute("inert", !open);
+      if (!open) cleanPreview?.suspend();
       dialog.dataset.previewOpen = String(open);
       previewToggle.setAttribute("aria-expanded", String(open));
     }
@@ -40564,6 +41638,7 @@ ${body}
       const changed = previewType !== type;
       if (changed) previewBody.scrollTop = 0;
       previewType = type;
+      if (type !== "clean") cleanPreview?.suspend();
       previewDock.dataset.active = type;
       for (const panel of previewBody.children) {
         const active = panel.dataset.preview === type;
@@ -40576,8 +41651,28 @@ ${body}
         tab.tabIndex = selected ? 0 : -1;
       }
     }
+    function locateCleanSetting(key) {
+      if (!widePreview.matches) {
+        previewPreference = false;
+        syncPreviewVisibility();
+      }
+      if (!content.querySelector(`[data-row="${key}"]`)) nav.querySelector('[data-section="clean-mode"]').click();
+      const row = content.querySelector(`[data-row="${key}"]`);
+      const control = row.querySelector("button:enabled, input:checked:enabled");
+      if (!control) row.tabIndex = -1;
+      (control || row).focus({ preventScroll: true });
+      row.scrollIntoView({ block: "center", behavior: reducedMotion() ? "instant" : "smooth" });
+    }
     function renderPreviews() {
       const previews = [];
+      const clean2 = visibleControls.find((control) => control.key.startsWith("clean"));
+      cleanPreview = null;
+      if (clean2) {
+        const section = sections.find((section2) => section2.id === "clean-mode");
+        cleanPreview = createCleanModePreview({ section, initialKey: clean2.key, locate: locateCleanSetting });
+        editors.add(cleanPreview);
+        previews.push({ type: "clean", title: section.title, element: cleanPreview.element });
+      }
       if (visibleControls.some((control) => control.key.startsWith("chatStyle"))) {
         const preview = createChatStylePreview();
         editors.add(preview);
@@ -40732,6 +41827,7 @@ ${body}
       return ghost;
     }
     function renderSection(animate = true, direction = 1) {
+      dismissPopups();
       cancelSectionTransitions();
       const query = search2.value.trim().toLocaleLowerCase();
       const searching = !!query;
@@ -40874,6 +41970,7 @@ ${body}
           jump.setAttribute("aria-controls", container.id);
           jump.append(uiIcon(group.icon), el3("span", "", group.title));
           jump.addEventListener("click", () => {
+            cleanPreview?.showGroup(group.id);
             container.scrollIntoView({ behavior: reducedMotion() ? "instant" : "smooth", block: "start" });
             container.querySelector("h3").focus({ preventScroll: true });
           });
@@ -40958,6 +42055,7 @@ ${body}
     }
     function closePanel() {
       if (!dialog?.open || dialog.dataset.closing === "true") return;
+      dismissPopups();
       cancelSectionTransitions();
       if (spotFrame) {
         cancelAnimationFrame(spotFrame);
@@ -40993,6 +42091,7 @@ ${body}
     }
     function buildPanel() {
       dialog = el3("dialog");
+      dismissPopups = installPanelPopups(dialog);
       dialog.lang = "zh-CN";
       dialog.setAttribute("aria-label", name + " 偏好设置");
       const layout = el3("div", "layout");
@@ -41001,8 +42100,8 @@ ${body}
       brand.href = homepageURL;
       brand.target = "_blank";
       brand.rel = "noopener noreferrer";
-      brand.title = `${name} 插件首页（新标签页打开）`;
-      brand.setAttribute("aria-label", brand.title);
+      brand.dataset.tip = `${name} 插件首页（新标签页打开）`;
+      brand.setAttribute("aria-label", brand.dataset.tip);
       const coast = el3("img", "brand-coast");
       coast.src = ld_tweaks_coast_default;
       coast.alt = "";
@@ -41054,7 +42153,7 @@ ${body}
       mobileActiveBtn = el3("button", "nav-active-pill");
       mobileActiveBtn.type = "button";
       mobileActiveBtn.setAttribute("aria-pressed", "false");
-      mobileActiveBtn.title = "查看全部已开启的功能";
+      mobileActiveBtn.dataset.tip = "查看全部已开启的功能";
       const mobileActiveIcon = el3("span", "nav-icon");
       mobileActiveIcon.append(uiIcon("spark"));
       mobileActiveBtn.append(mobileActiveIcon, el3("span", "nav-title", "运行中"));
@@ -41068,7 +42167,7 @@ ${body}
       activityBtn = el3("button", "activity");
       activityBtn.type = "button";
       activityBtn.setAttribute("aria-pressed", "false");
-      activityBtn.title = "查看全部已开启的功能";
+      activityBtn.dataset.tip = "查看全部已开启的功能";
       activityBtn.addEventListener("click", () => {
         activeFilter = !activeFilter;
         search2.value = "";
@@ -41125,13 +42224,13 @@ ${body}
       previewToggle.type = "button";
       previewToggle.setAttribute("aria-label", "实时预览");
       previewToggle.setAttribute("aria-controls", "settings-live-preview");
-      previewToggle.title = "实时预览";
+      previewToggle.dataset.tip = "实时预览";
       previewToggle.append(uiIcon("eye"), el3("span", "", "预览"), el3("span", "preview-dot"));
       previewToggle.addEventListener("click", togglePreview);
       const close = el3("button", "close");
       close.type = "button";
       close.setAttribute("aria-label", "关闭设置");
-      close.title = "关闭设置 · Esc";
+      close.dataset.tip = "关闭设置 · Esc";
       close.append(uiIcon("close"));
       close.addEventListener("click", closePanel);
       topActions.append(previewToggle, close);
@@ -41160,7 +42259,7 @@ ${body}
         const label = previewMode === "light" ? "浅色" : previewMode === "dark" ? "深色" : "跟随";
         const iconName = previewMode === "light" ? "sun" : previewMode === "dark" ? "moon" : "site";
         previewModeBtn.replaceChildren(uiIcon(iconName), el3("span", "", label));
-        previewModeBtn.title = `预览底色：${label}（点击切换）`;
+        previewModeBtn.dataset.tip = `预览底色：${label}（点击切换）`;
         previewModeBtn.setAttribute("aria-label", `切换预览明暗模式，当前：${label}`);
         previewModeBtn.dataset.active = String(previewMode !== "auto");
         if (previewBody) {
@@ -41175,7 +42274,7 @@ ${body}
       previewDismiss = el3("button", "preview-dismiss");
       previewDismiss.type = "button";
       previewDismiss.setAttribute("aria-label", "收起预览");
-      previewDismiss.title = "收起预览";
+      previewDismiss.dataset.tip = "收起预览";
       previewDismiss.append(uiIcon("close"));
       previewDismiss.addEventListener("click", togglePreview);
       previewHeadingActions.append(previewModeBtn, previewDismiss);
@@ -41242,11 +42341,25 @@ ${body}
       content = el3("div", "controls");
       const followPreview = (event) => {
         const key = event.target.closest("[data-row]")?.dataset.row || "";
-        if (key.startsWith("chatStyle")) showPreview("chat");
+        if (key.startsWith("clean")) {
+          if (previewType !== "clean") showPreview("clean");
+          cleanPreview.follow(key);
+        } else if (key.startsWith("chatStyle")) showPreview("chat");
         else if (key.startsWith("userStyle")) showPreview("user");
       };
       content.addEventListener("focusin", followPreview);
       content.addEventListener("pointerdown", followPreview);
+      content.addEventListener("pointerover", (event) => {
+        if (!cleanPreview || event.pointerType !== "mouse" || previewDock.hasAttribute("inert")) return;
+        const row = event.target.closest('[data-row^="clean"]');
+        if (row && !row.contains(event.relatedTarget)) followPreview(event);
+      });
+      for (const type of ["pointerout", "focusout"]) {
+        content.addEventListener(type, (event) => {
+          const row = event.target.closest('[data-row^="clean"]');
+          if (row && !row.contains(event.relatedTarget)) cleanPreview?.highlight();
+        });
+      }
       stage.append(sectionHeader, jumps, content);
       main2.append(stage);
       workspace.append(main2, previewScrim, previewDock);
@@ -41257,7 +42370,7 @@ ${body}
       saveLabel.setAttribute("role", "status");
       const versionBtn = el3("button", "version");
       versionBtn.type = "button";
-      versionBtn.title = `点击复制版本号 v${version}`;
+      versionBtn.dataset.tip = `点击复制版本号 v${version}`;
       versionBtn.setAttribute("aria-label", `当前版本 v${version}，点击复制`);
       versionBtn.append(
         el3("span", "version-dot"),
@@ -41339,6 +42452,7 @@ ${body}
         closePanel();
       });
       dialog.addEventListener("close", () => {
+        dismissPopups();
         unsubTheme?.();
         unsubTheme = null;
         layoutObserver.disconnect?.();
@@ -41439,6 +42553,7 @@ ${body}
       topicJumpBack,
       initializeCodeBlocks(context),
       initializeCopyMarkdown(context),
+      initializeSelectionActions(context),
       topicTools,
       initializeTopicAge(context),
       initializeWideReading(context),
