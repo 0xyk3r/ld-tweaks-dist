@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         LD Tweaks Forum
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.160.0
-// @description  LD Tweaks 的 Boost、阅读增强、回帖留存、用户装扮与发放提醒功能库（供主脚本通过 @require 引入，内容指纹 6ecc3f184823）。
+// @version      1.162.1
+// @description  LD Tweaks 的 Boost、阅读增强、回帖留存、用户装扮与发放提醒功能库（供主脚本通过 @require 引入，内容指纹 28c90f8ccc4e）。
 // @author       0xyk3r
 // @license      MIT
 // ==/UserScript==
@@ -34,7 +34,7 @@ THE SOFTWARE.
 (() => {
   const host = typeof window !== "undefined" ? window : globalThis;
   Object.defineProperty(host, "__LD_TWEAKS_FORUM__", {
-    value: Object.freeze({ digest: "6ecc3f184823", create }),
+    value: Object.freeze({ digest: "28c90f8ccc4e", create }),
     configurable: true,
   });
   function create(loadAsset) {
@@ -1223,6 +1223,77 @@ var forumModules = (() => {
     return Number.isInteger(num) && num >= 0 && num <= 200 ? num : 25;
   }
 
+  // src/features/selection-actions/actions.js
+  var decodeLabel = "Base64 解码";
+  var nativeLabels = /* @__PURE__ */ new Map([
+    ["quote", "引用"],
+    ["edit", "编辑"],
+    ["copy-quote", "复制引用"],
+    ["share-x", "在 X 上分享"],
+    ["share-email", "邮件分享"]
+  ]);
+  var textConditions = [["single", "单行"], ["multi", "多行"], ["code", "代码内"]];
+  var conditions = [["always", "可用时"], ...textConditions, ["url", "网址"], ["base64", "Base64"]];
+  var decodeConditions = [["always", "自动识别"], ...textConditions];
+  function conditionsFor(id2) {
+    return id2 === "base64" ? decodeConditions : conditions;
+  }
+  function normalizeSelectionActions(value) {
+    const actions = /* @__PURE__ */ new Map();
+    for (const item of Array.isArray(value) ? value : []) {
+      const id2 = item?.id;
+      if (typeof id2 !== "string" || actions.has(id2)) continue;
+      let label = id2 === "base64" ? decodeLabel : nativeLabels.get(id2);
+      if (/^native:[\w.-]+$/.test(id2) && typeof item.label === "string") label = item.label.trim().slice(0, 48);
+      if (!label) continue;
+      const condition = conditionsFor(id2).find(([key]) => key === item.condition)?.[0] || "always";
+      actions.set(id2, { id: id2, label, enabled: item.enabled !== false, condition });
+    }
+    return [...actions.values()];
+  }
+  var discovered = /* @__PURE__ */ new Map();
+  function rememberAction(id2, label) {
+    if (id2.startsWith("native:")) discovered.set(id2, label);
+  }
+  function actionsForEditor(saved) {
+    const available = new Map([...nativeLabels, ...discovered, ["base64", decodeLabel]]);
+    return normalizeSelectionActions([
+      ...saved.map((item) => ({ ...item, label: available.get(item.id) || item.label })),
+      ...Array.from(available, ([id2, label]) => ({ id: id2, label }))
+    ]);
+  }
+  function decodeBase64(text2) {
+    const input = text2.replace(/\s/g, "");
+    if (!/^[\w+/-]+={0,2}$/.test(input) || /[+/]/.test(input) && /[-_]/.test(input)) return null;
+    const standard = input.replaceAll("-", "+").replaceAll("_", "/");
+    try {
+      const bytes = atob(standard);
+      const canonical = btoa(bytes);
+      if (standard !== canonical && standard !== canonical.replace(/=+$/, "")) return null;
+      const decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+      return decoded.trim() && !/[\p{Cc}]/u.test(decoded.replace(/[\t\r\n]/g, "")) ? decoded : null;
+    } catch {
+      return null;
+    }
+  }
+  function actionVisible(id2, rule, { text: text2, code, decoded }) {
+    if (rule?.enabled === false || id2 === "base64" && decoded === null) return false;
+    switch (rule?.condition) {
+      case "single":
+        return !/[\r\n]/.test(text2.trim());
+      case "multi":
+        return /[\r\n]/.test(text2.trim());
+      case "url":
+        return /^https?:\/\/\S+$/i.test(text2.trim());
+      case "code":
+        return code;
+      case "base64":
+        return decoded !== null;
+      default:
+        return true;
+    }
+  }
+
   // src/features/red-packets/filters.js
   var MAX_ALERT_BLOCK_RULES = 50;
   var MAX_KEYWORD_LENGTH = 60;
@@ -1349,17 +1420,42 @@ ${extra}` : title).toLowerCase();
     }),
     Object.freeze({
       id: "unsnow-greed",
-      label: "贪婪红包 / 贪得无厌",
-      summary: "hb.unsnow.org · 按红包卡片识别",
+      label: "贪得无厌 / 贪婪红包",
+      summary: "unsnow · 报价博弈，含二次报价",
       aliases: Object.freeze(["贪婪红包", "贪得无厌"]),
-      cardPattern: /^贪得无厌\s*·\s*剩余座位$/
+      cardCounter: "剩余座位"
     }),
     Object.freeze({
       id: "unsnow-winner",
       label: "赢家通吃",
-      summary: "hb.unsnow.org · 按红包卡片识别",
+      summary: "unsnow · 枪械对局，含死斗和匿名模式",
       aliases: Object.freeze(["赢家通吃"]),
-      cardPattern: /^赢家通吃\s*·\s*剩余名额$/
+      cardCounter: "剩余名额"
+    }),
+    Object.freeze({
+      id: "lafi-liarbar",
+      label: "谎言酒馆",
+      summary: "lafish · 出牌与质疑",
+      aliases: Object.freeze(["谎言酒馆"]),
+      hosts: Object.freeze(["liarbar.shm.kdns.fr"]),
+      judgeIds: Object.freeze(["a1781ce9-419e-46d4-bac8-41007d847ac8"]),
+      judgeNames: Object.freeze(["谎言酒馆"]),
+      prompts: Object.freeze(["进入酒馆，牌局结束时自动领取"]),
+      fallbackTextPatterns: Object.freeze([/的红包\s*·\s*谎言酒馆\s*代码判定红包/])
+    }),
+    Object.freeze({
+      id: "lafi-decunjinchi",
+      label: "得寸进尺",
+      summary: "lafish · 四队争地盘、盖楼",
+      aliases: Object.freeze(["得寸进尺"]),
+      hosts: Object.freeze(["decunjinchi.lafi.sh"]),
+      judgeIds: Object.freeze(["787a0290-9745-4f6f-8db5-963b422c69f0"]),
+      judgeNames: Object.freeze(["得寸进尺"]),
+      prompts: Object.freeze(["点“打开网页”，选一队加入"]),
+      fallbackTextPatterns: Object.freeze([
+        /的红包\s*·\s*得寸进尺\s*代码判定红包/,
+        /每\s*5\s*分钟一回合\s*[，,]\s*(?:八|8)\s*回合结束/
+      ])
     })
   ]);
   var DEFAULT_BLOCKED_RED_PACKET_TYPES = Object.freeze(["fission-kan"]);
@@ -1469,12 +1565,16 @@ ${extra}` : title).toLowerCase();
       if (typeof entry !== "string" || !entry.trim()) continue;
       const preset = findRedPacketTypePreset(entry);
       if (preset) {
-        if (!preset.cardPattern && matchesPresetMeta(meta, preset)) return entry;
+        if (!preset.cardCounter && matchesPresetMeta(meta, preset)) return entry;
         continue;
       }
       if (matchesCustomEntryMeta(meta, entry.trim())) return entry;
     }
     return null;
+  }
+  function matchBlockedUnsnowLink(text2, blockedTypes) {
+    const matches = RED_PACKET_TYPE_PRESETS.filter((preset) => preset.cardCounter && preset.aliases.some((name) => text2.includes(name)));
+    return matches.length === 1 && blockedTypes.includes(matches[0].id);
   }
   function matchBlockedRedPacketFallback({ hasShareParam = false, visibleText = "" }, blockedTypes) {
     if (!Array.isArray(blockedTypes) || !blockedTypes.length) return null;
@@ -1484,9 +1584,9 @@ ${extra}` : title).toLowerCase();
       if (typeof entry !== "string" || !entry.trim()) continue;
       const preset = findRedPacketTypePreset(entry);
       if (preset) {
-        if (preset.cardPattern) continue;
+        if (preset.cardCounter) continue;
         if (preset.fallbackTextPatterns.some((pattern) => pattern.test(text2))) return entry;
-        if (hasShareParam && /砍|代码判定/.test(text2)) return entry;
+        if (preset.id === "fission-kan" && hasShareParam && /砍|代码判定/.test(text2)) return entry;
         continue;
       }
       const needle = entry.trim().toLowerCase();
@@ -1499,10 +1599,10 @@ ${extra}` : title).toLowerCase();
     return null;
   }
   function hasLafiBlockRules(blockedTypes) {
-    return blockedTypes.some((type) => !PRESET_BY_ID.get(type)?.cardPattern);
+    return blockedTypes.some((type) => !PRESET_BY_ID.get(type)?.cardCounter);
   }
   function hasUnsnowBlockRules(blockedTypes) {
-    return blockedTypes.some((type) => PRESET_BY_ID.get(type)?.cardPattern);
+    return blockedTypes.some((type) => PRESET_BY_ID.get(type)?.cardCounter);
   }
   function needsActivityDetailForSquareItem(meta, blockedTypes) {
     if (!meta || meta.source === "detail" || meta.participationMode !== "code") return false;
@@ -1646,6 +1746,26 @@ ${extra}` : title).toLowerCase();
             help: "楼层在屏幕上连续显示满这段时间即可补记。",
             choices: [["200", "200 毫秒"], ["300", "300 毫秒"], ["500", "500 毫秒"], ["800", "800 毫秒"]],
             keywords: "短时阅读识别 停留时间 补记"
+          }
+        ] },
+        { id: "selection-actions", title: "划词菜单", icon: "cursor", controls: [
+          {
+            key: "selectionToolbar",
+            type: "switch",
+            initial: true,
+            title: "自定义划词菜单",
+            help: "按划词内容显示不同操作，比如只在选中网址时显示分享按钮。",
+            keywords: "选区 选中文本 帖子 引用 复制引用 编辑 在 X 上分享 邮件 分享 拖动 排序 自定义操作 Base64 解码"
+          },
+          {
+            key: "selectionActions",
+            type: "selection-actions",
+            initial: [],
+            normalize: normalizeSelectionActions,
+            requires: "selectionToolbar",
+            title: "操作顺序与显示条件",
+            help: "拖动左侧手柄排序，点击眼睛图标隐藏或恢复操作。",
+            keywords: "选区 选中文本 引用 复制引用 编辑 在 X 上分享 通过电子邮件发送 分享 拖动 排序 自定义操作 Base64 解码 隐藏 预览 单行 多行 网址 代码"
           }
         ] },
         { id: "topic-age", title: "话题列表", icon: "clock", controls: [
@@ -1950,7 +2070,7 @@ ${extra}` : title).toLowerCase();
             initial: true,
             title: "屏蔽特殊玩法红包",
             help: "按玩法过滤 lafish 和 unsnow 红包。",
-            keywords: "拼一刀 砍一刀 砍价 裂变 是佬友就砍我 fission.lafi.sh 玩法 判定器 屏蔽 红包 过滤 贪婪红包 贪得无厌 赢家通吃 死斗模式 hb.unsnow.org",
+            keywords: "拼一刀 砍一刀 砍价 裂变 是佬友就砍我 fission.lafi.sh 玩法 判定器 屏蔽 红包 过滤 贪婪红包 贪得无厌 得寸进尺 decunjinchi.lafi.sh 赢家通吃 谎言酒馆 死斗模式 hb.unsnow.org",
             disabledWhen: (settings) => !settings.redPacketAlerts && !settings.redPacketSiteLinkAlerts
           },
           {
@@ -1960,7 +2080,7 @@ ${extra}` : title).toLowerCase();
             normalize: normalizeBlockedRedPacketTypes,
             title: "屏蔽玩法列表",
             help: "支持内置预设、附带网页域名或自定义玩法规则，命中时跳过提醒。",
-            keywords: "拼一刀 砍一刀 砍价 裂变 是佬友就砍我 fission.lafi.sh 矿洞夺宝 判定器 玩法 屏蔽列表 贪婪红包 贪得无厌 赢家通吃 死斗模式 hb.unsnow.org",
+            keywords: "拼一刀 砍一刀 砍价 裂变 是佬友就砍我 fission.lafi.sh 矿洞夺宝 判定器 玩法 屏蔽列表 贪婪红包 贪得无厌 得寸进尺 decunjinchi.lafi.sh 赢家通吃 谎言酒馆 死斗模式 hb.unsnow.org",
             displayAsChildOf: "redPacketBlockTypesEnabled",
             disabledWhen: (settings) => !settings.redPacketAlerts && !settings.redPacketSiteLinkAlerts || !settings.redPacketBlockTypesEnabled
           },
@@ -9265,16 +9385,16 @@ ${text2}
     }
     function syncPostEntries(post) {
       if (!post?.isConnected) return;
-      const toolbar = withinPost(post, firstTrigger);
+      const toolbar2 = withinPost(post, firstTrigger);
       const list = withinPost(post, listTrigger);
       let button3 = withinPost(post, extraEntry);
-      const source = toolbar && list ? null : toolbar || list;
+      const source = toolbar2 && list ? null : toolbar2 || list;
       let slot, before = null;
       if (usableEntry(source)) {
-        if (toolbar) {
+        if (toolbar2) {
           slot = withinPost(post, ".discourse-boosts__list") || withinPost(post, ".discourse-boosts__post-menu");
           if (!slot) {
-            const area = toolbar.closest(".post-menu-area") || toolbar.closest(".post-controls");
+            const area = toolbar2.closest(".post-menu-area") || toolbar2.closest(".post-controls");
             slot = area?.parentElement;
             before = area?.nextSibling || null;
           }
@@ -9293,7 +9413,7 @@ ${text2}
         removeEntry(button3);
         button3 = null;
       }
-      if (!button3) button3 = makeEntry(source, toolbar ? "list" : "toolbar");
+      if (!button3) button3 = makeEntry(source, toolbar2 ? "list" : "toolbar");
       if (button3.parentNode !== slot) slot.insertBefore(button3, before || null);
       const expanded = source.getAttribute("aria-expanded") || "false";
       if (button3.getAttribute("aria-expanded") !== expanded) button3.setAttribute("aria-expanded", expanded);
@@ -9771,12 +9891,12 @@ ${text2}
       dismiss.addEventListener("click", () => close(true));
       headerRight.append(count, dismiss);
       header.append(title, headerRight);
-      const toolbar = element3("label", "ld-tweaks-emoji-picker__toolbar");
+      const toolbar2 = element3("label", "ld-tweaks-emoji-picker__toolbar");
       const search = element3("input", "ld-tweaks-emoji-picker__search");
       search.type = "search";
       search.placeholder = "搜索表情名称，如 heart…";
       search.setAttribute("aria-label", "搜索表情");
-      toolbar.append(boostIcon("search"), search);
+      toolbar2.append(boostIcon("search"), search);
       const tabsBar = element3("div", "ld-tweaks-emoji-picker__tabs-bar");
       tabsBar.dataset.expanded = "false";
       const tabsViewport = element3("div", "ld-tweaks-emoji-picker__tabs-viewport");
@@ -9813,7 +9933,7 @@ ${text2}
       const footer = element3("div", "ld-tweaks-emoji-picker__footer");
       const codePreview = element3("span", "ld-tweaks-emoji-picker__code", "悬浮查看短代码");
       footer.append(codePreview, element3("kbd", "", "Esc 关闭"));
-      host.append(header, toolbar, tabsBar, content, footer);
+      host.append(header, toolbar2, tabsBar, content, footer);
       const state = {
         owner,
         anchor,
@@ -18015,10 +18135,10 @@ ${text2}
   var pageSize = 50;
   function unsnowCardMeta(text2) {
     const svg = new DOMParser().parseFromString(text2, "image/svg+xml");
-    const labels = [...svg.querySelectorAll("svg text")].filter((node) => !node.childElementCount);
-    if (!labels.length) return null;
-    const preset = RED_PACKET_TYPE_PRESETS.find(({ cardPattern }) => cardPattern && labels.some((node) => cardPattern.test(node.textContent.trim())));
-    return { source: "card", type: preset?.id ?? null };
+    const labels = new Set([...svg.querySelectorAll("svg text")].filter((node) => !node.childElementCount).map((node) => node.textContent.trim().replace(/\s*·\s*/g, "·")));
+    if (!labels.size) return null;
+    const preset = RED_PACKET_TYPE_PRESETS.find(({ aliases: aliases2, cardCounter }) => cardCounter && aliases2.some((name) => labels.has(name + "·" + cardCounter) || labels.has(name) && labels.has(cardCounter)));
+    return { source: "card", type: preset?.id ?? "" };
   }
   async function fetchPacketActivity({ cardUrl, uuid: uuid3 }, signal) {
     const url = cardUrl || lafiOrigin2 + "/api/activities/" + uuid3;
@@ -18474,6 +18594,7 @@ ${text2}
     const blockedTypes = enabled2.blockedPacketTypes ?? [];
     const hasTypeBlocking = blockedTypes.length > 0;
     const inspectLafi = hasLafiBlockRules(blockedTypes);
+    const inspectUnsnow = hasUnsnowBlockRules(blockedTypes);
     for (const post of posts.toReversed()) {
       const notice = postNotice(post);
       if (!notice) continue;
@@ -18492,10 +18613,15 @@ ${text2}
       const cdkNew = !!cdk && foundNew(cdk, post.id, found.cdk);
       const lotteryNew = scanLottery && found.lottery && foundNew(lottery, post.id, [String(notice.topicId)]);
       if (!redNew && !redSiteLinkNew && !cdkNew && !lotteryNew) continue;
-      const bodyText = hasBlockRules || inspectLafi && [...found.red].some((key) => key.startsWith("lafi:")) ? extractVisiblePostText(post.cooked) : "";
+      const canInferFromText = hasTypeBlocking && found.red.size === 1 && !found.unsnowCards.size;
+      const bodyText = hasBlockRules || canInferFromText ? extractVisiblePostText(post.cooked) : "";
       const isBlocked = (key) => {
         const meta = activityMeta?.get(key);
         if (meta) return matchBlockedRedPacketType(meta, blockedTypes);
+        if (!canInferFromText) return false;
+        if (inspectUnsnow && key.startsWith("app:")) {
+          return matchBlockedUnsnowLink(bodyText + "\n" + notice.title, blockedTypes);
+        }
         return inspectLafi && key.startsWith("lafi:") && matchBlockedRedPacketFallback({ hasShareParam: found.lafiShareParam, visibleText: bodyText }, blockedTypes);
       };
       const redAllowed = redNew && (!hasTypeBlocking || newRedKeys.some((key) => !isBlocked(key)));
@@ -18685,7 +18811,7 @@ ${text2}
     if (!Array.isArray(saved)) return map;
     for (const entry of saved.slice(-maxActivityMetaCache)) {
       if (!Array.isArray(entry) || typeof entry[0] !== "string" || !entry[1] || typeof entry[1] !== "object") continue;
-      if (entry[1].source === "card" && entry[1].type === void 0) continue;
+      if (entry[1].source === "card" && typeof entry[1].type !== "string") continue;
       map.set(entry[0], entry[1]);
     }
     return map;
@@ -19857,6 +19983,265 @@ ${text2}
         unsubscribe();
         stop();
         cardLinks.destroy();
+      }
+    };
+  }
+
+  // src/platform/selection-toolbar.js
+  var toolbar = ".quote-button:not(.cooked *) > .buttons";
+  var control = "button, a[href], [role=button]";
+  var generic = /^(?:btn|btn-flat|btn-default|btn-icon|btn-text|btn-icon-text|no-text|is-loading|ember-view)$/;
+  function nativeAction(node) {
+    const button3 = node.matches(control) ? node : node.querySelector(control);
+    if (!button3) return null;
+    const icon = button3.querySelector("svg");
+    const iconId = icon?.getAttribute("class")?.match(/\bd-icon-([\w-]+)/)?.[1] || icon?.querySelector("use")?.getAttribute("href")?.slice(1);
+    const label = button3.textContent.trim() || button3.getAttribute("aria-label") || button3.title || iconId;
+    let id2;
+    if (button3.matches(".insert-quote")) id2 = "quote";
+    else if (button3.matches(".quote-edit-label")) id2 = "edit";
+    else if (button3.matches(".copy-quote")) id2 = "copy-quote";
+    else if (iconId === "fab-x-twitter" || iconId === "fab-twitter") id2 = "share-x";
+    else if (iconId === "envelope") id2 = "share-email";
+    else {
+      const key = button3.dataset.action || [...button3.classList].find((name) => !generic.test(name)) || iconId || label;
+      if (!key) return null;
+      id2 = "native:" + Array.from(key, (char) => /[\w-]/.test(char) ? char : "." + char.codePointAt(0).toString(16)).join("");
+    }
+    return { id: id2, label: label || id2.slice(7) };
+  }
+  function selectedElement() {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return null;
+    const common = selection.getRangeAt(0).commonAncestorContainer;
+    const element8 = common.nodeType === Node.ELEMENT_NODE ? common : common.parentElement;
+    if (!element8?.closest(".cooked") || element8.closest(".small-action")) return null;
+    return element8;
+  }
+  function watchSelectionToolbar(render) {
+    let stop, bar, element8, restore;
+    function refresh() {
+      restore?.();
+      restore = null;
+      if (!bar?.isConnected) return;
+      const text2 = window.getSelection().toString();
+      if (text2.trim()) restore = render(bar, { text: text2, code: !!element8.closest("pre, code") });
+    }
+    function findBar() {
+      bar = document.querySelector(toolbar);
+      refresh();
+    }
+    function changed(records) {
+      if (bar && !bar.isConnected) return findBar();
+      for (const { target, addedNodes, removedNodes } of records) {
+        if (bar?.parentElement.contains(target)) {
+          if ([...addedNodes, ...removedNodes].some((node) => node.nodeType === 1 && !node.hasAttribute("data-ldt-selection"))) {
+            return findBar();
+          }
+        } else if (!bar && [...addedNodes].some((node) => node.nodeType === 1 && (node.matches(toolbar) || node.querySelector(toolbar)))) {
+          return findBar();
+        }
+      }
+    }
+    function onSelection() {
+      element8 = selectedElement();
+      if (!element8) {
+        stop?.();
+        stop = null;
+        bar = null;
+        refresh();
+        return;
+      }
+      if (stop) return refresh();
+      const portal = document.getElementById("d-menu-portals");
+      if (portal) {
+        const observer3 = new MutationObserver(changed);
+        observer3.observe(portal, { childList: true, subtree: true });
+        stop = () => observer3.disconnect();
+      } else {
+        stop = subscribePostMutations({ onRecords: changed });
+      }
+      findBar();
+    }
+    document.addEventListener("selectionchange", onSelection);
+    onSelection();
+    return {
+      refresh,
+      destroy() {
+        document.removeEventListener("selectionchange", onSelection);
+        stop?.();
+        restore?.();
+      }
+    };
+  }
+
+  // ldt-asset-ref:src/features/selection-actions/result.css
+  var result_default = readAsset("src/features/selection-actions/result.css");
+
+  // src/features/selection-actions/result.js
+  function showResult({ title, text: text2, anchor, close, notify: notify2 }) {
+    const host = el2("div");
+    host.id = "ldt-selection-result";
+    const shadow = host.attachShadow({ mode: "open" });
+    applyShadowStyles(shadow, [tokens_default, result_default]);
+    const panel = el2("section");
+    panel.setAttribute("popover", "manual");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", title);
+    const header = el2("header");
+    const copy = el2("button");
+    copy.append(uiIcon("clipboard"), el2("span", "", "复制"));
+    const dismiss = el2("button");
+    dismiss.setAttribute("aria-label", "关闭");
+    dismiss.append(uiIcon("close"));
+    header.append(el2("strong", "", title), copy, dismiss);
+    const output = el2("pre", "", text2);
+    output.tabIndex = 0;
+    panel.append(header, output);
+    shadow.append(panel);
+    document.body.append(host);
+    const theme = () => {
+      host.dataset.mode = resolveThemeMode();
+    };
+    theme();
+    const unsubscribe = subscribeForumTheme(theme);
+    const viewport = window.visualViewport;
+    function position() {
+      const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
+      const width = viewport?.width || window.innerWidth, height = viewport?.height || window.innerHeight;
+      panel.style.maxWidth = width - 20 + "px";
+      panel.style.maxHeight = height - 20 + "px";
+      const rect = panel.getBoundingClientRect();
+      const { x, y } = clampFloatingBox({
+        anchor: { left: anchor.left - left, top: anchor.top - top, bottom: anchor.bottom - top },
+        width: rect.width,
+        height: rect.height,
+        viewportWidth: width,
+        viewportHeight: height
+      });
+      panel.style.left = x + left + "px";
+      panel.style.top = y + top + "px";
+    }
+    showTopLayer(panel);
+    position();
+    copy.focus({ preventScroll: true });
+    copy.addEventListener("click", async () => {
+      const ok = await copyTextToClipboard(text2);
+      if (host.isConnected) notify2(ok ? "已复制" : "复制失败，请选中结果手动复制。");
+    });
+    dismiss.addEventListener("click", close);
+    const events = new AbortController();
+    const { signal } = events;
+    document.addEventListener("pointerdown", (event) => {
+      if (!event.composedPath().includes(host)) close();
+    }, { signal, capture: true });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
+    }, { signal, capture: true });
+    window.addEventListener("scroll", close, { signal });
+    window.addEventListener("resize", position, { signal });
+    viewport?.addEventListener("resize", position, { signal });
+    viewport?.addEventListener("scroll", position, { signal });
+    return () => {
+      events.abort();
+      unsubscribe();
+      hideTopLayer(panel);
+      host.remove();
+    };
+  }
+
+  // src/features/selection-actions/index.js
+  function decodeButton(text2, run) {
+    const button3 = el2("button", "btn btn-flat btn-icon-text");
+    button3.type = "button";
+    button3.title = decodeLabel + " · LD Tweaks 插件";
+    button3.setAttribute("aria-label", button3.title);
+    button3.dataset.ldtSelection = "base64";
+    button3.style.cssText = "position:relative;min-width:0;padding-inline-end:.4em";
+    const icon = document.getElementById("code")?.localName === "symbol" ? forumIcon("code") : uiIcon("spark", "d-icon");
+    icon.style.cssText = "flex:none;width:1em;height:1em;color:color-mix(in srgb,var(--tertiary) 80%,var(--primary))";
+    const label = el2("span", "d-button-label", decodeLabel);
+    label.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    const badge = uiIcon("spark", "ldt-selection-source");
+    badge.style.cssText = "position:absolute;top:.18em;right:.2em;width:.5em;height:.5em;fill:currentColor;color:var(--tertiary)";
+    button3.append(icon, label, badge);
+    button3.addEventListener("mousedown", (event) => event.preventDefault());
+    button3.addEventListener("click", () => run(text2, button3.getBoundingClientRect()));
+    return button3;
+  }
+  function decorate(bar, selection, saved, run) {
+    const context = { ...selection, decoded: decodeBase64(selection.text) };
+    const rules = new Map(saved.map((item, index) => [item.id, { ...item, index }]));
+    const undo = [];
+    function style(node, name, value) {
+      const previous = node.style.getPropertyValue(name);
+      const priority = node.style.getPropertyPriority(name);
+      node.style.setProperty(name, value, "important");
+      undo.push(() => node.style.setProperty(name, previous, priority));
+    }
+    function allowed(id2) {
+      return actionVisible(id2, rules.get(id2), context);
+    }
+    function order(node, id2) {
+      if (saved.length) style(node, "order", String(rules.get(id2)?.index ?? saved.length));
+    }
+    if (saved.length) style(bar, "reading-flow", "flex-visual");
+    for (const node of bar.children) {
+      const action = nativeAction(node);
+      if (!action) continue;
+      rememberAction(action.id, action.label);
+      if (!allowed(action.id)) style(node, "display", "none");
+      else order(node, action.id);
+    }
+    const quote = bar.parentElement;
+    const menu = quote.closest('[data-identifier="post-text-selection-toolbar"], .fk-d-menu');
+    if (allowed("base64")) {
+      const button3 = decodeButton(context.decoded, run);
+      order(button3, "base64");
+      bar.append(button3);
+      undo.push(() => button3.remove());
+      if (menu) style(menu, "max-width", "min(600px, 100dvw - 20px)");
+      style(quote, "min-width", "0");
+    } else if (![...bar.children].some((node) => !node.hidden && node.style.display !== "none") && !quote.querySelector(".extra > *")) {
+      style(menu || quote, "display", "none");
+    }
+    return () => undo.forEach((fn) => fn());
+  }
+  function initializeSelectionActions({ settingsStore, notify: notify2 }) {
+    let toolbar2, result;
+    function closeResult() {
+      result?.();
+      result = null;
+    }
+    function run(text2, anchor) {
+      closeResult();
+      window.getSelection().removeAllRanges();
+      result = showResult({ title: decodeLabel, text: text2, anchor, close: closeResult, notify: notify2 });
+    }
+    function sync(settings = settingsStore.value, changed) {
+      if (!settings.selectionToolbar) {
+        toolbar2?.destroy();
+        toolbar2 = null;
+        closeResult();
+      } else if (!toolbar2) {
+        toolbar2 = watchSelectionToolbar((bar, selection) => {
+          closeResult();
+          return decorate(bar, selection, settingsStore.value.selectionActions, run);
+        });
+      } else if (changed?.has("selectionActions")) toolbar2.refresh();
+    }
+    const unsubscribe = settingsStore.subscribe(sync);
+    sync();
+    return {
+      beforeOpenSettings: closeResult,
+      destroy() {
+        unsubscribe();
+        toolbar2?.destroy();
+        closeResult();
       }
     };
   }
@@ -22975,13 +23360,13 @@ ${body}
       } else layout = { ...layout, x: next.x, y: next.y };
       paint();
     }
-    function bind(control2, edge) {
-      control2.addEventListener("pointerdown", (event) => {
+    function bind(control3, edge) {
+      control3.addEventListener("pointerdown", (event) => {
         if (event.button !== 0 || !event.isPrimary) return;
-        control2.setPointerCapture(event.pointerId);
+        control3.setPointerCapture(event.pointerId);
         drag = { x: event.clientX, y: event.clientY, start: rect(), id: event.pointerId };
       }, { signal });
-      control2.addEventListener("pointermove", (event) => {
+      control3.addEventListener("pointermove", (event) => {
         if (drag?.id !== event.pointerId) return;
         const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
         adjust(drag.start, edge, dx, dy);
@@ -22992,14 +23377,14 @@ ${body}
           panel.style.transform = "translate(" + x + "px," + y + "px)";
         }
       }, { signal });
-      control2.addEventListener("lostpointercapture", (event) => {
+      control3.addEventListener("lostpointercapture", (event) => {
         if (drag?.id !== event.pointerId) return;
         panel.style.transform = "";
         if (drag.over) springSurface(panel, {}, { from: drag.over });
         drag = null;
         onChange();
       }, { signal });
-      control2.addEventListener("keydown", (event) => {
+      control3.addEventListener("keydown", (event) => {
         const dx = { ArrowLeft: -16, ArrowRight: 16 }[event.key] || 0;
         const dy = { ArrowUp: -16, ArrowDown: 16 }[event.key] || 0;
         if (event.key === "Home") reset();
@@ -23050,7 +23435,7 @@ ${body}
   var pins_default = readAsset("src/features/topic-tools/pins.css");
 
   // src/features/topic-tools/pin-panel.js
-  function control(name, label, icon, text2 = "") {
+  function control2(name, label, icon, text2 = "") {
     const button3 = el2("button", name);
     button3.type = "button";
     button3.setAttribute("aria-label", label);
@@ -23108,9 +23493,9 @@ ${body}
     const panel = el2("section", "panel");
     panel.setAttribute("aria-label", "楼层对照阅读");
     const head = el2("header");
-    const handle = control("handle", "拖动调整位置，双击切换自动或手动尺寸，也可用方向键移动", "compare", "对照阅读");
-    const reset = control("reset", "恢复自动布局", "refresh");
-    const minimize = control("minimize", "收起对照栏", "minus");
+    const handle = control2("handle", "拖动调整位置，双击切换自动或手动尺寸，也可用方向键移动", "compare", "对照阅读");
+    const reset = control2("reset", "恢复自动布局", "refresh");
+    const minimize = control2("minimize", "收起对照栏", "minus");
     const status = el2("span", "status");
     status.setAttribute("role", "status");
     head.append(handle, status, reset, minimize);
@@ -23120,16 +23505,16 @@ ${body}
     tabs.setAttribute("aria-label", "已固定的楼层");
     const indicator = el2("span", "indicator");
     tabs.append(indicator);
-    const close = control("remove", "取消固定当前楼层", "close");
+    const close = control2("remove", "取消固定当前楼层", "close");
     bar.append(tabs, close);
     const footer = el2("footer");
-    const locate = control("jump", "定位原楼层", "external", "定位");
-    const clipboard = control("copy", "复制 Markdown", "clipboard", "复制");
-    const insert = control("quote", "引用到回复框", "pencil", "引用");
+    const locate = control2("jump", "定位原楼层", "external", "定位");
+    const clipboard = control2("copy", "复制 Markdown", "clipboard", "复制");
+    const insert = control2("quote", "引用到回复框", "pencil", "引用");
     footer.append(locate, clipboard, insert);
     insert.hidden = !canReply;
     panel.append(head, bar, footer);
-    const chip = control("chip", "展开对照栏", "pin");
+    const chip = control2("chip", "展开对照栏", "pin");
     const count = el2("span", "count");
     chip.append(el2("span", "", "对照"), count);
     panel.hidden = chip.hidden = true;
@@ -23199,7 +23584,7 @@ ${body}
     }
     function add(post, focus, restored) {
       const floor = post.post_number;
-      const tab = control("tab", `对照第 ${floor} 楼 · ${post.username}`, null, `#${floor}`);
+      const tab = control2("tab", `对照第 ${floor} 楼 · ${post.username}`, null, `#${floor}`);
       tab.addEventListener("click", () => select(floor));
       const body = el2("div", "reading");
       body.tabIndex = 0;
@@ -25784,6 +26169,8 @@ ${body}
     "src/features/red-packets/filters.js": { DEFAULT_ALERT_BLOCK_RULES, DEFAULT_RED_PACKET_NOTICE_KEYWORDS, MAX_ALERT_BLOCK_RULES, MAX_KEYWORD_LENGTH, MAX_RED_PACKET_NOTICE_KEYWORDS, cloneDefaultAlertBlockRules, cloneDefaultRedPacketNoticeKeywords, findMatchingBlockRule, normalizeAlertBlockRules, normalizeKeyword, normalizeRedPacketNoticeKeywords, sameAlertBlockRules, sameRedPacketNoticeKeywords },
     "src/features/red-packets/index.js": { initializeRedPackets },
     "src/features/red-packets/packet-types.js": { DEFAULT_BLOCKED_RED_PACKET_TYPES, MAX_BLOCKED_RED_PACKET_TYPES, MAX_BLOCKED_RED_PACKET_TYPE_LENGTH, RED_PACKET_TYPE_PRESETS, cloneDefaultBlockedRedPacketTypes, findRedPacketTypePreset, normalizeBlockedRedPacketTypeEntry, normalizeBlockedRedPacketTypes, sameBlockedRedPacketTypes },
+    "src/features/selection-actions/actions.js": { actionVisible, actionsForEditor, conditionsFor, decodeBase64 },
+    "src/features/selection-actions/index.js": { initializeSelectionActions },
     "src/features/short-read/index.js": { initializeShortReadDetection },
     "src/features/timeline/index.js": { initializeTimeline },
     "src/features/topic-age/index.js": { initializeTopicAge },
@@ -25799,7 +26186,7 @@ ${body}
     "src/features/user-styles/profiles.js": { normalizeUserStyleProfiles, styledUsernames, userStyleAvatarRadius, userStyleAvatarShapes, userStyleFor, userStylePresets },
     "src/features/wide-reading/index.js": { initializeWideReading },
     "src/platform/chat-appearance.js": { chatAppearanceHeaderSelector, chatAppearanceHeaders },
-    "src/platform/discourse-modules.js": { pageModule, registeredComponent },
+    "src/platform/discourse-modules.js": { forumIcon, pageModule, registeredComponent },
     "src/platform/discourse.js": { boostBubbleSelector, boostContentSelector, isDiscoursePage },
     "src/platform/native-method.js": { replaceMethod },
     "src/platform/post-dom-hub.js": { subscribePostMutations },
@@ -25809,7 +26196,7 @@ ${body}
     "src/ui/floating.js": { clampFloatingBox, el: el2, hideTopLayer, resolvePopoverOrigin, showTopLayer },
     "src/ui/icons.js": { createSvgIcon, uiIcon },
     "src/ui/magnetic-pill.js": { positionMagneticPill },
-    "src/ui/motion.js": { animateSurface, createSurfaceTransition, flipNodes, morphHeight, pulseNode, reducedMotion, revealSurface, springSurface },
+    "src/ui/motion.js": { animateSurface, createSurfaceTransition, flipNodes, morphHeight, pulseNode, reducedMotion, revealSurface, springSurface, staggerReveal },
     "src/ui/styles.js": { applyShadowStyles },
     "src/ui/theme.js": { isForumDark, resolveThemeMode, subscribeForumTheme }
   };
