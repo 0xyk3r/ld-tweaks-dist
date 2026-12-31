@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         LD Tweaks Forum
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.162.1
-// @description  LD Tweaks 的 Boost、阅读增强、回帖留存、用户装扮与发放提醒功能库（供主脚本通过 @require 引入，内容指纹 28c90f8ccc4e）。
+// @version      1.167.0
+// @description  LD Tweaks 的 Boost、阅读增强、回帖留存、用户装扮与发放提醒功能库（供主脚本通过 @require 引入，内容指纹 7b301a7aa07c）。
 // @author       0xyk3r
 // @license      MIT
 // ==/UserScript==
@@ -34,7 +34,7 @@ THE SOFTWARE.
 (() => {
   const host = typeof window !== "undefined" ? window : globalThis;
   Object.defineProperty(host, "__LD_TWEAKS_FORUM__", {
-    value: Object.freeze({ digest: "28c90f8ccc4e", create }),
+    value: Object.freeze({ digest: "7b301a7aa07c", create }),
     configurable: true,
   });
   function create(loadAsset) {
@@ -92,10 +92,10 @@ var forumModules = (() => {
       if (!Number.isSafeInteger(item?.id) || item.id <= 0 || ids.has(item.id) || typeof item.name !== "string") continue;
       const name = item.name.trim().slice(0, 100);
       const icon = typeof item.icon === "string" && /^[a-z0-9][a-z0-9_-]{0,95}$/.test(item.icon) ? item.icon : "";
-      const imageUrl = badgeImageUrl(item.imageUrl);
-      if (!name || !icon && !imageUrl) continue;
+      const imageUrl2 = badgeImageUrl(item.imageUrl);
+      if (!name || !icon && !imageUrl2) continue;
       ids.add(item.id);
-      result.push(Object.freeze({ id: item.id, name, icon, imageUrl, type: [1, 2, 3].includes(item.type) ? item.type : 3 }));
+      result.push(Object.freeze({ id: item.id, name, icon, imageUrl: imageUrl2, type: [1, 2, 3].includes(item.type) ? item.type : 3 }));
       if (result.length >= limit) break;
     }
     return Object.freeze(result);
@@ -233,11 +233,11 @@ var forumModules = (() => {
   function userStyleFor(settings, username) {
     const name = styledUsername(username);
     if (!settings.userStylesEnabled || !name) return null;
-    const profile = settings.userStyleProfiles[name.toLowerCase()];
-    return profile?.enabled ? {
-      ...profile,
-      preset: profile.preset === "inherit" ? settings.userStylePreset : profile.preset,
-      avatarShape: profile.avatarShape === "inherit" ? settings.userStyleAvatarShape : profile.avatarShape
+    const profile2 = settings.userStyleProfiles[name.toLowerCase()];
+    return profile2?.enabled ? {
+      ...profile2,
+      preset: profile2.preset === "inherit" ? settings.userStylePreset : profile2.preset,
+      avatarShape: profile2.avatarShape === "inherit" ? settings.userStyleAvatarShape : profile2.avatarShape
     } : null;
   }
 
@@ -895,29 +895,29 @@ var forumModules = (() => {
       { f: 880, at: 0.082, tail: 0.22, vol: 0.12 }
     ];
     for (const { f, at, tail, vol } of notes2) {
-      const start = t + at;
+      const start2 = t + at;
       const osc = ctx.createOscillator();
       const over = ctx.createOscillator();
       const gain = ctx.createGain();
       const overGain = ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(f, start);
+      osc.frequency.setValueAtTime(f, start2);
       over.type = "sine";
-      over.frequency.setValueAtTime(f * 3.98, start);
-      gain.gain.setValueAtTime(1e-4, start);
-      gain.gain.linearRampToValueAtTime(vol, start + 8e-3);
-      gain.gain.exponentialRampToValueAtTime(1e-4, start + tail);
-      overGain.gain.setValueAtTime(1e-4, start);
-      overGain.gain.linearRampToValueAtTime(vol * 0.18, start + 5e-3);
-      overGain.gain.exponentialRampToValueAtTime(1e-4, start + 0.045);
+      over.frequency.setValueAtTime(f * 3.98, start2);
+      gain.gain.setValueAtTime(1e-4, start2);
+      gain.gain.linearRampToValueAtTime(vol, start2 + 8e-3);
+      gain.gain.exponentialRampToValueAtTime(1e-4, start2 + tail);
+      overGain.gain.setValueAtTime(1e-4, start2);
+      overGain.gain.linearRampToValueAtTime(vol * 0.18, start2 + 5e-3);
+      overGain.gain.exponentialRampToValueAtTime(1e-4, start2 + 0.045);
       osc.connect(gain);
       over.connect(overGain);
       gain.connect(out);
       overGain.connect(out);
-      osc.start(start);
-      over.start(start);
-      osc.stop(start + tail + 0.01);
-      over.stop(start + 0.055);
+      osc.start(start2);
+      over.start(start2);
+      osc.stop(start2 + tail + 0.01);
+      over.stop(start2 + 0.055);
     }
   }
   function playChime(ctx, out, t) {
@@ -926,29 +926,29 @@ var forumModules = (() => {
       { f: 1318.51, at: 0.09, tail: 0.28, vol: 0.11 }
     ];
     for (const { f, at, tail, vol } of notes2) {
-      const start = t + at;
+      const start2 = t + at;
       const osc = ctx.createOscillator();
       const harm = ctx.createOscillator();
       const gain = ctx.createGain();
       const harmGain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(f, start);
+      osc.frequency.setValueAtTime(f, start2);
       harm.type = "sine";
-      harm.frequency.setValueAtTime(f * 2.005, start);
-      gain.gain.setValueAtTime(1e-4, start);
-      gain.gain.linearRampToValueAtTime(vol, start + 0.012);
-      gain.gain.exponentialRampToValueAtTime(1e-4, start + tail);
-      harmGain.gain.setValueAtTime(1e-4, start);
-      harmGain.gain.linearRampToValueAtTime(vol * 0.22, start + 0.01);
-      harmGain.gain.exponentialRampToValueAtTime(1e-4, start + tail * 0.55);
+      harm.frequency.setValueAtTime(f * 2.005, start2);
+      gain.gain.setValueAtTime(1e-4, start2);
+      gain.gain.linearRampToValueAtTime(vol, start2 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(1e-4, start2 + tail);
+      harmGain.gain.setValueAtTime(1e-4, start2);
+      harmGain.gain.linearRampToValueAtTime(vol * 0.22, start2 + 0.01);
+      harmGain.gain.exponentialRampToValueAtTime(1e-4, start2 + tail * 0.55);
       osc.connect(gain);
       harm.connect(harmGain);
       gain.connect(out);
       harmGain.connect(out);
-      osc.start(start);
-      harm.start(start);
-      osc.stop(start + tail + 0.01);
-      harm.stop(start + tail * 0.6);
+      osc.start(start2);
+      harm.start(start2);
+      osc.stop(start2 + tail + 0.01);
+      harm.stop(start2 + tail * 0.6);
     }
   }
   function playPlop(ctx, out, t) {
@@ -957,18 +957,18 @@ var forumModules = (() => {
       { f: 1046.5, at: 0.068, tail: 0.18, vol: 0.118 }
     ];
     for (const { f, at, tail, vol } of notes2) {
-      const start = t + at;
+      const start2 = t + at;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(f, start);
-      gain.gain.setValueAtTime(1e-4, start);
-      gain.gain.linearRampToValueAtTime(vol, start + 9e-3);
-      gain.gain.exponentialRampToValueAtTime(1e-4, start + tail);
+      osc.frequency.setValueAtTime(f, start2);
+      gain.gain.setValueAtTime(1e-4, start2);
+      gain.gain.linearRampToValueAtTime(vol, start2 + 9e-3);
+      gain.gain.exponentialRampToValueAtTime(1e-4, start2 + tail);
       osc.connect(gain);
       gain.connect(out);
-      osc.start(start);
-      osc.stop(start + tail + 0.01);
+      osc.start(start2);
+      osc.stop(start2 + tail + 0.01);
     }
   }
   var SOUND_PLAYERS = {
@@ -1038,11 +1038,11 @@ var forumModules = (() => {
     function synthesize(ctx, presetId, volume = DEFAULT_CHAT_SOUND_VOLUME) {
       const key = normalizeChatSoundPreset(presetId);
       const fn = SOUND_PLAYERS[key] || playBubble;
-      const start = ctx.currentTime + 0.015;
+      const start2 = ctx.currentTime + 0.015;
       const master = ctx.createGain();
-      master.gain.setValueAtTime(volumeGainScale(volume), start);
+      master.gain.setValueAtTime(volumeGainScale(volume), start2);
       master.connect(ctx.destination);
-      fn(ctx, master, start);
+      fn(ctx, master, start2);
     }
     function play(presetId = DEFAULT_CHAT_SOUND_PRESET, { volume = DEFAULT_CHAT_SOUND_VOLUME, bypassCooldown = false } = {}) {
       if (!enabled2) return false;
@@ -1294,11 +1294,89 @@ var forumModules = (() => {
     }
   }
 
+  // src/features/post-actions/actions.js
+  var defaults = [
+    ["reactions", "回应人数", "smile"],
+    ["replies", "查看回复", "bubbles"],
+    ["like", "点赞与回应", "heart"],
+    ["copy-link", "复制链接", "link"],
+    ["boost", "Boost", "boost"],
+    ["more", "更多", "more"],
+    ["reply", "回复", "reply"],
+    ["bookmark", "书签", "bookmark"],
+    ["markdown", "复制原文", "clipboard", "copyPostMarkdown"],
+    ["pin", "固定对照", "pin", "pinTopicPosts"],
+    ["quote", "合并引用", "quote", "multiPostQuote"],
+    ["solved", "解决方案", "check"],
+    ["edit", "编辑", "pencil"],
+    ["assign", "指定帖子", "people"],
+    ["share", "分享", "external"],
+    ["flag", "举报", "flag"],
+    ["read", "已读", "eye"],
+    ["translation", "翻译", "site"],
+    ["admin", "管理", "settings"],
+    ["delete", "删除或恢复", "trash"]
+  ];
+  var mainEnd = defaults.findIndex(([id2]) => id2 === "reply");
+  var catalog = new Map(defaults.map(([id2, label, icon, requires], i) => [id2, { id: id2, label, icon, requires, placement: i <= mainEnd ? "bar" : "more" }]));
+  var listeners = /* @__PURE__ */ new Set();
+  function onPostActionsChanged(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }
+  function registerPostAction({ id: id2, label, icon = "spark", before = "more", placement = "more", isAvailable, run }) {
+    if (typeof id2 !== "string" || !/^[a-z][\w-]*$/.test(id2) || !label?.trim() || typeof run !== "function") {
+      throw new TypeError("楼层操作需要有效的 id、名称和执行函数");
+    }
+    if (placement !== "bar" && placement !== "more") throw new TypeError("显示位置应为 bar 或 more");
+    const key = "custom:" + id2;
+    if (catalog.has(key)) throw new Error("重复的楼层操作 " + id2);
+    const action2 = { id: key, label, icon, before, placement, isAvailable, run };
+    catalog.set(key, action2);
+    for (const listener of listeners) listener();
+    return () => {
+      if (catalog.get(key) !== action2) return;
+      catalog.delete(key);
+      for (const listener of listeners) listener();
+    };
+  }
+  function normalizePostActions(value) {
+    const rules = /* @__PURE__ */ new Map();
+    for (const item of Array.isArray(value) ? value : []) {
+      const id2 = item?.id;
+      if (typeof id2 !== "string" || rules.has(id2)) continue;
+      const action2 = catalog.get(id2);
+      if (!action2 && !/^custom:[a-z][\w-]*$/.test(id2)) continue;
+      const placement = item.placement === "bar" || item.placement === "more" ? item.placement : action2?.placement;
+      rules.set(id2, { id: id2, enabled: id2 === "more" || item.enabled !== false, placement: id2 === "more" ? "bar" : placement || "more" });
+    }
+    return [...rules.values()];
+  }
+  function postActionsFor(settings) {
+    const list = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const rule of settings.postActions) {
+      const action2 = catalog.get(rule.id);
+      if (action2) list.push({ ...action2, ...rule });
+      seen.add(rule.id);
+    }
+    for (const action2 of catalog.values()) {
+      if (seen.has(action2.id)) continue;
+      const index = action2.before ? list.findIndex((item) => item.id === action2.before) : -1;
+      list.splice(index < 0 ? list.length : index, 0, { ...action2, enabled: true });
+    }
+    for (const item of list) {
+      if (item.id === "boost" && settings.inlineBoostInput) item.hiddenBy = "输入框";
+      if (item.id === "copy-link" && settings.showPostFloorNumber) item.hiddenBy = "楼层号";
+    }
+    return list;
+  }
+
   // src/features/red-packets/filters.js
   var MAX_ALERT_BLOCK_RULES = 50;
   var MAX_KEYWORD_LENGTH = 60;
   var MAX_RED_PACKET_NOTICE_KEYWORDS = 50;
-  var DEFAULT_RED_PACKET_NOTICE_KEYWORDS = Object.freeze(["hb.unsnow.org", "hb.lafi.sh"]);
+  var DEFAULT_RED_PACKET_NOTICE_KEYWORDS = Object.freeze(["hb.unsnow.org", "hb.lafi.sh", "/redenvelope/"]);
   var DEFAULT_ALERT_BLOCK_RULES = Object.freeze([
     Object.freeze({ keyword: "muse", red: false, cdk: true, lottery: true }),
     Object.freeze({ keyword: "社区邀请码", red: false, cdk: true, lottery: true })
@@ -1585,8 +1663,9 @@ ${extra}` : title).toLowerCase();
       const preset = findRedPacketTypePreset(entry);
       if (preset) {
         if (preset.cardCounter) continue;
+        if (preset.prompts.some((prompt) => text2.includes("提示：" + prompt))) return entry;
         if (preset.fallbackTextPatterns.some((pattern) => pattern.test(text2))) return entry;
-        if (preset.id === "fission-kan" && hasShareParam && /砍|代码判定/.test(text2)) return entry;
+        if (preset.id === "fission-kan" && hasShareParam && text2.includes("砍")) return entry;
         continue;
       }
       const needle = entry.trim().toLowerCase();
@@ -2004,7 +2083,7 @@ ${extra}` : title).toLowerCase();
             initial: false,
             featured: true,
             title: "全站红包提醒",
-            help: "监控新帖与回帖里的红包，右上角弹窗直达。",
+            help: "新帖或回帖出现红包时弹窗提醒，无法确认的分享会标为「疑似红包」。",
             keywords: "红包 微应用 口令 hb.lafi.sh 铃声 监控 发放提醒"
           },
           {
@@ -2024,6 +2103,15 @@ ${extra}` : title).toLowerCase();
             title: "红包提示音",
             help: "发现新红包时播放轻柔提示音。",
             keywords: "铃声 音效 提示音"
+          },
+          {
+            key: "redPacketDesktopNotification",
+            type: "switch",
+            initial: false,
+            requires: "redPacketAlerts",
+            title: "红包桌面通知",
+            help: "发现新红包时通过桌面通知提醒，点击直达帖子或广场红包。",
+            keywords: "系统通知 桌面提醒 推送 Tampermonkey"
           },
           {
             key: "redPacketSiteLinkAlerts",
@@ -2054,6 +2142,15 @@ ${extra}` : title).toLowerCase();
             keywords: "CDK 兑换码 分发站 cdk.linux.do 福利 发放 监控"
           },
           {
+            key: "cdkDesktopNotification",
+            type: "switch",
+            initial: false,
+            requires: "cdkAlerts",
+            title: "CDK 桌面通知",
+            help: "有 CDK 发放时通过桌面通知提醒，点击直达发放楼层。",
+            keywords: "系统通知 桌面提醒 推送 Tampermonkey"
+          },
+          {
             key: "lotteryAlerts",
             type: "switch",
             initial: false,
@@ -2061,6 +2158,15 @@ ${extra}` : title).toLowerCase();
             title: "全站抽奖提醒",
             help: "发现首帖抽奖链接或抽奖标签新帖，一键直达首帖。",
             keywords: "抽奖 lottery lottery.linux.do 福利 发放 监控"
+          },
+          {
+            key: "lotteryDesktopNotification",
+            type: "switch",
+            initial: false,
+            requires: "lotteryAlerts",
+            title: "抽奖桌面通知",
+            help: "发现新抽奖时通过桌面通知提醒，点击直达抽奖首帖。",
+            keywords: "系统通知 桌面提醒 推送 Tampermonkey"
           }
         ] },
         { id: "alert-filters", title: "屏蔽规则", icon: "filter", controls: [
@@ -2503,6 +2609,55 @@ ${extra}` : title).toLowerCase();
             title: "表情分类栏撑满滚动",
             help: "让桌面原版表情面板左侧分类栏撑满高度并独立滚动。",
             keywords: "修复表情分类栏滚动 表情分类 左侧空白 滚轮 表情加速"
+          }
+        ] }
+      ]
+    },
+    {
+      id: "interface",
+      title: "界面重构",
+      icon: "compare",
+      family: "个性化",
+      caption: "菜单、卡片与操作栏",
+      mood: "#ed8550",
+      description: "选择想换上新布局的论坛界面。",
+      groups: [
+        { id: "user-surfaces", title: "头像与个人资料", icon: "people", controls: [
+          {
+            key: "userMenuCoast",
+            type: "switch",
+            initial: false,
+            title: "头像菜单 · 海岸信箱",
+            help: "点击右上角头像分类查看通知、速览楼层和管理个人状态，封面优先使用自己的卡片背景。",
+            keywords: "右上角头像菜单 通知中心 个人中心 私信 书签 指定列表 免打扰 海岸封面 用户卡片背景 user-menu"
+          },
+          {
+            key: "userCardCover",
+            type: "switch",
+            initial: false,
+            title: "封面式用户卡片",
+            help: "点击头像或用户名，用封面名片查看用户资料、关注情况和最近活动。",
+            keywords: "阅读体验 浏览与交互 用户卡片 封面名片 个人资料面板 头像卡片 user-card 关注者 粉丝 认可 最近发布 最近活跃"
+          }
+        ] },
+        { id: "post-actions", title: "楼层操作栏", icon: "more", controls: [
+          {
+            key: "postToolbar",
+            type: "switch",
+            initial: false,
+            title: "自定义楼层操作栏",
+            help: "常用按钮留在楼层下方，点「更多」打开悬浮操作条。",
+            keywords: "帖子底栏 工具栏 互动栏 回帖 按钮 排序 隐藏 更多 悬浮条 post-controls"
+          },
+          {
+            key: "postActions",
+            type: "post-actions",
+            initial: [],
+            normalize: normalizePostActions,
+            requires: "postToolbar",
+            title: "按钮布局与顺序",
+            help: "拖动手柄排序，选择常驻或放进「更多」，点击眼睛可隐藏按钮。",
+            keywords: "楼层操作栏 帖子底栏 点赞 回应 回复 书签 复制链接 Markdown 原文 固定对照 合并引用 Boost 编辑 指定帖子 取消指定 举报 显示 顺序"
           }
         ] }
       ]
@@ -3320,10 +3475,10 @@ ${extra}` : title).toLowerCase();
     return !!bubble && (bubble.matches(".--selected, .--expanded") || boostNativeToggle(bubble)?.getAttribute("aria-expanded") === "true" || !!bubble.querySelector(boostNativeActionSelector));
   }
   function boostReplySlot(bubble) {
-    const parent = bubble.querySelector(boostActionsSelector) || bubble;
-    let before = parent.querySelector(boostNativeActionSelector);
-    while (before && before.parentNode !== parent) before = before.parentElement;
-    return { parent, before };
+    const parent2 = bubble.querySelector(boostActionsSelector) || bubble;
+    let before = parent2.querySelector(boostNativeActionSelector);
+    while (before && before.parentNode !== parent2) before = before.parentElement;
+    return { parent: parent2, before };
   }
   function boostReplyDetails(bubble) {
     if (!bubble?.isConnected || !bubble.matches(boostBubbleSelector) || bubble.closest("[hidden], [inert], [aria-hidden='true'], .cooked, .d-editor-preview")) return null;
@@ -3376,11 +3531,11 @@ ${extra}` : title).toLowerCase();
       return null;
     }
   }
-  function userCardDetails(card) {
-    if (!card?.isConnected || !card.classList.contains("show") || card.closest("[hidden], [inert]")) return null;
-    const names3 = card.querySelector(".names");
+  function userCardDetails(card2) {
+    if (!card2?.isConnected || !card2.classList.contains("show") || card2.closest("[hidden], [inert]")) return null;
+    const names3 = card2.querySelector(".names");
     const link = names3?.querySelector("a.user-profile-link, a[href^='/u/']");
-    if (!link || !card.getClientRects().length || getComputedStyle(card).visibility === "hidden") return null;
+    if (!link || !card2.getClientRects().length || getComputedStyle(card2).visibility === "hidden") return null;
     let username;
     try {
       const url = new URL(link.getAttribute("href"), location.origin);
@@ -3393,8 +3548,8 @@ ${extra}` : title).toLowerCase();
     return {
       username,
       name: names3.querySelector(".full-name")?.textContent.trim() || username,
-      avatar: card.querySelector(".user-card-avatar img.avatar")?.src || "",
-      controls: card.querySelector(".usercard-controls"),
+      avatar: card2.querySelector(".user-card-avatar img.avatar")?.src || "",
+      controls: card2.querySelector(".usercard-controls"),
       names: names3
     };
   }
@@ -3428,8 +3583,8 @@ ${extra}` : title).toLowerCase();
       return null;
     }
   }
-  function withinPost(post, selector2) {
-    for (const node of post.querySelectorAll(selector2)) {
+  function withinPost(post, selector4) {
+    for (const node of post.querySelectorAll(selector4)) {
       if (node.closest(postSelector) === post) return node;
     }
     return null;
@@ -3447,8 +3602,8 @@ ${extra}` : title).toLowerCase();
   var postAuthorExcluded = ".cooked, .discourse-boosts, .reply-to-tab, .embedded-posts, aside.quote";
   function postAuthor(post) {
     if (!post) return "";
-    for (const selector2 of postAuthorSelectors) {
-      for (const node of post.querySelectorAll(selector2)) {
+    for (const selector4 of postAuthorSelectors) {
+      for (const node of post.querySelectorAll(selector4)) {
         if (node.closest(postSelector) !== post || node.closest(postAuthorExcluded)) continue;
         const username = node.getAttribute("data-user-card")?.trim();
         if (username) return username;
@@ -3485,8 +3640,8 @@ ${extra}` : title).toLowerCase();
       deleted: article.matches(deletedSelector) || wrapper?.matches(deletedSelector) || !!withinPost(article, ".post-notice.deleted")
     };
   }
-  function usableEntry(button3) {
-    return button3?.isConnected && !button3.matches(':disabled, [aria-disabled="true"]') && !button3.closest("[hidden], [inert]");
+  function usableEntry(button4) {
+    return button4?.isConnected && !button4.matches(':disabled, [aria-disabled="true"]') && !button4.closest("[hidden], [inert]");
   }
   function inlineBoostSlot(post) {
     const outlet = withinPost(post, ".discourse-boosts__post-menu") || withinPost(post, ".discourse-boosts");
@@ -3501,30 +3656,30 @@ ${extra}` : title).toLowerCase();
     const menu = field.closest(menuSelector);
     const ids = menu?.getAttribute("aria-labelledby")?.split(/\s+/) || [];
     for (const id2 of ids) {
-      const button3 = document.getElementById(id2);
-      if (button3?.matches(triggers)) return button3;
+      const button4 = document.getElementById(id2);
+      if (button4?.matches(triggers)) return button4;
     }
     const inlinePost = field.closest(postSelector);
     const candidates = [...(inlinePost || document).querySelectorAll(triggers)];
     if (menu?.id) {
-      const controller = candidates.find((button3) => button3.getAttribute("aria-controls") === menu.id);
+      const controller = candidates.find((button4) => button4.getAttribute("aria-controls") === menu.id);
       if (controller) return controller;
     }
     if (!inlinePost && document.querySelectorAll(fieldSelector).length !== 1) return null;
-    const open = candidates.filter((button3) => button3.matches('[aria-expanded="true"], .-expanded'));
+    const open = candidates.filter((button4) => button4.matches('[aria-expanded="true"], .-expanded'));
     if (open.length === 1) return open[0];
     return inlinePost && candidates.length === 1 ? candidates[0] : null;
   }
 
   // src/platform/post-mutations.js
   var nonPostContainerSelector = "#ldt-chat-window, #ld-tweaks-host, .chat-drawer";
-  function changedPosts(records, ignoredSelector, selector2 = postSelector) {
+  function changedPosts(records, ignoredSelector, selector4 = postSelector) {
     const posts = /* @__PURE__ */ new Set();
     function collect(node) {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
-      if (node.matches(selector2) || node.tagName === "ARTICLE") posts.add(node);
+      if (node.matches(selector4) || node.tagName === "ARTICLE") posts.add(node);
       if (node.childElementCount > 0) {
-        for (const post of node.querySelectorAll(selector2)) posts.add(post);
+        for (const post of node.querySelectorAll(selector4)) posts.add(post);
       }
     }
     for (const record of records) {
@@ -3533,7 +3688,7 @@ ${extra}` : title).toLowerCase();
       if (ignoredSelector && target.closest(ignoredSelector)) continue;
       const nodes = record.type === "childList" ? [...record.addedNodes, ...record.removedNodes] : [];
       if (record.type === "childList" && nodes.length && ignoredSelector && nodes.every((node) => node.nodeType === Node.ELEMENT_NODE && node.matches(ignoredSelector) && node.isConnected)) continue;
-      const post = target.closest(selector2);
+      const post = target.closest(selector4);
       if (post) posts.add(post);
       if (record.type === "attributes") {
         if (target.tagName === "ARTICLE") posts.add(target);
@@ -3669,8 +3824,8 @@ ${extra}` : title).toLowerCase();
       } catch {
       }
       owner ||= page.Discourse?.__container__;
-      const events = owner?.lookup?.("service:app-events");
-      return events && typeof events.on === "function" && typeof events.off === "function" ? events : null;
+      const events2 = owner?.lookup?.("service:app-events");
+      return events2 && typeof events2.on === "function" && typeof events2.off === "function" ? events2 : null;
     } catch {
       return null;
     }
@@ -4144,7 +4299,7 @@ ${extra}` : title).toLowerCase();
       changes(keys, part) {
         if (!disk || legacy.length || readArray(legacyKey).length) return null;
         const indexes = part == null ? new Set([...keys].map(partOf)) : [part];
-        const changed = [];
+        const changed2 = [];
         for (const i of indexes) {
           const rows2 = readArray(parts[i]);
           if (sameRows(disk[i], rows2)) continue;
@@ -4152,13 +4307,13 @@ ${extra}` : title).toLowerCase();
           const previous = new Map(disk[i].map((row) => [row.key, row]));
           for (const row of rows2) {
             if (!row?.key || typeof row.key !== "string" || partOf(row.key) !== i) return null;
-            if (!sameRecord(previous.get(row.key), row)) changed.push(row);
+            if (!sameRecord(previous.get(row.key), row)) changed2.push(row);
             previous.delete(row.key);
           }
           if (previous.size) return null;
           disk[i] = rows2;
         }
-        return changed;
+        return changed2;
       },
       commitChanges(records) {
         const updates = /* @__PURE__ */ new Map();
@@ -4191,11 +4346,11 @@ ${extra}` : title).toLowerCase();
       subscribe(callback) {
         if (typeof GM_addValueChangeListener !== "function") return () => {
         };
-        const listeners2 = [...parts, legacyKey].map((key, i) => GM_addValueChangeListener(key, (_key, _old, _next, remote) => {
+        const listeners4 = [...parts, legacyKey].map((key, i) => GM_addValueChangeListener(key, (_key, _old, _next, remote) => {
           if (remote) callback(i < partCount ? i : null);
         }));
         return () => {
-          if (typeof GM_removeValueChangeListener === "function") listeners2.forEach((id2) => GM_removeValueChangeListener(id2));
+          if (typeof GM_removeValueChangeListener === "function") listeners4.forEach((id2) => GM_removeValueChangeListener(id2));
         };
       }
     };
@@ -4504,11 +4659,11 @@ ${extra}` : title).toLowerCase();
       clearTimeout(timer);
       if (Number.isFinite(earliest)) timer = setTimeout(reload, retentionTimerDelay(earliest + duration - now()));
     }
-    function tryIncrementalApply(changed, time) {
+    function tryIncrementalApply(changed2, time) {
       if (earliestSavedAt + duration <= time) return false;
       const updates = /* @__PURE__ */ new Map();
       let deltaCount = 0, deltaLength = 0;
-      for (const record of changed) {
+      for (const record of changed2) {
         if (!validKey(record?.key)) return false;
         const previous = entries.get(record.key);
         const postId = record.key.slice(record.key.indexOf("/") + 1);
@@ -4730,7 +4885,7 @@ ${extra}` : title).toLowerCase();
         if (!incremental && !(records && entries.size <= maxEntries && totalLength <= maxLength && earliestSavedAt + duration > savedAt && sameRecordsAsEntries(records))) {
           apply(records);
         }
-        const changed = [];
+        const changed2 = [];
         for (const key of keys) {
           if (!validKey(key)) continue;
           const previous = entries.get(key);
@@ -4773,18 +4928,18 @@ ${extra}` : title).toLowerCase();
           if (typeof notice === "boolean" && !!previous?.notice?.active !== notice) {
             next = { ...next, notice: { active: notice, checkedAt: savedAt, sequence: (previous?.notice?.sequence ?? -1) + 1 } };
           }
-          if (next !== previous) changed.push(next);
+          if (next !== previous) changed2.push(next);
         }
-        if (!changed.length && storage.migrating && records) {
+        if (!changed2.length && storage.migrating && records) {
           write();
-        } else if (changed.length) {
-          if (incremental && tryIncrementalApply(changed, savedAt)) {
-            write(changed);
+        } else if (changed2.length) {
+          if (incremental && tryIncrementalApply(changed2, savedAt)) {
+            write(changed2);
           } else if (storage.commitChanges) {
-            apply(changed);
+            apply(changed2);
             if (incremental || records) write(null, incremental);
           } else {
-            if (!tryIncrementalApply(changed, savedAt)) apply(changed);
+            if (!tryIncrementalApply(changed2, savedAt)) apply(changed2);
             if (records) write();
           }
         }
@@ -5154,9 +5309,9 @@ ${extra}` : title).toLowerCase();
     const containers = /* @__PURE__ */ new Set();
     for (const image2 of content.querySelectorAll("img")) {
       if (!isBlockImg(image2)) continue;
-      const parent = image2.parentNode;
-      if (parent === content || parent?.nodeType === Node.ELEMENT_NODE && blockContainerTags.has(parent.tagName.toLowerCase())) {
-        containers.add(parent);
+      const parent2 = image2.parentNode;
+      if (parent2 === content || parent2?.nodeType === Node.ELEMENT_NODE && blockContainerTags.has(parent2.tagName.toLowerCase())) {
+        containers.add(parent2);
       }
     }
     for (const container of containers) normalizeContainerBlockImages(container, isBlockImg);
@@ -5288,6 +5443,11 @@ ${extra}` : title).toLowerCase();
     trash: "M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7",
     pencil: "M4 20l1-5L16 4a2.1 2.1 0 0 1 3 3L8 18l-4 2Z M14 6l3 3",
     more: "M5 12h.01 M12 12h.01 M19 12h.01",
+    heart: "M20.8 5.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z",
+    reply: "m10 5-7 7 7 7v-4c5 0 8 1 11 5 0-7-3-11-11-11Z",
+    bookmark: "M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z",
+    quote: "M10 5C5 6 3 9 3 14v4h7v-7H6c0-2 2-4 4-4ZM21 5c-5 1-7 4-7 9v4h7v-7h-4c0-2 2-4 4-4Z",
+    flag: "M5 21V4m0 0c6-5 9 5 16 0v10c-7 5-10-5-16 0",
     close: "m6 6 12 12 M6 18 18 6",
     arrow: "M5 12h14 m-5-5 5 5-5 5",
     external: "M7 17 17 7 M9 7h8v8",
@@ -5597,9 +5757,9 @@ ${extra}` : title).toLowerCase();
     prev?.animation?.cancel();
     map.delete(key);
     if (!node.animate || reducedMotion() || immediate) return null;
-    const start = sampled ? sampled.value : from;
+    const start2 = sampled ? sampled.value : from;
     const v0 = sampled ? sampled.velocity : velocity;
-    if (Math.abs(to - start) < tolerance && Math.abs(v0) < tolerance * 6) return null;
+    if (Math.abs(to - start2) < tolerance && Math.abs(v0) < tolerance * 6) return null;
     const spec = resolvePreset(preset);
     const w0 = Math.sqrt(spec.stiffness / spec.mass);
     const zeta = spec.damping / (2 * Math.sqrt(spec.stiffness * spec.mass));
@@ -5607,7 +5767,7 @@ ${extra}` : title).toLowerCase();
     const base = Math.min(0.62, Math.max(0.18, 6.2 / decayRate));
     let durationSec = 0.14;
     for (let t = base; t >= 0.14; t -= 0.02) {
-      const res = evalSpring(start, to, v0, t, spec);
+      const res = evalSpring(start2, to, v0, t, spec);
       if (Math.abs(res.value - to) > tolerance || Math.abs(res.velocity) > tolerance * 6) {
         durationSec = Math.min(0.62, t + 0.04);
         break;
@@ -5617,7 +5777,7 @@ ${extra}` : title).toLowerCase();
     const frames = [];
     for (let i = 0; i <= steps; i++) {
       const ratio = i / steps;
-      const raw = i === steps ? to : evalSpring(start, to, v0, ratio * durationSec, spec).value;
+      const raw = i === steps ? to : evalSpring(start2, to, v0, ratio * durationSec, spec).value;
       const clamped = Math.max(min, Math.min(max, raw));
       frames.push({ offset: ratio, ...format(Math.round(clamped * 100) / 100) });
     }
@@ -5626,7 +5786,7 @@ ${extra}` : title).toLowerCase();
       easing: "linear",
       fill
     });
-    const record = { animation, from: start, to, v0, startTime: nowMs(), durationSec, spec };
+    const record = { animation, from: start2, to, v0, startTime: nowMs(), durationSec, spec };
     map.set(key, record);
     const clear = () => {
       if (map.get(key) === record) map.delete(key);
@@ -5802,9 +5962,24 @@ ${extra}` : title).toLowerCase();
       preset: "fluid"
     });
   }
+  function rowsForReveal(scroller, rows2) {
+    if (reducedMotion()) return [];
+    const { top, bottom } = scroller.getBoundingClientRect();
+    const visible = [];
+    for (const row of rows2) {
+      if (row.hidden) continue;
+      const rect = row.getBoundingClientRect();
+      if (!rect.height) continue;
+      if (rect.top >= bottom) break;
+      if (rect.bottom > top) visible.push(row);
+    }
+    return visible;
+  }
   function staggerReveal(nodes, direction = 1) {
     const travel = direction >= 0 ? 14 : -14;
-    return [...nodes].map((node, index) => springSurface(node, {
+    const rows2 = [...nodes];
+    const step = 144 / Math.max(4, rows2.length - 1);
+    return rows2.map((node, index) => springSurface(node, {
       x: 0,
       y: 0,
       scale: 1,
@@ -5812,7 +5987,7 @@ ${extra}` : title).toLowerCase();
     }, {
       from: { x: 0, y: travel, scale: 0.988, opacity: 0 },
       preset: "fluid",
-      delay: Math.min(index, 4) * 36,
+      delay: index * step,
       fill: "backwards"
     })).filter(Boolean);
   }
@@ -6355,20 +6530,20 @@ ${extra}` : title).toLowerCase();
         if (userTriggered) animateSwap(content);
       }
     }
-    const events = new AbortController();
+    const events2 = new AbortController();
     function openEditHistory() {
       state.showSingleVersion = true;
       render(false);
       (controls2.querySelector("button:not([disabled]):not([hidden])") || position).focus();
     }
-    previous.addEventListener("click", () => selectIndex(selected - 1), { signal: events.signal });
-    next.addEventListener("click", () => selectIndex(selected + 1), { signal: events.signal });
+    previous.addEventListener("click", () => selectIndex(selected - 1), { signal: events2.signal });
+    next.addEventListener("click", () => selectIndex(selected + 1), { signal: events2.signal });
     diffToggle.addEventListener("click", () => {
       if (diffToggle.disabled) return;
       state.diff = !state.diff;
       render(true);
-    }, { signal: events.signal });
-    returnBtn.addEventListener("click", returnToCurrent, { signal: events.signal });
+    }, { signal: events2.signal });
+    returnBtn.addEventListener("click", returnToCurrent, { signal: events2.signal });
     return {
       block,
       topBar,
@@ -6379,8 +6554,8 @@ ${extra}` : title).toLowerCase();
         currentRecord = record;
         duration = retentionMs2;
         versions = replyVersions(record);
-        const labels = retentionLabels[replyStatus];
-        retained = !!labels;
+        const labels2 = retentionLabels[replyStatus];
+        retained = !!labels2;
         const removed = replyStatus === "removed";
         const archived = replyStatus === "archived";
         const standalone = removed || archived;
@@ -6390,7 +6565,7 @@ ${extra}` : title).toLowerCase();
           if (standalone) {
             if (bar.parentNode !== panel) panel.prepend(bar);
             if (!header) {
-              header = createRemovedReplyHeader({ openHistory: openEditHistory, controls: controls2.id, signal: events.signal });
+              header = createRemovedReplyHeader({ openHistory: openEditHistory, controls: controls2.id, signal: events2.signal });
               topicBody.append(header.row, contents2);
               row.append(header.avatarColumn, topicBody);
               article.append(row);
@@ -6404,9 +6579,9 @@ ${extra}` : title).toLowerCase();
         }
         if (standalone) header.update(record.placement || {}, record.key.split("/")[0]);
         if (retained) {
-          setText(heading, `${labels.heading} · 本机留存`);
-          setText(status, labels.note);
-          heading.title = `${labels.reason}，以下为本机缓存的正文。`;
+          setText(heading, `${labels2.heading} · 本机留存`);
+          setText(status, labels2.note);
+          heading.title = `${labels2.reason}，以下为本机缓存的正文。`;
           block.setAttribute("data-ld-tweaks-retained-reply", replyStatus);
           topBar?.setAttribute("data-ld-tweaks-reply-bar", replyStatus);
         } else {
@@ -6418,13 +6593,13 @@ ${extra}` : title).toLowerCase();
         block.toggleAttribute("data-ld-tweaks-reply-history", !retained);
         const floor = record.placement?.postNumber;
         const floorLabel = Number.isSafeInteger(floor) && floor > 0 ? `第 ${floor} 楼` : "原帖子";
-        const regionLabel = removed ? `已移除的${floorLabel}的本机留存` : archived ? `${floorLabel}的本机留存` : labels ? heading.textContent : "帖子的本机版本切换";
+        const regionLabel = removed ? `已移除的${floorLabel}的本机留存` : archived ? `${floorLabel}的本机留存` : labels2 ? heading.textContent : "帖子的本机版本切换";
         block.setAttribute("aria-label", regionLabel);
         topBar?.setAttribute("aria-label", regionLabel);
         render(false);
       },
       destroy() {
-        events.abort();
+        events2.abort();
         notifyDisplay(false);
         unmountCooked?.();
         unmountCooked = null;
@@ -6596,10 +6771,10 @@ ${extra}` : title).toLowerCase();
     for (const id2 of ids) query.append("post_ids[]", String(id2));
     const data = await request(`/t/${Number(topic)}/posts.json?${query}`, signal);
     if (!Array.isArray(data.post_stream?.posts)) throw new Error("Boost 列表格式发生变化。");
-    const requested = new Set(ids.map(Number));
+    const requested2 = new Set(ids.map(Number));
     const result = /* @__PURE__ */ new Map();
     for (const post of data.post_stream.posts) {
-      if (!requested.has(Number(post.id)) || Number(post.topic_id) !== Number(topic) || post.deleted_at || post.hidden || post.cooked_hidden || post.user_deleted || !Array.isArray(post.boosts)) continue;
+      if (!requested2.has(Number(post.id)) || Number(post.topic_id) !== Number(topic) || post.deleted_at || post.hidden || post.cooked_hidden || post.user_deleted || !Array.isArray(post.boosts)) continue;
       const boosts = post.boosts.map(normalizeBoost);
       if (boosts.some((boost) => !boost) || new Set(boosts.map((boost) => boost.id)).size !== boosts.length) continue;
       result.set(String(post.id), boosts);
@@ -6702,7 +6877,7 @@ ${extra}` : title).toLowerCase();
     let records = [], orders = /* @__PURE__ */ new Map(), postIndex = /* @__PURE__ */ new Map(), timer, reported = false;
     let duration = retentionDurationMs(retentionDays);
     const expiresAt = (record) => retainedAt(record) + duration;
-    const listeners2 = /* @__PURE__ */ new Set();
+    const listeners4 = /* @__PURE__ */ new Set();
     function rebuildPostIndex() {
       postIndex = /* @__PURE__ */ new Map();
       for (const record of records) {
@@ -6758,7 +6933,7 @@ ${extra}` : title).toLowerCase();
     function snapshot() {
       return { version: 1, records, orders: [...orders.values()].sort((a, b) => postKey(a).localeCompare(postKey(b))) };
     }
-    function schedule() {
+    function schedule2() {
       clearTimeout(timer);
       if (records.length) timer = setTimeout(prune, retentionTimerDelay(Math.min(...records.map(expiresAt)) - now()));
     }
@@ -6772,15 +6947,15 @@ ${extra}` : title).toLowerCase();
       } catch {
         failure4();
       }
-      schedule();
-      for (const listener of listeners2) listener();
+      schedule2();
+      for (const listener of listeners4) listener();
     }
     function prune() {
       const raw = read2();
       if (raw && JSON.stringify(raw) !== JSON.stringify(snapshot())) save2();
       else {
-        schedule();
-        for (const listener of listeners2) listener();
+        schedule2();
+        for (const listener of listeners4) listener();
       }
     }
     prune();
@@ -6880,14 +7055,14 @@ ${extra}` : title).toLowerCase();
         reconcileMany([{ viewerId, topic, postId, boosts, observedAt, deletedIds, displayedIds }]);
       },
       subscribe(listener) {
-        listeners2.add(listener);
-        return () => listeners2.delete(listener);
+        listeners4.add(listener);
+        return () => listeners4.delete(listener);
       },
       prune,
       destroy() {
         clearTimeout(timer);
         unsubscribe?.();
-        listeners2.clear();
+        listeners4.clear();
       }
     };
   }
@@ -7028,9 +7203,9 @@ ${extra}` : title).toLowerCase();
         return;
       }
       const order = mergeBoostOrder(savedOrder, [...live.keys()], [...ids]);
-      let parent, before;
+      let parent2, before;
       if (nativeSlot) {
-        ({ parent, before } = nativeSlot);
+        ({ parent: parent2, before } = nativeSlot);
       } else {
         if (!host) {
           host = document.createElement("div");
@@ -7041,14 +7216,14 @@ ${extra}` : title).toLowerCase();
         if (fallback.before !== host && (host.parentNode !== fallback.parent || fallback.before && host.nextSibling !== fallback.before)) {
           fallback.parent.insertBefore(host, fallback.before);
         }
-        parent = host;
+        parent2 = host;
         before = null;
       }
       for (const id2 of order.toReversed()) {
         if (live.has(id2)) before = live.get(id2);
         else if (nodes.has(id2)) {
           const { node } = nodes.get(id2);
-          if (node.parentNode !== parent || node.nextElementSibling !== before) parent.insertBefore(node, before);
+          if (node.parentNode !== parent2 || node.nextElementSibling !== before) parent2.insertBefore(node, before);
           before = node;
         }
       }
@@ -7070,6 +7245,8 @@ ${extra}` : title).toLowerCase();
   var recentCheckKey = (viewerId, topic) => `ld-tweaks:boost-highlights:checked:v1:${viewerId}:${topic}`;
   var boostLockKey = (viewerId, topic) => `ld-tweaks:boost-highlights:lock:v1:${viewerId}:${topic}`;
   var boostCooldownKey = "ld-tweaks:boost-highlights:cooldown:v1";
+  var recentCheckPrefix = "ld-tweaks:boost-highlights:checked:v1:";
+  var maxRecentCheckKeys = 80;
   function withTopicLock(viewerId, topic, signal, run) {
     const locks = typeof window !== "undefined" ? window.navigator?.locks : null;
     if (typeof locks?.request === "function") {
@@ -7152,6 +7329,33 @@ ${extra}` : title).toLowerCase();
     }
     return map;
   }
+  function pruneRecentCheckKeys(store, keepKey) {
+    const entries = [];
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
+      if (!key || !key.startsWith(recentCheckPrefix) || key === keepKey) continue;
+      let at = 0;
+      try {
+        const parsed = JSON.parse(store.getItem(key) || "null");
+        if (parsed && typeof parsed === "object") {
+          for (const value of Object.values(parsed)) {
+            const ts = typeof value === "number" ? value : Number(value?.at);
+            if (Number.isFinite(ts) && ts > at) at = ts;
+          }
+        }
+      } catch {
+      }
+      entries.push({ key, at });
+    }
+    if (entries.length < maxRecentCheckKeys) return;
+    entries.sort((a, b) => a.at - b.at);
+    for (const { key } of entries.slice(0, entries.length - maxRecentCheckKeys + 1)) {
+      try {
+        store.removeItem(key);
+      } catch {
+      }
+    }
+  }
   function recordRecentChecks(viewerId, topic, items, currentNow, ttlMs) {
     if (!viewerId || !topic || !items.length || ttlMs <= 0) return;
     try {
@@ -7164,7 +7368,9 @@ ${extra}` : title).toLowerCase();
         map.set(postId, { at: currentNow, sig });
       }
       const entries = [...map.entries()].sort((a, b) => a[1].at - b[1].at).slice(-recentCheckMax);
-      store.setItem(recentCheckKey(viewerId, topic), JSON.stringify(Object.fromEntries(entries)));
+      const key = recentCheckKey(viewerId, topic);
+      store.setItem(key, JSON.stringify(Object.fromEntries(entries)));
+      pruneRecentCheckKeys(store, key);
     } catch {
     }
   }
@@ -7192,7 +7398,7 @@ ${extra}` : title).toLowerCase();
       }
       if (!unsubscribeHistory) {
         unsubscribeHistory = history.subscribe(() => {
-          if (enabled2) schedule();
+          if (enabled2) schedule2();
         });
       }
       return history;
@@ -7206,8 +7412,8 @@ ${extra}` : title).toLowerCase();
     const style = document.createElement("style");
     style.id = "ld-tweaks-boost-highlights-style";
     style.textContent = css;
-    let enabled2 = false, retaining = false, viewer, topic = "", observer3, events;
-    let frame = 0, timer, request2, viewerRequest, generation = 0;
+    let enabled2 = false, retaining = false, viewer, topic = "", observer4, events2;
+    let frame2 = 0, timer, request2, viewerRequest, generation = 0;
     let viewerFailures = 0, viewerRetryAt = 0;
     let ignored = /* @__PURE__ */ new Set(), viewerPreload, anonymousPreload, hiddenByVisibility = false;
     function preloadSource() {
@@ -7418,7 +7624,7 @@ ${extra}` : title).toLowerCase();
             if (states.get(state.post.key) !== state || !state.post.article.isConnected) continue;
             const live = liveSignature(state.post.article);
             if (live !== signatures.get(state)) {
-              schedule();
+              schedule2();
               continue;
             }
             const boosts = snapshots.get(state.post.postId);
@@ -7493,9 +7699,9 @@ ${extra}` : title).toLowerCase();
         }
       }
     }
-    function sync(full = true) {
-      cancelAnimationFrame(frame);
-      frame = 0;
+    function sync2(full = true) {
+      cancelAnimationFrame(frame2);
+      frame2 = 0;
       if (!enabled2) return;
       const prevPreload = viewerPreload;
       viewerPreload = preloadSource();
@@ -7617,7 +7823,7 @@ ${extra}` : title).toLowerCase();
       }
       queueRefresh();
     }
-    function schedule(records) {
+    function schedule2(records) {
       if (!enabled2) return;
       const touchesPreload = Array.isArray(records) && records.some((record) => record.target?.id === "data-preloaded" || record.target?.parentElement?.id === "data-preloaded");
       if (!Array.isArray(records) || routeTopic() !== topic || touchesPreload && viewerPreload !== preloadSource()) fullSync = true;
@@ -7627,7 +7833,7 @@ ${extra}` : title).toLowerCase();
         targetSelector
       )) pendingPosts.add(post);
       if (!fullSync && !pendingPosts.size) return;
-      if (!frame) frame = requestAnimationFrame(() => sync(false));
+      if (!frame2) frame2 = requestAnimationFrame(() => sync2(false));
     }
     async function loadViewer() {
       if (viewerRequest || viewer || !enabled2) return;
@@ -7651,7 +7857,7 @@ ${extra}` : title).toLowerCase();
           viewerFailures = 0;
           viewerRetryAt = 0;
           anonymousPreload = result ? void 0 : source;
-          sync();
+          sync2();
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -7691,7 +7897,7 @@ ${extra}` : title).toLowerCase();
           timer = null;
         }
       }
-      sync();
+      sync2();
     }
     function applySettings() {
       const nextRetaining = settingsStore.value.retainDeletedBoosts;
@@ -7707,13 +7913,13 @@ ${extra}` : title).toLowerCase();
         enabled2 = nextEnabled;
         if (enabled2) {
           document.head.append(style);
-          events = new AbortController();
-          const options = { signal: events.signal };
-          window.addEventListener("popstate", sync, options);
+          events2 = new AbortController();
+          const options = { signal: events2.signal };
+          window.addEventListener("popstate", sync2, options);
           window.addEventListener("focus", recheck, options);
           document.addEventListener("visibilitychange", recheck, options);
-          observer3 = new MutationObserver(schedule);
-          observer3.observe(document.body, {
+          observer4 = new MutationObserver(schedule2);
+          observer4.observe(document.body, {
             subtree: true,
             childList: true,
             characterData: true,
@@ -7721,7 +7927,7 @@ ${extra}` : title).toLowerCase();
             attributeFilter: ["class", "data-post-id", "data-topic-id", "hidden", "inert", "aria-hidden", "data-user-card"]
           });
           const preload = document.getElementById("data-preloaded");
-          if (preload) observer3.observe(preload, {
+          if (preload) observer4.observe(preload, {
             subtree: true,
             childList: true,
             characterData: true,
@@ -7739,12 +7945,12 @@ ${extra}` : title).toLowerCase();
           anonymousPreload = void 0;
           viewerFailures = 0;
           viewerRetryAt = 0;
-          observer3?.disconnect();
-          observer3 = null;
-          events?.abort();
-          events = null;
-          cancelAnimationFrame(frame);
-          frame = 0;
+          observer4?.disconnect();
+          observer4 = null;
+          events2?.abort();
+          events2 = null;
+          cancelAnimationFrame(frame2);
+          frame2 = 0;
           pendingPosts.clear();
           fullSync = false;
           style.remove();
@@ -7753,7 +7959,7 @@ ${extra}` : title).toLowerCase();
       if (!settingsStore.value.highlightOwnBoosts) {
         document.querySelectorAll(`[${ownAttribute}]`).forEach((node) => node.removeAttribute(ownAttribute));
       }
-      sync();
+      sync2();
     }
     return {
       applySettings,
@@ -7766,9 +7972,9 @@ ${extra}` : title).toLowerCase();
         viewerRequest = null;
         viewerFailures = 0;
         viewerRetryAt = 0;
-        observer3?.disconnect();
-        events?.abort();
-        cancelAnimationFrame(frame);
+        observer4?.disconnect();
+        events2?.abort();
+        cancelAnimationFrame(frame2);
         pendingPosts.clear();
         document.querySelectorAll(`[${ownAttribute}]`).forEach((node) => node.removeAttribute(ownAttribute));
         style.remove();
@@ -7786,8 +7992,8 @@ ${extra}` : title).toLowerCase();
   var boostHighlightKeys = ["highlightOwnBoosts", "retainDeletedBoosts", "localRetentionDays"];
   function initializeBoostHighlights(context) {
     const feature = createBoostHighlights({ ...context, css: highlights_default });
-    context.settingsStore.subscribe((_value, changed) => {
-      if (changed && !boostHighlightKeys.some((key) => changed.has(key))) return;
+    context.settingsStore.subscribe((_value, changed2) => {
+      if (changed2 && !boostHighlightKeys.some((key) => changed2.has(key))) return;
       feature.applySettings();
     });
     feature.applySettings();
@@ -8339,7 +8545,7 @@ ${extra}` : title).toLowerCase();
   function watchReplyPosition(context, onPosted) {
     const { owner, topic, settingsStore } = context;
     const composer = owner.lookup("service:composer");
-    const events = owner.lookup("service:app-events");
+    const events2 = owner.lookup("service:app-events");
     const pending = /* @__PURE__ */ new WeakSet();
     let atEnd;
     function composing(target) {
@@ -8365,16 +8571,16 @@ ${extra}` : title).toLowerCase();
       return original.apply(this, args);
     });
     if (!restore) return;
-    const listeners2 = {
+    const listeners4 = {
       "page:compose-reply": composing,
       "composer:will-open": opening,
       "composer:will-close": closing,
       "post:highlight": highlighted
     };
-    for (const [event, handler] of Object.entries(listeners2)) events?.on(event, handler);
+    for (const [event, handler] of Object.entries(listeners4)) events2?.on(event, handler);
     return () => {
       restore();
-      for (const [event, handler] of Object.entries(listeners2)) events?.off(event, handler);
+      for (const [event, handler] of Object.entries(listeners4)) events2?.off(event, handler);
     };
   }
   function replyComposerContext() {
@@ -8548,13 +8754,13 @@ ${text2}
     style.id = "ld-tweaks-boost-replies-style";
     style.textContent = css;
     const avatars = createBoostQuoteAvatars();
-    let enabled2 = false, active = null, observer3 = null, frame = 0, busy = false, dismissing = false;
+    let enabled2 = false, active = null, observer4 = null, frame2 = 0, busy = false, dismissing = false;
     function close(collapseNative = false) {
       const previous = active;
-      observer3?.disconnect();
-      observer3 = null;
-      cancelAnimationFrame(frame);
-      frame = 0;
+      observer4?.disconnect();
+      observer4 = null;
+      cancelAnimationFrame(frame2);
+      frame2 = 0;
       active?.button.remove();
       active = null;
       const bubble = previous?.details.bubble;
@@ -8577,8 +8783,8 @@ ${text2}
       const viewer = getContext()?.viewer;
       return viewer?.id === selection.viewerId && details?.key === selection.details.key && boostQuote(details) === selection.text && (!requireOpen || !selection.native || boostActionsExpanded(details.bubble));
     }
-    function sync() {
-      frame = 0;
+    function sync2() {
+      frame2 = 0;
       if (!active) return;
       if (!current(active)) {
         close();
@@ -8592,14 +8798,14 @@ ${text2}
       }
       if (!boostNativeToggle(bubble)) active.native = false;
       active.opened = true;
-      const { parent, before } = boostReplySlot(bubble);
-      if (active.button.parentNode !== parent || active.button.nextSibling !== before) {
-        parent.insertBefore(active.button, before);
+      const { parent: parent2, before } = boostReplySlot(bubble);
+      if (active.button.parentNode !== parent2 || active.button.nextSibling !== before) {
+        parent2.insertBefore(active.button, before);
       }
       active.button.disabled = busy;
     }
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(sync);
+    function schedule2() {
+      if (!frame2) frame2 = requestAnimationFrame(sync2);
     }
     async function reply(event) {
       event.preventDefault();
@@ -8640,7 +8846,7 @@ ${text2}
       if (active?.details.bubble === bubble) {
         if (boostNativeToggle(bubble)) {
           active.native = true;
-          schedule();
+          schedule2();
         } else dismiss();
         return;
       }
@@ -8650,34 +8856,34 @@ ${text2}
       if (!details || !viewer?.id || !viewer.username || details.username.toLowerCase() === viewer.username.toLowerCase()) return;
       const text2 = boostQuote(details);
       if (!text2) return;
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.className = "btn-transparent ld-tweaks-boost-reply";
-      button3.dataset.ldTweaksBoostReply = "";
-      button3.append(boostIcon("reply"));
-      button3.title = `引用并回复 @${details.username} 的 Boost`;
-      button3.setAttribute("aria-label", button3.title);
-      button3.addEventListener("click", reply);
-      active = { details, text: text2, viewerId: viewer.id, button: button3, native: !!boostNativeToggle(bubble), opened: false };
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.className = "btn-transparent ld-tweaks-boost-reply";
+      button4.dataset.ldTweaksBoostReply = "";
+      button4.append(boostIcon("reply"));
+      button4.title = `引用并回复 @${details.username} 的 Boost`;
+      button4.setAttribute("aria-label", button4.title);
+      button4.addEventListener("click", reply);
+      active = { details, text: text2, viewerId: viewer.id, button: button4, native: !!boostNativeToggle(bubble), opened: false };
       const scope = bubble.closest(".post-stream, .nested-post") || bubble.closest("article") || document.body;
       const ownerArticle = bubble.closest("article");
-      observer3 = new MutationObserver((records) => {
+      observer4 = new MutationObserver((records) => {
         if (!active) return;
         const relevant = records.some(({ target: target2 }) => {
           const node = target2.nodeType === 1 ? target2 : target2.parentElement;
           if (!node) return false;
           return !ownerArticle || ownerArticle.contains(node) || node.contains(ownerArticle);
         });
-        if (relevant) schedule();
+        if (relevant) schedule2();
       });
-      observer3.observe(scope, {
+      observer4.observe(scope, {
         childList: true,
         subtree: true,
         characterData: true,
         attributes: true,
         attributeFilter: ["class", "aria-expanded", "data-user-card", "data-post-id", "data-topic-id", "id", "hidden", "inert", "aria-hidden", "alt"]
       });
-      schedule();
+      schedule2();
     }
     function keydown(event) {
       if (event.key === "Escape") dismiss();
@@ -8898,9 +9104,9 @@ ${text2}
   }
   function readSelection(field) {
     if (isTextControl(field)) {
-      const start = field.selectionStart;
-      if (start === null) return null;
-      return field.selectionDirection === "backward" ? [field.selectionEnd, start] : [start, field.selectionEnd];
+      const start2 = field.selectionStart;
+      if (start2 === null) return null;
+      return field.selectionDirection === "backward" ? [field.selectionEnd, start2] : [start2, field.selectionEnd];
     }
     const sel = window.getSelection();
     if (!sel?.rangeCount || !field.contains(sel.anchorNode) || !field.contains(sel.focusNode)) return null;
@@ -9064,26 +9270,26 @@ ${text2}
       }
       if (!article || postOf(article)?.key !== session.post.key) return;
       const order = session.entrySide === "toolbar" ? [firstTrigger, listTrigger] : [listTrigger, firstTrigger];
-      const button3 = order.map((selector2) => withinPost(article, selector2)).find(usableEntry);
-      if (!button3 || button3 === session.trigger && !session.retrySameButton) return;
-      let opener = button3;
-      const nativeSide = button3.matches(firstTrigger) ? "toolbar" : "list";
+      const button4 = order.map((selector4) => withinPost(article, selector4)).find(usableEntry);
+      if (!button4 || button4 === session.trigger && !session.retrySameButton) return;
+      let opener = button4;
+      const nativeSide = button4.matches(firstTrigger) ? "toolbar" : "list";
       if (settingsStore.value.dualBoostEntries && session.entrySide !== nativeSide) {
         entries.syncPost(article);
         const extra = withinPost(article, extraEntry);
-        if (entries.targetOf(extra) === button3) opener = extra;
+        if (entries.targetOf(extra) === button4) opener = extra;
       }
       const rect = opener.getBoundingClientRect();
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= window.innerHeight) return;
-      if (button3.getAttribute("aria-expanded") === "true") {
-        const field = fieldForTrigger(button3);
+      if (button4.getAttribute("aria-expanded") === "true") {
+        const field = fieldForTrigger(button4);
         if (field) {
-          if (opener !== button3) positioner.use(opener, button3);
+          if (opener !== button4) positioner.use(opener, button4);
           field.focus({ preventScroll: true });
           bindEditor(field);
         }
-      } else if (recovery.attempted !== button3) {
-        recovery.attempted = button3;
+      } else if (recovery.attempted !== button4) {
+        recovery.attempted = button4;
         opener.click();
       }
     }
@@ -9200,11 +9406,11 @@ ${text2}
       });
       receiptObserver.observe({ type: "resource" });
     }
-    let listeners2 = null;
+    let listeners4 = null;
     function bindGlobalListeners() {
-      if (listeners2) return;
-      listeners2 = new AbortController();
-      const { signal } = listeners2;
+      if (listeners4) return;
+      listeners4 = new AbortController();
+      const { signal } = listeners4;
       document.addEventListener("focusin", (event) => {
         if (!settingsStore.value.enabled) return;
         const target = event.target;
@@ -9296,8 +9502,8 @@ ${text2}
     }
     function applySettings() {
       if (!settingsStore.value.enabled) {
-        listeners2?.abort();
-        listeners2 = null;
+        listeners4?.abort();
+        listeners4 = null;
         abandonReopen();
         if (sessionState.active) sessionState.active.intent = "disabled";
         finishEditor();
@@ -9321,31 +9527,31 @@ ${text2}
     const pendingPosts = /* @__PURE__ */ new Set();
     const entryTargets = /* @__PURE__ */ new WeakMap();
     function makeEntry(source, side) {
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.dataset.ldTweaksBoostEntry = side;
-      button3.className = "btn btn-icon no-text btn-flat " + (side === "toolbar" ? "post-action-menu__boost boost" : "discourse-boosts__add-btn");
-      button3.title = source.title || source.getAttribute("aria-label") || "Boost";
-      button3.setAttribute("aria-label", source.getAttribute("aria-label") || button3.title);
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.dataset.ldTweaksBoostEntry = side;
+      button4.className = "btn btn-icon no-text btn-flat " + (side === "toolbar" ? "post-action-menu__boost boost" : "discourse-boosts__add-btn");
+      button4.title = source.title || source.getAttribute("aria-label") || "Boost";
+      button4.setAttribute("aria-label", source.getAttribute("aria-label") || button4.title);
       const icon = source.querySelector("svg, .d-icon");
       if (icon) {
         const copy = icon.cloneNode(true);
         copy.removeAttribute("id");
         copy.setAttribute("aria-hidden", "true");
-        button3.append(copy);
+        button4.append(copy);
       } else {
-        button3.textContent = source.textContent.trim() || "Boost";
+        button4.textContent = source.textContent.trim() || "Boost";
       }
-      entryTargets.set(button3, source);
+      entryTargets.set(button4, source);
       function available() {
-        return settingsStore.value.dualBoostEntries && usableEntry(source) && button3.isConnected && button3.closest(postSelector) === source.closest(postSelector);
+        return settingsStore.value.dualBoostEntries && usableEntry(source) && button4.isConnected && button4.closest(postSelector) === source.closest(postSelector);
       }
-      button3.addEventListener("click", (event) => {
+      button4.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
         if (!available()) return;
-        const moveOpenMenu = source.getAttribute("aria-expanded") === "true" && positioner.current?.button !== button3;
-        positioner.use(button3, source);
+        const moveOpenMenu = source.getAttribute("aria-expanded") === "true" && positioner.current?.button !== button4;
+        positioner.use(button4, source);
         if (moveOpenMenu) {
           const field = fieldForTrigger(source);
           if (field) {
@@ -9356,14 +9562,14 @@ ${text2}
         }
         source.click();
       });
-      button3.addEventListener("pointerdown", (event) => {
+      button4.addEventListener("pointerdown", (event) => {
         if (source.getAttribute("aria-expanded") === "true") event.stopPropagation();
       });
       for (const type of ["pointerenter", "pointerleave"]) {
-        button3.addEventListener(type, (event) => {
+        button4.addEventListener(type, (event) => {
           if (event.pointerType === "mouse" && available()) {
-            if (type === "pointerenter" && source.getAttribute("aria-expanded") !== "true") positioner.use(button3, source);
-            if (type === "pointerleave" && positioner.current?.button === button3 && !positioner.current.menu && source.getAttribute("aria-expanded") !== "true") positioner.release();
+            if (type === "pointerenter" && source.getAttribute("aria-expanded") !== "true") positioner.use(button4, source);
+            if (type === "pointerleave" && positioner.current?.button === button4 && !positioner.current.menu && source.getAttribute("aria-expanded") !== "true") positioner.release();
             source.dispatchEvent(new PointerEvent(type, {
               pointerType: "mouse",
               clientX: event.clientX,
@@ -9373,21 +9579,21 @@ ${text2}
           }
         });
       }
-      return button3;
+      return button4;
     }
-    function removeEntry(button3) {
-      if (positioner.current?.button === button3) positioner.release();
-      const source = entryTargets.get(button3);
-      if (source?.isConnected && button3.matches(":hover")) {
+    function removeEntry(button4) {
+      if (positioner.current?.button === button4) positioner.release();
+      const source = entryTargets.get(button4);
+      if (source?.isConnected && button4.matches(":hover")) {
         source.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
       }
-      button3.remove();
+      button4.remove();
     }
     function syncPostEntries(post) {
       if (!post?.isConnected) return;
       const toolbar2 = withinPost(post, firstTrigger);
       const list = withinPost(post, listTrigger);
-      let button3 = withinPost(post, extraEntry);
+      let button4 = withinPost(post, extraEntry);
       const source = toolbar2 && list ? null : toolbar2 || list;
       let slot, before = null;
       if (usableEntry(source)) {
@@ -9405,21 +9611,21 @@ ${text2}
         }
       }
       if (!slot) {
-        if (button3) removeEntry(button3);
+        if (button4) removeEntry(button4);
         return;
       }
-      if (button3 && entryTargets.get(button3) !== source) {
-        if (before === button3) before = button3.nextSibling;
-        removeEntry(button3);
-        button3 = null;
+      if (button4 && entryTargets.get(button4) !== source) {
+        if (before === button4) before = button4.nextSibling;
+        removeEntry(button4);
+        button4 = null;
       }
-      if (!button3) button3 = makeEntry(source, toolbar2 ? "list" : "toolbar");
-      if (button3.parentNode !== slot) slot.insertBefore(button3, before || null);
+      if (!button4) button4 = makeEntry(source, toolbar2 ? "list" : "toolbar");
+      if (button4.parentNode !== slot) slot.insertBefore(button4, before || null);
       const expanded = source.getAttribute("aria-expanded") || "false";
-      if (button3.getAttribute("aria-expanded") !== expanded) button3.setAttribute("aria-expanded", expanded);
-      const editedHere = sessionState.active?.trigger === source && sessionState.active.field.isConnected && sessionState.active.entrySide === button3.dataset.ldTweaksBoostEntry;
-      if (expanded === "true" && positioner.current?.button !== button3 && (positioner.current?.source === source || editedHere)) {
-        positioner.use(button3, source);
+      if (button4.getAttribute("aria-expanded") !== expanded) button4.setAttribute("aria-expanded", expanded);
+      const editedHere = sessionState.active?.trigger === source && sessionState.active.field.isConnected && sessionState.active.entrySide === button4.dataset.ldTweaksBoostEntry;
+      if (expanded === "true" && positioner.current?.button !== button4 && (positioner.current?.source === source || editedHere)) {
+        positioner.use(button4, source);
       }
     }
     function flushEntries() {
@@ -9474,13 +9680,13 @@ ${text2}
         attributes: true,
         attributeFilter: ["class", "disabled", "aria-disabled", "aria-expanded", "hidden", "inert"]
       });
-      new Set([...document.querySelectorAll(triggers)].map((button3) => button3.closest(postSelector))).forEach(syncPostEntries);
+      new Set([...document.querySelectorAll(triggers)].map((button4) => button4.closest(postSelector))).forEach(syncPostEntries);
     }
     return {
       sync: syncDualEntries,
       syncPost: syncPostEntries,
-      targetOf(button3) {
-        return entryTargets.get(button3);
+      targetOf(button4) {
+        return entryTargets.get(button4);
       }
     };
   }
@@ -9508,12 +9714,12 @@ ${text2}
     }
     function releaseEntryAnchor() {
       if (!entryAnchor) return;
-      const { menu, timer, frame, size, events } = entryAnchor;
+      const { menu, timer, frame: frame2, size, events: events2 } = entryAnchor;
       entryAnchor = null;
       clearTimeout(timer);
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame2);
       size?.disconnect();
-      events.abort();
+      events2.abort();
       menu?.removeAttribute("data-ld-tweaks-anchored-boost");
     }
     function queueEntryPosition() {
@@ -9523,9 +9729,9 @@ ${text2}
       const state = entryAnchor;
       if (!state) return;
       state.frame = 0;
-      const { button: button3, source } = state;
+      const { button: button4, source } = state;
       const collapsed = source.getAttribute("aria-expanded") === "false";
-      if (!button3.isConnected || !source.isConnected || state.menu && (!state.menu.isConnected || collapsed)) {
+      if (!button4.isConnected || !source.isConnected || state.menu && (!state.menu.isConnected || collapsed)) {
         releaseEntryAnchor();
         return;
       }
@@ -9538,9 +9744,9 @@ ${text2}
         menu.setAttribute("data-ld-tweaks-anchored-boost", "");
         clearTimeout(state.timer);
         state.size = new ResizeObserver(queueEntryPosition);
-        state.size.observe(button3);
+        state.size.observe(button4);
         state.size.observe(menu);
-        const post = button3.closest(postSelector);
+        const post = button4.closest(postSelector);
         if (post) state.size.observe(post);
         const options = { passive: true, signal: state.events.signal };
         window.addEventListener("scroll", queueEntryPosition, { ...options, capture: true });
@@ -9550,7 +9756,7 @@ ${text2}
         document.addEventListener("load", queueEntryPosition, { ...options, capture: true });
       }
       const viewport = window.visualViewport;
-      const inset = 8, gap = 8;
+      const inset = 8, gap2 = 8;
       const left = (viewport?.offsetLeft || 0) + inset;
       const top = (viewport?.offsetTop || 0) + inset;
       const width = (viewport?.width ?? document.documentElement.clientWidth) - inset * 2;
@@ -9558,20 +9764,20 @@ ${text2}
       const limit = Math.max(1, Math.floor(width)) + "px";
       const limitChanged = anchorStyle.maxWidth !== limit;
       if (limitChanged) anchorStyle.setProperty("max-width", limit, "important");
-      const anchor = button3.getBoundingClientRect();
+      const anchor = button4.getBoundingClientRect();
       const box = state.menu.getBoundingClientRect();
-      const rtl = getComputedStyle(button3).direction === "rtl";
+      const rtl = getComputedStyle(button4).direction === "rtl";
       const menuOffsetW = state.menu.offsetWidth;
       const menuOffsetH = state.menu.offsetHeight;
       const currentLeft = parseFloat(anchorStyle.left);
       const currentTop = parseFloat(anchorStyle.top);
       const inView = anchor.width > 0 && anchor.height > 0 && anchor.right > left - inset && anchor.left < left + width + inset && anchor.bottom > top - inset && anchor.top < bottom + inset;
       const visibility = inView || state.menu.contains(document.activeElement) ? "visible" : "hidden";
-      const start = rtl ? anchor.right - box.width : anchor.left;
-      const x = Math.max(left, Math.min(start, left + width - box.width));
-      const below = anchor.bottom + gap;
+      const start2 = rtl ? anchor.right - box.width : anchor.left;
+      const x = Math.max(left, Math.min(start2, left + width - box.width));
+      const below = anchor.bottom + gap2;
       const flip = below + box.height > bottom && anchor.top - top > bottom - anchor.bottom;
-      const y = Math.max(top, Math.min(flip ? anchor.top - gap - box.height : below, bottom - box.height));
+      const y = Math.max(top, Math.min(flip ? anchor.top - gap2 - box.height : below, bottom - box.height));
       const scaleX = box.width / menuOffsetW || 1;
       const scaleY = box.height / menuOffsetH || 1;
       const cssX = Math.round(currentLeft + (x - box.left) / scaleX) + "px";
@@ -9580,19 +9786,21 @@ ${text2}
       if (anchorStyle.left !== cssX) anchorStyle.setProperty("left", cssX, "important");
       if (anchorStyle.top !== cssY) anchorStyle.setProperty("top", cssY, "important");
     }
-    function useEntryAnchor(button3, source) {
-      if (entryAnchor?.button !== button3 || entryAnchor.menu && !entryAnchor.menu.isConnected) {
+    function useEntryAnchor(button4, source) {
+      if (entryAnchor?.button !== button4 || entryAnchor.menu && !entryAnchor.menu.isConnected) {
         releaseEntryAnchor();
+        const events2 = new AbortController();
+        bindEntryIntent(events2);
         entryAnchor = {
-          button: button3,
+          button: button4,
           source,
           menu: null,
           frame: 0,
-          events: new AbortController(),
+          events: events2,
           timer: setTimeout(releaseEntryAnchor, 1800)
         };
       }
-      if (sessionState.active?.trigger === source) sessionState.active.entrySide = button3.dataset.ldTweaksBoostEntry;
+      if (sessionState.active?.trigger === source) sessionState.active.entrySide = button4.dataset.ldTweaksBoostEntry;
       queueEntryPosition();
     }
     function nativeEntryIntent(event) {
@@ -9614,8 +9822,10 @@ ${text2}
         if (sessionState.active?.field === field && !sessionState.active.intent) sessionState.active.armed = true;
       }
     }
-    document.addEventListener("click", nativeEntryIntent, true);
-    document.addEventListener("pointerover", nativeEntryIntent, true);
+    function bindEntryIntent(events2) {
+      document.addEventListener("click", nativeEntryIntent, { capture: true, signal: events2.signal });
+      document.addEventListener("pointerover", nativeEntryIntent, { capture: true, signal: events2.signal });
+    }
     function refresh() {
       if (entryAnchor && !entryAnchor.menu && entryAnchor.source.getAttribute("aria-expanded") === "true") {
         cancelAnimationFrame(entryAnchor.frame);
@@ -9704,7 +9914,7 @@ ${text2}
     if (text2) node.textContent = text2;
     return node;
   }
-  function createBoostEmojiPicker({ catalog, onSelect, canSelect }) {
+  function createBoostEmojiPicker({ catalog: catalog2, onSelect, canSelect }) {
     let active = null, nextId = 0;
     function close(refocus = false) {
       if (!active) return;
@@ -9734,13 +9944,13 @@ ${text2}
       const viewport = window.visualViewport;
       const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
       const width = viewport?.width || window.innerWidth, height = viewport?.height || window.innerHeight;
-      const inset = 8, gap = 7;
+      const inset = 8, gap2 = 7;
       const nextWidth = Math.max(1, Math.min(368, width - inset * 2)) + "px";
       if (state.host.style.width !== nextWidth) state.host.style.width = nextWidth;
       const maxHeight = Math.max(1, height - inset * 2);
       const anchor = state.anchor.getBoundingClientRect();
-      const belowSpace = top + height - inset - anchor.bottom - gap;
-      const aboveSpace = anchor.top - gap - top - inset;
+      const belowSpace = top + height - inset - anchor.bottom - gap2;
+      const aboveSpace = anchor.top - gap2 - top - inset;
       const naturalHeight = Math.min(maxHeight, state.host.scrollHeight || state.host.getBoundingClientRect().height);
       const below = naturalHeight <= belowSpace || naturalHeight > aboveSpace && belowSpace >= aboveSpace;
       const available = below ? belowSpace : aboveSpace;
@@ -9748,7 +9958,7 @@ ${text2}
       if (state.host.style.maxHeight !== nextMaxHeight) state.host.style.maxHeight = nextMaxHeight;
       const box = state.host.getBoundingClientRect();
       const x = Math.max(left + inset, Math.min(anchor.right - box.width, left + width - box.width - inset));
-      const y = below ? anchor.bottom + gap : anchor.top - box.height - gap;
+      const y = below ? anchor.bottom + gap2 : anchor.top - box.height - gap2;
       const nextLeft = x + "px";
       const nextTop = Math.max(top + inset, Math.min(y, top + height - box.height - inset)) + "px";
       if (state.host.style.left !== nextLeft) state.host.style.left = nextLeft;
@@ -9813,19 +10023,19 @@ ${text2}
       const fragment = document.createDocumentFragment();
       for (let i = state.rendered; i < end; i++) {
         const item = matches[i];
-        const button3 = element3("button", "ld-tweaks-emoji-picker__item");
-        button3.type = "button";
-        button3.dataset.emojiName = item.name;
-        button3.title = `:${item.name}:`;
-        button3.setAttribute("aria-label", button3.title);
-        button3.disabled = disabled;
+        const button4 = element3("button", "ld-tweaks-emoji-picker__item");
+        button4.type = "button";
+        button4.dataset.emojiName = item.name;
+        button4.title = `:${item.name}:`;
+        button4.setAttribute("aria-label", button4.title);
+        button4.disabled = disabled;
         const image2 = element3("img", "");
         image2.src = item.url;
         image2.alt = item.name;
         image2.width = image2.height = 26;
         image2.loading = "lazy";
-        button3.append(image2);
-        fragment.append(button3);
+        button4.append(image2);
+        fragment.append(button4);
       }
       state.rendered = end;
       state.grid.append(fragment);
@@ -9850,7 +10060,7 @@ ${text2}
       state.status.textContent = "加载表情中…";
       state.retry.hidden = true;
       try {
-        state.items = await catalog.load(state.events.signal);
+        state.items = await catalog2.load(state.events.signal);
         if (active !== state) return;
         const groups = [...new Set(state.items.map((item) => item.group))];
         renderTabs(state, groups);
@@ -9963,15 +10173,15 @@ ${text2}
       if (host.showPopover) host.showPopover();
       else host.removeAttribute("popover");
       const previewTarget = (event) => {
-        const button3 = event.target?.closest?.(".ld-tweaks-emoji-picker__item");
-        if (button3?.dataset.emojiName) state.codePreview.textContent = `:${button3.dataset.emojiName}:`;
+        const button4 = event.target?.closest?.(".ld-tweaks-emoji-picker__item");
+        if (button4?.dataset.emojiName) state.codePreview.textContent = `:${button4.dataset.emojiName}:`;
       };
       grid.addEventListener("pointerover", previewTarget);
       grid.addEventListener("focus", previewTarget, true);
       grid.addEventListener("click", (event) => {
-        const button3 = event.target?.closest?.(".ld-tweaks-emoji-picker__item");
-        const name = button3?.dataset.emojiName;
-        if (name && !button3.disabled && active === state && canSelect(state.owner) && onSelect(state.owner, name)) close();
+        const button4 = event.target?.closest?.(".ld-tweaks-emoji-picker__item");
+        const name = button4?.dataset.emojiName;
+        if (name && !button4.disabled && active === state && canSelect(state.owner) && onSelect(state.owner, name)) close();
       });
       content.addEventListener("scroll", () => {
         if (state.matches && state.rendered < state.matches.length && content.scrollTop + content.clientHeight >= content.scrollHeight - 180) {
@@ -10087,12 +10297,12 @@ ${text2}
   }
   function createQuickBoostStore() {
     const key = "ld-tweaks:quick-boosts:v1:" + location.origin;
-    const listeners2 = /* @__PURE__ */ new Set();
+    const listeners4 = /* @__PURE__ */ new Set();
     let value = normalizeQuickBoosts(GM_getValue(key, null)), listenerId;
     function publish(next) {
       if (JSON.stringify(value) === JSON.stringify(next)) return;
       value = next;
-      for (const listener of listeners2) listener(value);
+      for (const listener of listeners4) listener(value);
     }
     function update(change) {
       const next = normalizeQuickBoosts(change(normalizeQuickBoosts(GM_getValue(key, null))));
@@ -10132,15 +10342,15 @@ ${text2}
         update((current) => ({ ...current, entries: current.entries.filter((item) => item.id !== id2) }));
       },
       subscribe(listener) {
-        listeners2.add(listener);
+        listeners4.add(listener);
         if (listenerId === void 0 && typeof GM_addValueChangeListener === "function") {
           listenerId = GM_addValueChangeListener(key, (_key, _old, next, remote) => {
             if (remote) publish(normalizeQuickBoosts(next));
           });
         }
         return () => {
-          listeners2.delete(listener);
-          if (!listeners2.size && listenerId !== void 0) {
+          listeners4.delete(listener);
+          if (!listeners4.size && listenerId !== void 0) {
             if (typeof GM_removeValueChangeListener === "function") GM_removeValueChangeListener(listenerId);
             listenerId = void 0;
           }
@@ -10226,12 +10436,12 @@ ${text2}
       const viewport = window.visualViewport;
       const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
       const width = viewport?.width || window.innerWidth, height = viewport?.height || window.innerHeight;
-      const inset = 8, gap = 9, maxHeight = Math.max(1, height - inset * 2);
+      const inset = 8, gap2 = 9, maxHeight = Math.max(1, height - inset * 2);
       const nextWidth = Math.max(1, Math.min(396, width - inset * 2)) + "px";
       if (host.style.width !== nextWidth) host.style.width = nextWidth;
       const rect = anchor.getBoundingClientRect();
-      const belowSpace = top + height - inset - rect.bottom - gap;
-      const aboveSpace = rect.top - gap - top - inset;
+      const belowSpace = top + height - inset - rect.bottom - gap2;
+      const aboveSpace = rect.top - gap2 - top - inset;
       const desired = Math.min(570, host.scrollHeight || 480);
       const below = desired <= belowSpace || belowSpace >= aboveSpace;
       const nextSide = below ? "below" : "above";
@@ -10239,7 +10449,7 @@ ${text2}
       const nextMaxHeight = Math.min(570, maxHeight, Math.max(Math.min(300, maxHeight), below ? belowSpace : aboveSpace)) + "px";
       if (host.style.maxHeight !== nextMaxHeight) host.style.maxHeight = nextMaxHeight;
       const x = Math.max(left + inset, Math.min(rect.left, left + width - host.offsetWidth - inset));
-      const y = below ? rect.bottom + gap : rect.top - host.offsetHeight - gap;
+      const y = below ? rect.bottom + gap2 : rect.top - host.offsetHeight - gap2;
       const nextLeft = x + "px";
       const nextTop = Math.max(top + inset, Math.min(y, top + height - host.offsetHeight - inset)) + "px";
       if (host.style.left !== nextLeft) host.style.left = nextLeft;
@@ -10250,9 +10460,9 @@ ${text2}
       state.notice.dataset.error = String(error);
       position();
     }
-    function perform(state, action, message) {
+    function perform(state, action2, message) {
       try {
-        action();
+        action2();
         notice(state, message);
         return true;
       } catch (error) {
@@ -10713,7 +10923,7 @@ ${text2}
     const style = element5("style", "");
     style.textContent = css;
     style.id = "ld-tweaks-inline-boost-style";
-    let enabled2 = false, observer3, events, frame = 0, expiryTimer, focused = null, currentTopic = routeTopic();
+    let enabled2 = false, observer4, events2, frame2 = 0, expiryTimer, focused = null, currentTopic = routeTopic();
     const picker = createBoostEmojiPicker({ catalog: emojiCatalog, onSelect: insertEmoji, canSelect: canPickEmoji });
     const quickPanel = createQuickBoostPanel({
       emojiCatalog,
@@ -10730,7 +10940,7 @@ ${text2}
       return enabled2 && state.host.isConnected && state.post.topic === routeTopic() && state.available && usableEntry(state.source) && postOf(state.host)?.key === state.post.key && !state.pending && !state.sent && !state.composing;
     }
     function selectQuick(state, text2, mode) {
-      sync();
+      sync2();
       if (!canUseQuick(state) || boostLimitMessage(text2, emojiCatalog.names)) return false;
       if (mode === "send") void submit(state, text2);
       else {
@@ -10745,14 +10955,14 @@ ${text2}
       return enabled2 && state.host.isConnected && state.post.topic === routeTopic() && state.available && !state.pending && !state.sent && !state.composing && canAppendEmoji(state.field.value, emojiCatalog.names);
     }
     function remember(state) {
-      const changed = state.value !== state.field.value;
-      if (changed) {
+      const changed2 = state.value !== state.field.value;
+      if (changed2) {
         state.value = state.field.value;
         state.revision++;
       }
       state.selection = [state.field.selectionStart, state.field.selectionEnd, state.field.selectionDirection];
       if (!state.composing) {
-        if (!changed && state.accepted?.value === state.value) {
+        if (!changed2 && state.accepted?.value === state.value) {
           state.accepted.selection = [...state.selection];
         } else if (!boostLimitMessage(state.value, emojiCatalog.names)) {
           state.accepted = { value: state.value, selection: [...state.selection] };
@@ -10778,14 +10988,14 @@ ${text2}
     }
     async function loadEmojiNames() {
       try {
-        const signal = events.signal;
+        const signal = events2.signal;
         await emojiCatalog.load(signal);
         if (signal.aborted) return;
         for (const state of editors.values()) {
           remember(state);
           renderState(state);
         }
-        sync();
+        sync2();
       } catch {
       }
     }
@@ -10835,7 +11045,7 @@ ${text2}
       if (state.row.dataset.full !== full) state.row.dataset.full = full;
     }
     async function submit(state, quickText) {
-      sync();
+      sync2();
       remember(state);
       const raw = quickText ?? state.value;
       if (!enabled2 || !state.host.isConnected || !state.available || state.pending || state.sent || state.composing || !raw.trim() || state.post.topic !== routeTopic()) return;
@@ -10870,7 +11080,7 @@ ${text2}
       } finally {
         state.pending = false;
         renderState(state);
-        sync();
+        sync2();
       }
     }
     function createEditor(post) {
@@ -11058,7 +11268,7 @@ ${text2}
         picker.toggle(state, emoji);
       });
       quick.addEventListener("click", () => {
-        sync();
+        sync2();
         picker.close();
         quickPanel.toggle(state, quick);
         void loadEmojiNames();
@@ -11087,7 +11297,7 @@ ${text2}
       state.host.remove();
       state.detachedAt ??= Date.now();
     }
-    function mount(state, slot) {
+    function mount3(state, slot) {
       const wasDetached = !state.host.isConnected;
       const needsMove = slot.before !== state.host && (state.host.parentNode !== slot.parent || state.host.nextSibling !== slot.before);
       if (needsMove) {
@@ -11106,9 +11316,9 @@ ${text2}
       }
       state.detachedAt = null;
     }
-    function sync(full = true) {
-      cancelAnimationFrame(frame);
-      frame = 0;
+    function sync2(full = true) {
+      cancelAnimationFrame(frame2);
+      frame2 = 0;
       if (!enabled2) {
         expire();
         return;
@@ -11143,7 +11353,7 @@ ${text2}
         if (state.sent && state.sent !== source) state.sent = null;
         state.post = post || { ...state.post, article: null };
         const slot = post && inlineBoostSlot(post.article);
-        if (slot && (state.pending || state.value || state.available && !state.sent)) mount(state, slot);
+        if (slot && (state.pending || state.value || state.available && !state.sent)) mount3(state, slot);
         else detach(state);
         renderState(state);
       }
@@ -11151,7 +11361,7 @@ ${text2}
       quickPanel.refresh();
       expire();
     }
-    function schedule(records) {
+    function schedule2(records) {
       if (!enabled2) return;
       if (!Array.isArray(records) || routeTopic() !== currentTopic) fullSync = true;
       else for (const post of changedPosts(
@@ -11160,10 +11370,10 @@ ${text2}
       )) pendingPosts.add(post);
       if (!fullSync && !pendingPosts.size) return;
       if (focused && !focused.field.isConnected) {
-        sync(false);
+        sync2(false);
         return;
       }
-      if (!frame) frame = requestAnimationFrame(() => sync(false));
+      if (!frame2) frame2 = requestAnimationFrame(() => sync2(false));
     }
     function loseFocus() {
       focused = null;
@@ -11173,8 +11383,8 @@ ${text2}
         enabled2 = settingsStore.value.inlineBoostInput;
         if (enabled2) {
           document.head.append(style);
-          events = new AbortController();
-          const options = { signal: events.signal, capture: true };
+          events2 = new AbortController();
+          const options = { signal: events2.signal, capture: true };
           document.addEventListener("focusin", (event) => {
             focused = [...editors.values()].find((state) => state.field === event.target) || null;
           }, options);
@@ -11187,13 +11397,13 @@ ${text2}
           document.addEventListener("keydown", (event) => {
             if (focused && event.target !== focused.field) loseFocus();
           }, options);
-          window.addEventListener("blur", loseFocus, { signal: events.signal });
+          window.addEventListener("blur", loseFocus, { signal: events2.signal });
           window.addEventListener("popstate", () => {
             loseFocus();
-            sync();
+            sync2();
           }, options);
-          observer3 = new MutationObserver(schedule);
-          observer3.observe(document.body, {
+          observer4 = new MutationObserver(schedule2);
+          observer4.observe(document.body, {
             childList: true,
             subtree: true,
             attributes: true,
@@ -11202,12 +11412,12 @@ ${text2}
         } else {
           picker.close();
           quickPanel.close(false, true);
-          observer3.disconnect();
-          observer3 = null;
-          events.abort();
-          events = null;
-          cancelAnimationFrame(frame);
-          frame = 0;
+          observer4.disconnect();
+          observer4 = null;
+          events2.abort();
+          events2 = null;
+          cancelAnimationFrame(frame2);
+          frame2 = 0;
           pendingPosts.clear();
           fullSync = false;
           loseFocus();
@@ -11215,7 +11425,7 @@ ${text2}
           style.remove();
         }
       }
-      sync();
+      sync2();
     }
     return {
       applySettings,
@@ -11241,13 +11451,13 @@ ${text2}
     const entries = createDualEntries({ settingsStore, sessionState, positioner });
     const drafts = createDraftProtection({ settingsStore, sessionState, entries, positioner, notify: notify2 });
     const inline = createInlineBoost({ settingsStore, css: inline_default + "\n" + quick_panel_default, emojiCatalog: createEmojiCatalog(emojiCache) });
-    function applySettings(_value, changed) {
-      if (!changed || changed.has("dualBoostEntries")) entries.sync();
-      if (!changed || changed.has("enabled") || changed.has("resume") || changed.has("minutes")) {
+    function applySettings(_value, changed2) {
+      if (!changed2 || changed2.has("dualBoostEntries")) entries.sync();
+      if (!changed2 || changed2.has("enabled") || changed2.has("resume") || changed2.has("minutes")) {
         drafts.applySettings();
       }
-      if (!changed || changed.has("inlineBoostInput")) inline.applySettings();
-      else if (changed.has("minutes")) inline.refreshRetention();
+      if (!changed2 || changed2.has("inlineBoostInput")) inline.applySettings();
+      else if (changed2.has("minutes")) inline.refreshRetention();
     }
     settingsStore.subscribe(applySettings);
     applySettings();
@@ -11295,8 +11505,8 @@ ${text2}
       measureHalo: !!haloClip || !!flairHost?.matches(".user-profile-avatar")
     };
   }
-  function all(root, selector2) {
-    return [...root.matches?.(selector2) ? [root] : [], ...root.querySelectorAll(selector2)];
+  function all(root, selector4) {
+    return [...root.matches?.(selector4) ? [root] : [], ...root.querySelectorAll(selector4)];
   }
   function profilePathUsername(pathname) {
     const name = decodeURIComponent(pathname.match(/^\/u\/([^/]+)(?:\/|$)/i)?.[1] || "");
@@ -11549,9 +11759,9 @@ ${text2}
     ".topic-map img.avatar"
   ].join(", ");
   var excludedAvatarAncestor = "[contenteditable='true'], .d-editor-input, .ProseMirror, .d-editor-preview, #ld-tweaks-host";
-  function ascii(bytes, start, end) {
+  function ascii(bytes, start2, end) {
     let out = "";
-    for (let i = start; i < end && i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+    for (let i = start2; i < end && i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
     return out;
   }
   function detectAnimatedBytes(bytes) {
@@ -11883,6 +12093,7 @@ ${text2}
       const fn = loadListeners.get(img);
       if (fn) {
         img.removeEventListener("load", fn);
+        img.removeEventListener("error", fn);
         loadListeners.delete(img);
       }
     }
@@ -11890,7 +12101,7 @@ ${text2}
       if (activeMode === "off") return false;
       if (activeMode === "all") return true;
       if (activeMode === "self") {
-        return !(activeSelf && owner && owner.toLowerCase() === activeSelf.toLowerCase());
+        return Boolean(activeSelf && owner && owner.toLowerCase() !== activeSelf.toLowerCase());
       }
       return false;
     }
@@ -11914,8 +12125,8 @@ ${text2}
     function applyCanvasProxy(img, origSrc, origSrcset, resolvedUrl, owner) {
       if (!img.isConnected || !shouldFreeze(owner) || !imageReady(img)) return false;
       const anchor = img.closest("picture") || img;
-      const parent = anchor.parentNode;
-      if (!parent) return false;
+      const parent2 = anchor.parentNode;
+      if (!parent2) return false;
       const canvas = createProxy(img, resolvedUrl);
       if (!canvas) return false;
       clearLoadListener(img);
@@ -11924,7 +12135,7 @@ ${text2}
           if (anchor !== img) anchor.dataset.ldtStaticAvatarHidden = "true";
           else img.dataset.ldtStaticAvatarHidden = "true";
           img.dataset.ldtStaticAvatar = "canvas";
-          parent.insertBefore(canvas, anchor.nextSibling);
+          parent2.insertBefore(canvas, anchor.nextSibling);
         });
       });
       records.set(img, { kind: "canvas", origSrc, origSrcset, resolvedUrl, canvas, anchor, owner });
@@ -11958,7 +12169,10 @@ ${text2}
       abortController = null;
       queue.length = 0;
       inflight.clear();
-      for (const [img, fn] of loadListeners) img.removeEventListener("load", fn);
+      for (const [img, fn] of loadListeners) {
+        img.removeEventListener("load", fn);
+        img.removeEventListener("error", fn);
+      }
       loadListeners.clear();
     }
     function restoreAll() {
@@ -12080,6 +12294,7 @@ ${text2}
       };
       loadListeners.set(img, onLoad);
       img.addEventListener("load", onLoad, { once: true });
+      img.addEventListener("error", onLoad, { once: true });
     }
     function evaluateImage(img) {
       if (!img?.isConnected || img.closest(excludedAvatarAncestor)) return;
@@ -12162,7 +12377,7 @@ ${text2}
       if (root.querySelectorAll) list.push(...root.querySelectorAll(topicAvatarSelector));
       return list;
     }
-    function sync(root, { mode, selfUsername }) {
+    function sync2(root, { mode, selfUsername }) {
       const nextMode = mode === "all" || mode === "self" ? mode : "off";
       const nextSelf = typeof selfUsername === "string" ? selfUsername.trim() : "";
       if (nextMode === "off") {
@@ -12197,7 +12412,7 @@ ${text2}
       }
       urlCache.clear();
     }
-    return { sync, restoreAll, destroy, isMutating };
+    return { sync: sync2, restoreAll, destroy, isMutating };
   }
 
   // src/features/clean-mode/controller.js
@@ -12222,15 +12437,15 @@ ${text2}
     }
     return false;
   }
-  function ownElement(unit, selector2) {
-    for (const node of unit.querySelectorAll(selector2)) {
+  function ownElement(unit, selector4) {
+    for (const node of unit.querySelectorAll(selector4)) {
       if (node.closest(unitSelector) === unit) return node;
     }
     return null;
   }
-  function ownElements(unit, selector2) {
+  function ownElements(unit, selector4) {
     const result = [];
-    for (const node of unit.querySelectorAll(selector2)) {
+    for (const node of unit.querySelectorAll(selector4)) {
       if (node.closest(unitSelector) === unit) result.push(node);
     }
     return result;
@@ -12296,8 +12511,8 @@ ${text2}
     const markedSelfNodes = /* @__PURE__ */ new Set();
     const markedEmptySigNodes = /* @__PURE__ */ new Set();
     const pendingRoots = /* @__PURE__ */ new Set();
-    let observer3 = null;
-    let frame = 0;
+    let observer4 = null;
+    let frame2 = 0;
     let lastSelf = "";
     let observing = false;
     function setSelfMark(node, isSelf) {
@@ -12374,17 +12589,17 @@ ${text2}
       }
     }
     function disconnectObserver() {
-      if (frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
+      if (frame2) {
+        cancelAnimationFrame(frame2);
+        frame2 = 0;
       }
       pendingRoots.clear();
-      observer3?.disconnect();
-      observer3 = null;
+      observer4?.disconnect();
+      observer4 = null;
       observing = false;
     }
     function flushPending() {
-      frame = 0;
+      frame2 = 0;
       const settings = getSettings();
       if (!settings?.cleanModeEnabled) {
         pendingRoots.clear();
@@ -12405,12 +12620,12 @@ ${text2}
       }
     }
     function scheduleFlush() {
-      if (frame) return;
-      frame = requestAnimationFrame(flushPending);
+      if (frame2) return;
+      frame2 = requestAnimationFrame(flushPending);
     }
     function ensureObserver() {
       if (observing || !document.body) return;
-      observer3 = new MutationObserver((mutations) => {
+      observer4 = new MutationObserver((mutations) => {
         let dirty = false;
         for (const mutation of mutations) {
           if (mutation.type === "attributes") {
@@ -12430,7 +12645,7 @@ ${text2}
         }
         if (dirty) scheduleFlush();
       });
-      observer3.observe(document.body, {
+      observer4.observe(document.body, {
         childList: true,
         subtree: true,
         attributes: true,
@@ -12438,7 +12653,7 @@ ${text2}
       });
       observing = true;
     }
-    function sync() {
+    function sync2() {
       const settings = getSettings();
       if (!settings?.cleanModeEnabled) {
         disconnectObserver();
@@ -12473,7 +12688,7 @@ ${text2}
       clearEmptySigMarks();
       staticAvatars.destroy();
     }
-    return { sync, destroy };
+    return { sync: sync2, destroy };
   }
 
   // src/features/clean-mode/index.js
@@ -12549,7 +12764,7 @@ ${text2}
       getSelfUsername,
       staticAvatarOptions
     });
-    function sync() {
+    function sync2() {
       const settings = settingsStore.value;
       const anyCssActive = applyCleanModeAttributes(document.documentElement, settings);
       if (anyCssActive) {
@@ -12559,10 +12774,10 @@ ${text2}
       }
       controller.sync();
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
-      sync,
+      sync: sync2,
       destroy() {
         unsubscribe?.();
         controller.destroy();
@@ -12650,7 +12865,7 @@ ${text2}
     }
   }
   function subscribePostMutations({
-    selector: selector2 = postSelector,
+    selector: selector4 = postSelector,
     ignoredSelector = "",
     attributes: attributes2 = null,
     onPosts,
@@ -12658,7 +12873,7 @@ ${text2}
   }) {
     const attrList = Array.isArray(attributes2) && attributes2.length ? [...new Set(attributes2)].sort() : null;
     const sub = {
-      selector: selector2,
+      selector: selector4,
       ignoredSelector,
       attributes: attrList,
       attrSet: attrList ? new Set(attrList) : null,
@@ -12687,8 +12902,8 @@ ${text2}
     let active = false;
     let showLineNumbers = true;
     let collapseLines = 25;
-    let observer3 = null;
-    let frame = 0;
+    let observer4 = null;
+    let frame2 = 0;
     const pendingPres = /* @__PURE__ */ new Set();
     const enhancedPres = /* @__PURE__ */ new Set();
     const stateByPre = /* @__PURE__ */ new WeakMap();
@@ -12963,7 +13178,7 @@ ${text2}
         return;
       }
       pendingPres.add(pre);
-      if (!frame) frame = requestAnimationFrame(flush);
+      if (!frame2) frame2 = requestAnimationFrame(flush);
     }
     function collectPres(node) {
       if (node.nodeType !== Node.ELEMENT_NODE || node.matches(ownedSelector)) return;
@@ -12977,15 +13192,15 @@ ${text2}
       for (const pre of document.querySelectorAll(".cooked pre")) enhancePre(pre, true);
     }
     function flush() {
-      frame = 0;
+      frame2 = 0;
       for (const pre of pendingPres) enhancePre(pre);
       pendingPres.clear();
     }
-    function start() {
+    function start2() {
       if (active) return;
       active = true;
       if (!style.isConnected) document.head.append(style);
-      observer3 = subscribePostMutations({
+      observer4 = subscribePostMutations({
         onRecords(records) {
           if (!active) return;
           for (const { target, addedNodes, removedNodes } of records) {
@@ -13001,11 +13216,11 @@ ${text2}
     function stop() {
       if (!active) return;
       active = false;
-      observer3?.();
-      observer3 = null;
-      if (frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
+      observer4?.();
+      observer4 = null;
+      if (frame2) {
+        cancelAnimationFrame(frame2);
+        frame2 = 0;
       }
       pendingPres.clear();
       for (const pre of [...enhancedPres]) restorePre(pre);
@@ -13022,7 +13237,7 @@ ${text2}
           stop();
           return;
         }
-        if (!active) start();
+        if (!active) start2();
         else if (displayChanged) scanAll();
       },
       stop
@@ -13035,7 +13250,7 @@ ${text2}
   // src/features/code-blocks/index.js
   function initializeCodeBlocks({ settingsStore, notify: notify2 }) {
     const controller = createCodeBlocks({ css: code_blocks_default, notify: notify2 });
-    function sync() {
+    function sync2() {
       const s = settingsStore.value;
       controller.configure({
         enabled: s.enhanceCodeBlocks,
@@ -13043,8 +13258,8 @@ ${text2}
         collapseAt: s.codeBlockCollapseLines
       });
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       destroy() {
         unsubscribe();
@@ -13065,17 +13280,17 @@ ${text2}
     style.id = "ld-tweaks-copy-markdown-style";
     style.textContent = css;
     let active = false;
-    let observer3 = null;
-    let frame = 0;
+    let observer4 = null;
+    let frame2 = 0;
     const pendingPosts = /* @__PURE__ */ new Set();
     const cache = /* @__PURE__ */ new Map();
     const resetTimers = /* @__PURE__ */ new WeakMap();
     const inflight = /* @__PURE__ */ new Set();
-    function clearReset(button3) {
-      const timer = resetTimers.get(button3);
+    function clearReset(button4) {
+      const timer = resetTimers.get(button4);
       if (timer) {
         clearTimeout(timer);
-        resetTimers.delete(button3);
+        resetTimers.delete(button4);
       }
     }
     function rememberCache(key, text2) {
@@ -13122,55 +13337,55 @@ ${text2}
     async function handleClick(event) {
       event.preventDefault();
       event.stopPropagation();
-      const button3 = event.currentTarget;
-      if (button3.dataset.state === "loading") return;
-      const article = button3.closest(postSelector);
+      const button4 = event.currentTarget;
+      if (button4.dataset.state === "loading") return;
+      const article = button4.closest(postSelector);
       const post = postOf(article);
       const floor = Number(article?.dataset.postNumber || post?.floor);
       if (!post || !Number.isSafeInteger(floor) || floor < 1) return;
-      clearReset(button3);
-      button3.dataset.state = "loading";
-      button3.setAttribute("aria-busy", "true");
+      clearReset(button4);
+      button4.dataset.state = "loading";
+      button4.setAttribute("aria-busy", "true");
       try {
         const model = postModelFor(post.topic, floor, post.postId);
         const version = Number(model?.version) || 0;
         const raw = await fetchRawMarkdown(post.topic, floor, version);
-        if (!active || !button3.isConnected) return;
+        if (!active || !button4.isConnected) return;
         const ok = await copyTextToClipboard(raw);
         if (!ok) {
-          delete button3.dataset.state;
+          delete button4.dataset.state;
           notify2?.("复制 Markdown 失败，请检查剪贴板权限");
           return;
         }
-        button3.dataset.state = "copied";
-        button3.title = "已复制 Markdown 原文";
-        button3.setAttribute("aria-label", `已复制第 ${floor} 楼 Markdown 原文`);
-        pulseNode(button3);
+        button4.dataset.state = "copied";
+        button4.title = "已复制 Markdown 原文";
+        button4.setAttribute("aria-label", `已复制第 ${floor} 楼 Markdown 原文`);
+        pulseNode(button4);
         const timer = setTimeout(() => {
-          resetTimers.delete(button3);
-          if (!button3.isConnected) return;
-          delete button3.dataset.state;
-          button3.title = "复制 Markdown 原文";
-          button3.setAttribute("aria-label", `复制第 ${floor} 楼 Markdown 原文`);
+          resetTimers.delete(button4);
+          if (!button4.isConnected) return;
+          delete button4.dataset.state;
+          button4.title = "复制 Markdown 原文";
+          button4.setAttribute("aria-label", `复制第 ${floor} 楼 Markdown 原文`);
         }, 1600);
-        resetTimers.set(button3, timer);
+        resetTimers.set(button4, timer);
       } catch (error) {
-        if (!active || !button3.isConnected) return;
-        delete button3.dataset.state;
+        if (!active || !button4.isConnected) return;
+        delete button4.dataset.state;
         if (error?.name !== "AbortError") {
           notify2?.("未能读取该楼层的 Markdown 原文");
         }
       } finally {
-        button3.removeAttribute("aria-busy");
+        button4.removeAttribute("aria-busy");
       }
     }
     function createButton(floor) {
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.className = "widget-button btn-flat no-text btn-icon ldt-copy-md-btn";
-      button3.dataset.ldtCopyMd = "true";
-      button3.title = "复制 Markdown 原文";
-      button3.setAttribute("aria-label", `复制第 ${floor} 楼 Markdown 原文`);
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.className = "widget-button btn-flat no-text btn-icon ldt-copy-md-btn";
+      button4.dataset.ldtCopyMd = "true";
+      button4.title = "复制 Markdown 原文";
+      button4.setAttribute("aria-label", `复制第 ${floor} 楼 Markdown 原文`);
       const stack = document.createElement("span");
       stack.className = "ldt-copy-md-btn__stack";
       stack.append(
@@ -13182,9 +13397,9 @@ ${text2}
         ], "ldt-copy-md-btn__icon ldt-copy-md-btn__icon--doc"),
         svgIcon(["M5 12.5 9.5 17 19 7.5"], "ldt-copy-md-btn__icon ldt-copy-md-btn__icon--check")
       );
-      button3.append(stack);
-      button3.addEventListener("click", handleClick);
-      return button3;
+      button4.append(stack);
+      button4.addEventListener("click", handleClick);
+      return button4;
     }
     function actionContainer(article) {
       const controls2 = withinPost(article, ".post-controls .actions");
@@ -13211,21 +13426,21 @@ ${text2}
         });
         return;
       }
-      let button3 = actions.querySelector(`:scope > ${ownedSelector2}`);
-      if (!button3) {
-        button3 = createButton(floor);
+      let button4 = actions.querySelector(`:scope > ${ownedSelector2}`);
+      if (!button4) {
+        button4 = createButton(floor);
         const share = actions.querySelector(".post-action-menu__copy-link, .share, button.copy-link");
         const more = actions.querySelector(".show-more-actions, .post-action-menu__show-more");
-        if (share && share.parentNode === actions) actions.insertBefore(button3, share.nextSibling);
-        else if (more && more.parentNode === actions) actions.insertBefore(button3, more);
-        else actions.append(button3);
+        if (share && share.parentNode === actions) actions.insertBefore(button4, share.nextSibling);
+        else if (more && more.parentNode === actions) actions.insertBefore(button4, more);
+        else actions.append(button4);
       }
     }
     function scanAll() {
       for (const article of document.querySelectorAll(postSelector)) syncPost(article);
     }
     function flush() {
-      frame = 0;
+      frame2 = 0;
       if (!active) {
         pendingPosts.clear();
         return;
@@ -13234,17 +13449,17 @@ ${text2}
       pendingPosts.clear();
       for (const post of batch) syncPost(post);
     }
-    function start() {
+    function start2() {
       if (active) return;
       active = true;
       if (!style.isConnected) document.head.append(style);
-      observer3 = subscribePostMutations({
+      observer4 = subscribePostMutations({
         selector: postSelector,
         ignoredSelector: ownedSelector2,
         onPosts(posts) {
           if (!active) return;
           for (const post of posts) pendingPosts.add(post);
-          if (!frame) frame = requestAnimationFrame(flush);
+          if (!frame2) frame2 = requestAnimationFrame(flush);
         }
       });
       scanAll();
@@ -13252,11 +13467,11 @@ ${text2}
     function stop() {
       if (!active) return;
       active = false;
-      observer3?.();
-      observer3 = null;
-      if (frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
+      observer4?.();
+      observer4 = null;
+      if (frame2) {
+        cancelAnimationFrame(frame2);
+        frame2 = 0;
       }
       pendingPosts.clear();
       for (const controller of inflight) controller.abort();
@@ -13268,7 +13483,7 @@ ${text2}
       }
       style.remove();
     }
-    return { start, stop, refresh: scanAll };
+    return { start: start2, stop, refresh: scanAll };
   }
 
   // ldt-asset-ref:src/features/copy-markdown/copy-markdown.css
@@ -13277,12 +13492,12 @@ ${text2}
   // src/features/copy-markdown/index.js
   function initializeCopyMarkdown({ settingsStore, notify: notify2 }) {
     const controller = createCopyMarkdown({ css: copy_markdown_default, notify: notify2 });
-    function sync() {
+    function sync2() {
       if (settingsStore.value.copyPostMarkdown) controller.start();
       else controller.stop();
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       destroy() {
         unsubscribe();
@@ -13365,14 +13580,14 @@ ${text2}
       if (Number(data.id) !== Number(topic) || !Array.isArray(data.post_stream?.posts)) {
         throw failure("新回帖响应格式发生变化。");
       }
-      const requested = new Set(ids.map(Number));
+      const requested2 = new Set(ids.map(Number));
       const ignored = new Set((viewer.ignored_users || []).map((name) => name.toLowerCase()));
       const snapshots = /* @__PURE__ */ new Map(), placements = /* @__PURE__ */ new Map(), present = /* @__PURE__ */ new Set();
       let canConfirmMissing = true;
       for (const post of data.post_stream.posts) {
-        if (requested.has(Number(post?.id)) && Number(post.topic_id) === Number(topic)) present.add(String(post.id));
+        if (requested2.has(Number(post?.id)) && Number(post.topic_id) === Number(topic)) present.add(String(post.id));
         else canConfirmMissing = false;
-        if (!requested.has(Number(post?.id)) || Number(post.topic_id) !== Number(topic) || !positiveId2(post.post_number) || Number(post.post_number) < 1 || Number(post.post_type) !== 1 || post.hidden || post.cooked_hidden || post.deleted_at || post.user_deleted || ignored.has(String(post.username).toLowerCase())) continue;
+        if (!requested2.has(Number(post?.id)) || Number(post.topic_id) !== Number(topic) || !positiveId2(post.post_number) || Number(post.post_number) < 1 || Number(post.post_type) !== 1 || post.hidden || post.cooked_hidden || post.deleted_at || post.user_deleted || ignored.has(String(post.username).toLowerCase())) continue;
         const html = cookedSnapshot(post.cooked);
         if (html) {
           snapshots.set(String(post.id), html);
@@ -13404,13 +13619,54 @@ ${text2}
   var blockedKey = (viewerId, topic) => `ld-tweaks:reply-capture:blocked:v1:${viewerId}:${topic}`;
   var recentKey = (viewerId, topic) => `ld-tweaks:reply-capture:recent:v1:${viewerId}:${topic}`;
   var lockKey = (viewerId, topic) => `ld-tweaks:reply-capture:lock:v1:${viewerId}:${topic}`;
+  var blockedPrefix = "ld-tweaks:reply-capture:blocked:v1:";
+  var recentPrefix = "ld-tweaks:reply-capture:recent:v1:";
+  var maxTopicCaptureKeys = 80;
   function isTopicBlocked(viewerId, topic, currentNow) {
     const saved = readStorageJson(blockedKey(viewerId, topic));
     const at = Number(saved?.at), until = Number(saved?.until);
     return Number.isFinite(at) && Number.isFinite(until) && at <= currentNow && until > currentNow && until <= currentNow + blockedTopicTtlMs;
   }
   function rememberBlockedTopic(viewerId, topic, currentNow) {
-    writeStorageJson(blockedKey(viewerId, topic), { at: currentNow, until: currentNow + blockedTopicTtlMs });
+    const key = blockedKey(viewerId, topic);
+    writeStorageJson(key, { at: currentNow, until: currentNow + blockedTopicTtlMs });
+    const store = browserStorage();
+    if (store) pruneTopicCaptureKeys(store, blockedPrefix, currentNow, key, blockedTopicTtlMs);
+  }
+  function pruneTopicCaptureKeys(store, prefix2, currentNow, keepKey, ttlMs) {
+    const entries = [];
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
+      if (!key || !key.startsWith(prefix2) || key === keepKey) continue;
+      let at = 0, expired = false;
+      try {
+        const parsed = JSON.parse(store.getItem(key) || "null");
+        if (prefix2 === blockedPrefix) {
+          at = Number(parsed?.at) || 0;
+          expired = !(Number.isFinite(Number(parsed?.until)) && Number(parsed.until) > currentNow);
+        } else if (Array.isArray(parsed)) {
+          for (const item of parsed) at = Math.max(at, Number(item?.at) || 0);
+          expired = !parsed.some((item) => Number(item?.at) > currentNow - ttlMs);
+        }
+      } catch {
+      }
+      if (expired) {
+        try {
+          store.removeItem(key);
+        } catch {
+        }
+        continue;
+      }
+      entries.push({ key, at });
+    }
+    if (entries.length < maxTopicCaptureKeys) return;
+    entries.sort((a, b) => a.at - b.at);
+    for (const { key } of entries.slice(0, entries.length - maxTopicCaptureKeys + 1)) {
+      try {
+        store.removeItem(key);
+      } catch {
+      }
+    }
   }
   function browserStorage() {
     try {
@@ -13501,8 +13757,8 @@ ${text2}
     function readGlobalNextAt(hidden, currentNow) {
       const saved = readStorageJson(globalSpacingKey);
       const at = Number(saved?.at);
-      const gap = hidden ? hiddenSpacingMs : spacingMs;
-      return Number.isFinite(at) && at <= currentNow && at + gap > currentNow ? at + gap : 0;
+      const gap2 = hidden ? hiddenSpacingMs : spacingMs;
+      return Number.isFinite(at) && at <= currentNow && at + gap2 > currentNow ? at + gap2 : 0;
     }
     function writeGlobalRequestAt(at) {
       writeStorageJson(globalSpacingKey, { at });
@@ -13528,7 +13784,10 @@ ${text2}
         map.set(`${id2}|${token2}`, { id: id2, token: token2, tab: tabId, at: ts, saved: snapshots.has(id2) });
       }
       const pruned = [...map.values()].sort((a, b) => a.at - b.at).slice(-recentFetchMax);
-      writeStorageJson(recentKey(viewerId, topic), pruned);
+      const key = recentKey(viewerId, topic);
+      writeStorageJson(key, pruned);
+      const store = browserStorage();
+      if (store) pruneTopicCaptureKeys(store, recentPrefix, ts, key, recentFetchTtlMs);
     }
     function warn(message) {
       if (!warned) notify2(message);
@@ -13540,7 +13799,7 @@ ${text2}
       destroy();
       return false;
     }
-    function schedule() {
+    function schedule2() {
       if (!current() || blocked || timer || request2 || !pending.size) return;
       const hidden = isHiddenTab();
       const baseDelay = hidden ? hiddenBatchDelayMs : batchDelayMs;
@@ -13597,7 +13856,7 @@ ${text2}
       const waitUntil = expectNativeFetch(id2, data.type) ? now() + nativeWaitMs : 0;
       pending.set(id2, { attempts: 0, token: token2, type: data.type, updatedAt, waitUntil });
       if (pending.size > maxPending) pending.delete(pending.keys().next().value);
-      schedule();
+      schedule2();
     }
     function check(ids) {
       if (!current() || blocked) return;
@@ -13608,7 +13867,7 @@ ${text2}
         pending.set(id2, { attempts: 0, check: true, token: "check" });
         if (pending.size >= maxPending) break;
       }
-      schedule();
+      schedule2();
     }
     async function flush() {
       timer = null;
@@ -13699,7 +13958,7 @@ ${text2}
       } catch {
       } finally {
         request2 = null;
-        schedule();
+        schedule2();
       }
     }
     function connect() {
@@ -13714,7 +13973,7 @@ ${text2}
       if (!isHiddenTab() && timer && !request2 && pending.size) {
         clearTimeout(timer);
         timer = null;
-        schedule();
+        schedule2();
       }
     }
     if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibilityChange);
@@ -13915,7 +14174,7 @@ ${text2}
     const shown = /* @__PURE__ */ new Map(), shownBlocks = /* @__PURE__ */ new Set(), states = /* @__PURE__ */ new Map();
     const removed = createRemovedReplies(states);
     const archive = createTopicArchive(states);
-    let observer3, events, cache, viewerId, live, heartbeat, liveTopic = "", archiveTopic = "", liveStream = null, livePosts, frame = 0;
+    let observer4, events2, cache, viewerId, live, heartbeat, liveTopic = "", archiveTopic = "", liveStream = null, livePosts, frame2 = 0;
     let lastPrivateMessage = false;
     let streamObserver = null, modelFlushQueued = false;
     const pendingModelPosts = /* @__PURE__ */ new Map();
@@ -13969,7 +14228,7 @@ ${text2}
     }
     function flushModelPosts() {
       modelFlushQueued = false;
-      if (!observer3 || !pendingModelPosts.size) {
+      if (!observer4 || !pendingModelPosts.size) {
         pendingModelPosts.clear();
         return;
       }
@@ -14014,12 +14273,12 @@ ${text2}
       }
       if (updates.size || placements.size) {
         cache.save(updates, { initialKeys, placements, verifiedKeys: placements.keys() });
-        if (changedView) schedule();
+        if (changedView) schedule2();
       }
       for (const post of capturedPosts) live?.noteNativePost(post);
     }
     function enqueueModelPost(post) {
-      if (!observer3 || !post || !Number.isSafeInteger(Number(post.id)) || Number(post.id) <= 0) return;
+      if (!observer4 || !post || !Number.isSafeInteger(Number(post.id)) || Number(post.id) <= 0) return;
       pendingModelPosts.set(String(post.id), post);
       if (!modelFlushQueued) {
         modelFlushQueued = true;
@@ -14041,7 +14300,7 @@ ${text2}
         observedModels = /* @__PURE__ */ new Map();
         if (viewerId) {
           cache = createReplyCache(viewerId, {
-            onChange: schedule,
+            onChange: schedule2,
             onError: notify2,
             now,
             ...replyRetentionPolicy(settingsStore.value),
@@ -14068,12 +14327,12 @@ ${text2}
         disconnectStreamObserver();
         if (cache && topic && stream) {
           liveStream = stream;
-          streamObserver = observePostStream(stream, { onPost: enqueueModelPost, onRefresh: schedule });
+          streamObserver = observePostStream(stream, { onPost: enqueueModelPost, onRefresh: schedule2 });
         }
       }
       if (cache && topic && !live) {
         const activeCache = cache;
-        const isCurrent = () => !!observer3 && settingsStore.value.retainDeletedReplies && cache === activeCache && Number(preloadedCurrentUser()?.id) === nextViewer && captureTopic()?.topic === topic;
+        const isCurrent = () => !!observer4 && settingsStore.value.retainDeletedReplies && cache === activeCache && Number(preloadedCurrentUser()?.id) === nextViewer && captureTopic()?.topic === topic;
         live = createLiveCapture({
           topic,
           viewer,
@@ -14085,7 +14344,7 @@ ${text2}
           expectNativeFetch,
           syncSnapshots: (postIds) => activeCache.syncKeys?.(postIds.map((postId) => `${topic}/${postId}`)),
           onSnapshots(snapshots, expected, placements, availability, requestedAt) {
-            sync();
+            sync2();
             if (!isCurrent()) return;
             const keys = (entries) => new Map([...entries].map(([postId, value]) => [`${topic}/${postId}`, value]));
             const resolvedPlacements = keys(placements);
@@ -14101,7 +14360,7 @@ ${text2}
               notices,
               verifiedKeys: resolvedPlacements.keys()
             });
-            schedule();
+            schedule2();
           },
           onAvailability(postId, removed2, postNumber) {
             if (!isCurrent()) return;
@@ -14111,16 +14370,16 @@ ${text2}
               placements: /* @__PURE__ */ new Map([[key, { postNumber }]]),
               verifiedKeys: [key]
             });
-            schedule();
+            schedule2();
           }
         });
       }
       return context;
     }
-    function sync() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      if (!observer3) return;
+    function sync2() {
+      cancelAnimationFrame(frame2);
+      frame2 = 0;
+      if (!observer4) return;
       const viewer = preloadedCurrentUser();
       lastPrivateMessage = document.body.classList.contains("archetype-private_message");
       const errorPage = errorTopicAnchor();
@@ -14276,20 +14535,20 @@ ${text2}
       }
     }
     function tick() {
-      if (!observer3) return;
+      if (!observer4) return;
       const previousViewer = viewerId, previousTopic = liveTopic, previousArchiveTopic = archiveTopic, previousPosts = livePosts;
       const viewer = preloadedCurrentUser();
       const errorPage = errorTopicAnchor();
       updateContext(viewer, errorPage);
       live?.connect();
-      if (previousViewer !== viewerId || previousTopic !== liveTopic || previousArchiveTopic !== archiveTopic || previousPosts !== livePosts) schedule();
+      if (previousViewer !== viewerId || previousTopic !== liveTopic || previousArchiveTopic !== archiveTopic || previousPosts !== livePosts) schedule2();
       else if (cache && liveTopic) removed.sync(liveTopic, cache, viewer, live);
       else if (cache && errorPage) archive.sync(errorPage, cache, viewer);
       heartbeat = setTimeout(tick, 1e3);
     }
-    function schedule() {
+    function schedule2() {
       removed.invalidate();
-      if (observer3 && !frame) frame = requestAnimationFrame(sync);
+      if (observer4 && !frame2) frame2 = requestAnimationFrame(sync2);
     }
     function nativeMutation({ target, type, addedNodes, removedNodes, attributeName }) {
       const element8 = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
@@ -14332,11 +14591,11 @@ ${text2}
       return false;
     }
     function stop() {
-      observer3?.disconnect();
-      observer3 = null;
-      events?.abort();
-      cancelAnimationFrame(frame);
-      frame = 0;
+      observer4?.disconnect();
+      observer4 = null;
+      events2?.abort();
+      cancelAnimationFrame(frame2);
+      frame2 = 0;
       clearTimeout(heartbeat);
       disconnectStreamObserver();
       live?.destroy();
@@ -14358,16 +14617,16 @@ ${text2}
         return;
       }
       cache?.setRetentionPolicy(replyRetentionPolicy(settingsStore.value));
-      if (observer3) return;
+      if (observer4) return;
       document.head.append(style);
-      events = new AbortController();
-      window.addEventListener("popstate", schedule, { signal: events.signal });
-      window.addEventListener("pageshow", schedule, { signal: events.signal });
-      window.addEventListener("focus", schedule, { signal: events.signal });
-      observer3 = new MutationObserver((records) => {
-        if (records.some(nativeMutation)) schedule();
+      events2 = new AbortController();
+      window.addEventListener("popstate", schedule2, { signal: events2.signal });
+      window.addEventListener("pageshow", schedule2, { signal: events2.signal });
+      window.addEventListener("focus", schedule2, { signal: events2.signal });
+      observer4 = new MutationObserver((records) => {
+        if (records.some(nativeMutation)) schedule2();
       });
-      observer3.observe(document.body, {
+      observer4.observe(document.body, {
         subtree: true,
         childList: true,
         characterData: true,
@@ -14391,7 +14650,7 @@ ${text2}
           "data-badge-name"
         ]
       });
-      sync();
+      sync2();
       heartbeat = setTimeout(tick, 1e3);
     }
     function checkStorage() {
@@ -14431,8 +14690,8 @@ ${text2}
   var replyRetentionKeys = ["retainDeletedReplies", "localRetentionDays", "localReplyCountLimit", "localReplyContentLimitKi"];
   function initializeDeletedReplies(context) {
     const feature = createDeletedReplies({ ...context, css: retained_reply_default });
-    const unsubscribe = context.settingsStore.subscribe((_value, changed) => {
-      if (changed && !replyRetentionKeys.some((key) => changed.has(key))) return;
+    const unsubscribe = context.settingsStore.subscribe((_value, changed2) => {
+      if (changed2 && !replyRetentionKeys.some((key) => changed2.has(key))) return;
       feature.applySettings();
     });
     feature.applySettings();
@@ -14498,7 +14757,7 @@ ${text2}
       } catch {
       }
     }
-    function sync() {
+    function sync2() {
       if (!enabled2) return false;
       try {
         const current = discourseKeyboardService();
@@ -14530,7 +14789,7 @@ ${text2}
       if (guard && service && !service.isDestroyed && !service.isDestroying && service.keyTrapper === guard.trap && guard.installed() && target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
         return;
       }
-      sync();
+      sync2();
     }
     function stop() {
       enabled2 = false;
@@ -14538,7 +14797,7 @@ ${text2}
       retryTimer = null;
       clearTimeout(noticeTimer);
       for (const event of ["keydown", "keypress", "keyup"]) window.removeEventListener(event, onKey, true);
-      window.removeEventListener("popstate", sync);
+      window.removeEventListener("popstate", sync2);
       restore();
     }
     function applySettings() {
@@ -14549,16 +14808,16 @@ ${text2}
         return;
       }
       enabled2 = true;
-      const ready = sync();
+      const ready = sync2();
       for (const event of ["keydown", "keypress", "keyup"]) window.addEventListener(event, onKey, true);
-      window.addEventListener("popstate", sync);
-      if (!ready) retryTimer = setInterval(sync, 1e3);
+      window.addEventListener("popstate", sync2);
+      if (!ready) retryTimer = setInterval(sync2, 1e3);
       noticeTimer = setTimeout(() => {
         if (retryTimer) {
           clearInterval(retryTimer);
           retryTimer = null;
         }
-        if (!sync()) notify2("暂时无法连接 Discourse 快捷键服务，请刷新页面后重试。");
+        if (!sync2()) notify2("暂时无法连接 Discourse 快捷键服务，请刷新页面后重试。");
       }, 5e3);
     }
     const unsubscribe = settingsStore.subscribe(applySettings);
@@ -14567,6 +14826,183 @@ ${text2}
       unsubscribe();
       stop();
     } };
+  }
+
+  // src/platform/post-actions.js
+  function revealNativePostActions() {
+    const settings = currentOwner()?.lookup?.("service:site-settings");
+    const previous = settings?.post_menu_hidden_items;
+    if (typeof previous !== "string" || !previous) return;
+    settings.post_menu_hidden_items = "";
+    return () => {
+      if (settings.post_menu_hidden_items === "") settings.post_menu_hidden_items = previous;
+    };
+  }
+  function postActionHost(nav) {
+    const article = nav.closest(postSelector);
+    if (!isRegularTopicPost(article) || nav.closest(".cooked, .embedded-posts, .post__embedded-posts, .d-editor-preview")) return;
+    return nav.querySelector(":scope > .actions");
+  }
+  var bookmarkMenuSelector = '[data-content][data-identifier="bookmark-menu"]';
+  function postBookmarkMenu(menu) {
+    const label = menu.getAttribute("aria-labelledby");
+    const instance = currentOwner()?.lookup?.("service:menu")?.getByIdentifier?.("bookmark-menu");
+    const trigger = label ? document.getElementById(label) : instance?.trigger || document.querySelector('.bookmark-menu__trigger[aria-expanded="true"]');
+    if (!trigger?.matches('[data-ldt-toolbar] [data-ldt-pa="bookmark"]')) return;
+    return { trigger, close() {
+      if (!menu.isConnected || menu.classList.contains("-closing")) return;
+      if (instance?.trigger === trigger) instance.close({ focusTrigger: false });
+      else if (trigger.matches('[aria-expanded="true"]')) trigger.click();
+    } };
+  }
+  var aliases2 = {
+    "show-replies": "replies",
+    "show-more": "native-more",
+    "double-button": "like",
+    "like-count": "like",
+    recover: "delete",
+    "add-translation": "translation",
+    "assign-post": "assign",
+    "unassign-post": "assign",
+    "solved-accepted": "solved",
+    "solved-unaccepted": "solved"
+  };
+  var selectors = [
+    [".reactions-actions-summary", "reactions"],
+    [".discourse-reactions-actions-button-shim, .discourse-reactions-actions, .toggle-like", "like"],
+    [".ldt-copy-md-btn", "markdown"],
+    [".ldt-pin-post", "pin"],
+    [".ldt-quote-start", "quote"],
+    [".show-more-actions", "native-more"],
+    [".show-replies", "replies"],
+    [".update-translations-menu", "translation"],
+    [".copy-link", "copy-link"],
+    [".reply", "reply"],
+    [".bookmark", "bookmark"],
+    [".share", "share"],
+    [".assign-post, .unassign-post", "assign"],
+    [".create-flag", "flag"],
+    [".edit", "edit"],
+    [".show-post-admin-menu", "admin"]
+  ];
+  function identifyPostAction(unit) {
+    const button4 = unit.matches(".double-button") ? unit.querySelector(".post-action-menu__like") || unit.querySelector("[class*='post-action-menu__']") : unit;
+    const key = button4?.getAttribute("class")?.match(/\bpost-action-menu__([\w-]+)/)?.[1];
+    if (key) return aliases2[key] || key;
+    return selectors.find(([selector4]) => unit.matches(selector4))?.[1];
+  }
+
+  // src/ui/floating.js
+  function el(tag, className, text2) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text2 !== void 0) node.textContent = text2;
+    return node;
+  }
+  function showTopLayer(node, supported = typeof node?.showPopover === "function") {
+    if (!supported || !node) return false;
+    try {
+      if (!node.matches?.(":popover-open")) node.showPopover();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function hideTopLayer(node, supported = typeof node?.hidePopover === "function") {
+    if (!supported || !node) return false;
+    try {
+      if (node.matches?.(":popover-open")) node.hidePopover();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function resolvePopoverOrigin(node, usesTopLayer) {
+    if (usesTopLayer) return { originX: 0, originY: 0 };
+    node.style.left = "0px";
+    node.style.top = "0px";
+    const r = node.getBoundingClientRect();
+    return { originX: r.left || 0, originY: r.top || 0 };
+  }
+  function viewportBox() {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    const doc = document.documentElement;
+    return {
+      left: vv?.offsetLeft || 0,
+      top: vv?.offsetTop || 0,
+      width: vv?.width || doc?.clientWidth || window.innerWidth,
+      height: vv?.height || doc?.clientHeight || window.innerHeight
+    };
+  }
+  function clampFloatingBox({
+    anchor,
+    width,
+    height,
+    viewportLeft = 0,
+    viewportTop = 0,
+    viewportWidth = document.documentElement?.clientWidth || window.innerWidth,
+    viewportHeight = document.documentElement?.clientHeight || window.innerHeight,
+    pad: pad3 = 10,
+    gap: gap2 = 8,
+    preferRight = false,
+    preferAbove = false,
+    centerOnWideAnchor = false
+  }) {
+    const minX = viewportLeft + pad3;
+    const minY = viewportTop + pad3;
+    let x = preferRight ? anchor.right - width : anchor.left;
+    if (centerOnWideAnchor && anchor.width > width) {
+      x = anchor.left + (anchor.width - width) / 2;
+    }
+    if (x + width + pad3 > viewportWidth) x = Math.max(minX, viewportWidth - width - pad3);
+    if (x < minX) x = minX;
+    let y = preferAbove ? anchor.top - height - gap2 : anchor.bottom + gap2;
+    let flipY = preferAbove;
+    if (!preferAbove && y + height + pad3 > viewportHeight) {
+      y = Math.max(minY, anchor.top - height - gap2);
+      flipY = true;
+    } else if (preferAbove && y < minY) {
+      y = Math.min(viewportHeight - height - pad3, anchor.bottom + gap2);
+      flipY = false;
+    }
+    y = Math.max(minY, y);
+    return {
+      x: Math.round(x),
+      y: Math.round(y),
+      flipY,
+      origin: `${flipY ? "bottom" : "top"} ${preferRight ? "right" : "left"}`
+    };
+  }
+
+  // src/ui/magnetic-pill.js
+  function positionMagneticPill(pill, target, { horizontal = false, tone = "" } = {}) {
+    if (!pill) return;
+    if (!target) {
+      pill.style.opacity = "0";
+      return;
+    }
+    const placed = pill.dataset.placed === "1" && pill.style.opacity !== "0";
+    const width = horizontal ? target.offsetWidth : 0;
+    const height = target.offsetHeight;
+    const left = horizontal ? target.offsetLeft : 0;
+    const top = target.offsetTop;
+    if (!placed) pill.style.transition = "none";
+    if (horizontal) {
+      pill.style.width = `${width}px`;
+      pill.style.height = `${height}px`;
+      pill.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+    } else {
+      pill.style.height = `${height}px`;
+      pill.style.transform = `translate3d(0, ${top}px, 0)`;
+    }
+    if (tone) pill.dataset.tone = tone;
+    else pill.removeAttribute("data-tone");
+    if (!placed) {
+      void pill.offsetWidth;
+      pill.style.transition = "";
+      pill.dataset.placed = "1";
+    }
+    pill.style.opacity = "1";
   }
 
   // src/ui/styles.js
@@ -14641,7 +15077,7 @@ ${text2}
   }
 
   // src/ui/theme.js
-  var listeners = /* @__PURE__ */ new Set();
+  var listeners2 = /* @__PURE__ */ new Set();
   var observer2 = null;
   var darkMedia = null;
   var watching = false;
@@ -14687,7 +15123,7 @@ ${text2}
   function notify() {
     snapshotSurface();
     const dark = isForumDark();
-    for (const listener of [...listeners]) {
+    for (const listener of [...listeners2]) {
       try {
         listener(dark);
       } catch {
@@ -14768,36 +15204,464 @@ ${text2}
   function subscribeForumTheme(listener) {
     if (typeof listener !== "function") return () => {
     };
-    listeners.add(listener);
-    if (listeners.size === 1) startWatching();
+    listeners2.add(listener);
+    if (listeners2.size === 1) startWatching();
     return () => {
-      listeners.delete(listener);
-      if (listeners.size === 0) stopWatching();
+      listeners2.delete(listener);
+      if (listeners2.size === 0) stopWatching();
     };
   }
 
   // ldt-asset-ref:src/ui/tokens.css
   var tokens_default = readAsset("src/ui/tokens.css");
 
+  // ldt-asset-ref:src/features/post-actions/popup.css
+  var popup_default = readAsset("src/features/post-actions/popup.css");
+
+  // src/features/post-actions/popup.js
+  var focusable = "button:enabled:not([aria-disabled=true]), a[href]";
+  var pad = 7;
+  var gap = 10;
+  function showControl(node, index) {
+    node.dataset.ldtFloat = index;
+    node.setAttribute("popover", "manual");
+    showTopLayer(node);
+  }
+  function hideControl(node) {
+    hideTopLayer(node);
+    node.removeAttribute("popover");
+    delete node.dataset.ldtFloat;
+  }
+  function mount(anchor, items, keyboard, close) {
+    const root = anchor.getRootNode();
+    const host = el("div", "ldt-pa-popup");
+    const shadow = host.attachShadow({ mode: "open" });
+    applyShadowStyles(shadow, [tokens_default, popup_default]);
+    const surface = el("div", "surface");
+    surface.setAttribute("popover", "manual");
+    surface.setAttribute("aria-hidden", "true");
+    const pill = el("div", "pill");
+    surface.append(pill);
+    shadow.append(surface);
+    const positions = el("style");
+    positions.id = "ldt-pa-position";
+    const dialog = anchor.closest("dialog");
+    (dialog || document.body).append(host);
+    (dialog || document.head).append(positions);
+    const theme = () => {
+      host.dataset.mode = dialog ? root.host.dataset.mode : resolveThemeMode();
+    };
+    theme();
+    const unsubscribe = subscribeForumTheme(theme);
+    const topLayer = showTopLayer(surface);
+    const motion = createSurfaceTransition(surface, { exitDuration: 135 });
+    const events2 = new AbortController();
+    const { signal } = events2;
+    let columns, direction, cells, nodes = [], animations2 = [];
+    const indexOf = (target) => nodes.findIndex((node) => node.contains(target));
+    function position() {
+      const rect = anchor.getBoundingClientRect();
+      const view = viewportBox();
+      const center = rect.left + rect.width / 2 - view.left;
+      const available = view.width - 20 - pad * 2;
+      const capacity = Math.max(1, Math.min(9, Math.floor(available / 66)));
+      const rows2 = Math.ceil(nodes.length / capacity);
+      columns = Math.ceil(nodes.length / rows2);
+      const w = Math.min(76, Math.floor(available / columns));
+      const room = Math.max(rect.top - view.top, view.top + view.height - rect.bottom) - gap - 10 - pad * 2;
+      const h = Math.max(46, Math.min(62, Math.floor(room / rows2)));
+      const width = columns * w + pad * 2, height = rows2 * h + pad * 2;
+      const pos = clampFloatingBox({
+        anchor: { left: center - width / 2, top: rect.top - view.top, bottom: rect.bottom - view.top },
+        width,
+        height,
+        viewportWidth: view.width,
+        viewportHeight: view.height,
+        preferAbove: true,
+        gap
+      });
+      const x = pos.x + view.left, y = pos.y + view.top;
+      direction = pos.flipY ? 1 : -1;
+      surface.dataset.edge = pos.flipY ? "bottom" : "top";
+      surface.style.transformOrigin = "var(--pivot) " + surface.dataset.edge;
+      surface.style.setProperty("--pivot", Math.max(18, Math.min(width - 18, center - pos.x)) + "px");
+      Object.assign(surface.style, { left: x + "px", top: y + "px", width: width + "px", height: height + "px" });
+      const rules = [];
+      cells.forEach((cell, i) => {
+        const row = Math.floor(i / columns);
+        const count = Math.min(columns, nodes.length - row * columns);
+        const left = pad + (i % columns + (columns - count) / 2) * w;
+        const top = pad + row * h;
+        Object.assign(cell.style, { left: left + "px", top: top + "px", width: w + "px", height: h + "px" });
+        rules.push(`[data-ldt-float="${i}"] { --pa-x: ${x + left}px; --pa-y: ${y + top}px; --pa-w: ${w}px; --pa-h: ${h}px; }`);
+      });
+      positions.textContent = rules.join("\n");
+      positionMagneticPill(pill, null);
+    }
+    function sync2(next) {
+      if (nodes.length === next.length && next.every((node, i) => nodes[i] === node)) return;
+      for (const node of nodes) if (!next.includes(node)) hideControl(node);
+      nodes = next;
+      nodes.forEach(showControl);
+      cells = nodes.map(() => el("div", "cell"));
+      surface.replaceChildren(pill, ...cells);
+      position();
+    }
+    function focus(index, step = 1) {
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[(index + i * step + nodes.length) % nodes.length];
+        const target = node.matches(focusable) ? node : node.querySelector(focusable);
+        if (!target) continue;
+        target.focus({ preventScroll: true });
+        break;
+      }
+    }
+    function nativeMenuOpen() {
+      return nodes.some((node) => node.matches('[aria-expanded="true"]:not(.show-replies), :has([aria-expanded="true"])'));
+    }
+    function onKey(event) {
+      if (event.defaultPrevented || event.isComposing || nativeMenuOpen()) return;
+      const index = indexOf(event.target);
+      if (event.key === "Escape") {
+        close();
+        anchor.focus({ preventScroll: true });
+      } else {
+        if (index < 0 && !anchor.contains(event.target)) return;
+        const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[event.key];
+        if (!step && event.key !== "Home" && event.key !== "End") return;
+        const backwards = step < 0 || event.key === "End";
+        const next = !step || index < 0 ? backwards ? nodes.length - 1 : 0 : (index + step + nodes.length) % nodes.length;
+        focus(next, backwards ? -1 : 1);
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    function onTarget(event) {
+      const index = indexOf(event.target);
+      if (index < 0 && !anchor.contains(event.target) && !event.composedPath().includes(host)) {
+        if (event.type !== "pointerover" && !nativeMenuOpen()) close();
+        else positionMagneticPill(pill, null);
+        return;
+      }
+      positionMagneticPill(pill, cells[index], { horizontal: true });
+    }
+    anchor.setAttribute("aria-expanded", "true");
+    sync2(items);
+    motion.show({ from: { opacity: 0, scale: 0.93, y: 8 * direction } });
+    animations2 = nodes.map((node, i) => springSurface(node, {}, {
+      from: { y: 9 * direction, opacity: 0, scale: 0.94 },
+      preset: "snappy",
+      delay: Math.min(i * 14, 84),
+      fill: "backwards"
+    })).filter(Boolean);
+    for (const type of ["pointerdown", "focusin", "pointerover"]) root.addEventListener(type, onTarget, { signal, capture: true });
+    root.addEventListener("keydown", onKey, { signal, capture: true });
+    root.addEventListener("scroll", (event) => {
+      if (event.target.contains(anchor)) close(true);
+    }, { signal, capture: true });
+    window.addEventListener("resize", position, { signal });
+    window.visualViewport?.addEventListener("resize", position, { signal });
+    window.visualViewport?.addEventListener("scroll", position, { signal });
+    if (keyboard) focus(0);
+    function remove() {
+      for (const animation of animations2) animation.cancel();
+      nodes.forEach(hideControl);
+      hideTopLayer(surface, topLayer);
+      positions.remove();
+      host.remove();
+    }
+    function hide(immediate, done) {
+      events2.abort();
+      unsubscribe();
+      anchor.setAttribute("aria-expanded", "false");
+      if (!immediate) {
+        animations2 = nodes.map((node) => springSurface(
+          node,
+          { y: 5 * direction, opacity: 0, scale: 0.97 },
+          { preset: "snappy", duration: 135 }
+        )).filter(Boolean);
+      }
+      motion.hide({ immediate, exit: { y: 5 * direction, opacity: 0, scale: 0.97 }, onHidden() {
+        remove();
+        done();
+      } });
+    }
+    return { anchor, sync: sync2, hide };
+  }
+  function createMorePopup() {
+    let active, pending;
+    function close(immediate = false) {
+      pending = null;
+      if (!active) return;
+      active.hide(immediate, () => {
+        active = null;
+      });
+    }
+    return {
+      open(anchor, items, keyboard) {
+        close(true);
+        if (items.length) active = mount(anchor, items, keyboard, close);
+        else pending = { anchor, keyboard };
+      },
+      sync(anchor, items) {
+        if (pending?.anchor === anchor && items.length) return this.open(anchor, items, pending.keyboard);
+        if (active?.anchor !== anchor || anchor.getAttribute("aria-expanded") !== "true") return;
+        if (items.length) active.sync(items);
+        else close(true);
+      },
+      release(anchor) {
+        if (active?.anchor === anchor || pending?.anchor === anchor) close(true);
+      },
+      close
+    };
+  }
+
+  // ldt-asset-ref:src/features/post-actions/floating.css
+  var floating_default = readAsset("src/features/post-actions/floating.css");
+
+  // ldt-asset-ref:src/features/post-actions/bookmark.css
+  var bookmark_default = readAsset("src/features/post-actions/bookmark.css");
+
+  // ldt-asset-ref:src/features/post-actions/toolbar.css
+  var toolbar_default = readAsset("src/features/post-actions/toolbar.css");
+
+  // src/features/post-actions/index.js
+  var owned = "[data-ldt-post-button]";
+  var selector = ".post-controls";
+  var watched = selector + ", " + bookmarkMenuSelector;
+  function buttonFor(action2) {
+    const button4 = el("button", "btn btn-flat btn-icon");
+    button4.type = "button";
+    button4.title = action2.label;
+    button4.setAttribute("aria-label", action2.label);
+    button4.dataset.ldtPostButton = action2.id;
+    button4.append(uiIcon(action2.icon));
+    return button4;
+  }
+  function clearUnit(unit) {
+    delete unit.dataset.ldtPa;
+    delete unit.dataset.ldtSlot;
+    delete unit.dataset.ldtCaption;
+  }
+  function layoutCss(items) {
+    const split = items.findIndex((item) => item.enabled && !item.hiddenBy && item.placement === "bar" && !["reactions", "replies"].includes(item.id));
+    const order = items.map((item, i) => `[data-ldt-toolbar] [data-ldt-pa="${item.id}"] { order: ${i * 2}; }`);
+    return toolbar_default + floating_default + bookmark_default + `
+.post-controls[data-ldt-toolbar]::before { order: ${split * 2 - 1}; }
+` + order.join("\n");
+  }
+  function decorateBookmarkMenu(menu, { trigger, close }) {
+    menu.dataset.ldtBookmarkMenu = "";
+    const promote = trigger.hasAttribute("data-ldt-float") && menu.matches(".fk-d-menu") && !menu.hasAttribute("popover");
+    function dismiss() {
+      trigger.removeEventListener("beforetoggle", dismiss);
+      if (promote) hideTopLayer(menu);
+      close();
+    }
+    if (promote) {
+      menu.setAttribute("popover", "manual");
+      showTopLayer(menu);
+      trigger.addEventListener("beforetoggle", dismiss);
+    }
+    const animations2 = [...menu.querySelectorAll(".bookmark-menu__row")].map((row, i) => springSurface(row, {}, { from: { y: -4, opacity: 0.2 }, preset: "snappy", delay: i * 22, fill: "backwards" }));
+    return { menu, trigger, dismiss, destroy() {
+      for (const animation of animations2) animation?.cancel();
+      if (promote) {
+        trigger.removeEventListener("beforetoggle", dismiss);
+        hideTopLayer(menu);
+        menu.removeAttribute("popover");
+      }
+      delete menu.dataset.ldtBookmarkMenu;
+    } };
+  }
+  function mount2(nav, actions, notify2, popup) {
+    const more = buttonFor({ id: "more", label: "更多操作", icon: "more" });
+    more.append(el("span", "", "更多"));
+    more.dataset.ldtPa = "more";
+    more.dataset.ldtSlot = "bar";
+    more.setAttribute("aria-expanded", "false");
+    const custom = /* @__PURE__ */ new Map();
+    let decorated = /* @__PURE__ */ new Set();
+    let folded = [], nativeMore;
+    nav.dataset.ldtToolbar = "";
+    more.addEventListener("click", (event) => {
+      if (more.getAttribute("aria-expanded") === "true") return popup.close();
+      nativeMore?.click();
+      popup.open(more, folded, event.detail === 0);
+    });
+    function syncCustom(items) {
+      const context = postOf(nav);
+      const keep = /* @__PURE__ */ new Set();
+      for (const action2 of items) {
+        if (!action2.enabled || !context || action2.isAvailable && !action2.isAvailable(context)) continue;
+        let button4 = custom.get(action2.id);
+        if (!button4) {
+          button4 = buttonFor(action2);
+          button4.addEventListener("click", (event) => {
+            const current = postOf(nav);
+            if (current) action2.run({ ...current, button: button4, event, notify: notify2 });
+          });
+          custom.set(action2.id, button4);
+        }
+        if (button4.parentElement !== actions) actions.append(button4);
+        keep.add(action2.id);
+      }
+      for (const [id2, button4] of custom) {
+        if (keep.has(id2)) continue;
+        button4.remove();
+        custom.delete(id2);
+      }
+    }
+    function sync2(rules, extensions) {
+      if (extensions.length || custom.size) syncCustom(extensions);
+      const current = /* @__PURE__ */ new Set();
+      folded = [];
+      nativeMore = null;
+      for (const unit of [...nav.children, ...actions.children]) {
+        if (unit === actions || unit === more) continue;
+        const id2 = unit.dataset.ldtPostButton || identifyPostAction(unit);
+        const action2 = rules.get(id2);
+        if (id2 === "native-more") nativeMore = unit;
+        else if (!action2) continue;
+        const emptyLike = unit.matches(".discourse-reactions-actions-button-shim") && !unit.querySelector("button.reaction-button");
+        const slot = action2?.enabled && !action2.hiddenBy && !emptyLike ? action2.placement : "hidden";
+        current.add(unit);
+        if (unit.dataset.ldtPa !== id2) unit.dataset.ldtPa = id2;
+        if (unit.dataset.ldtSlot !== slot) unit.dataset.ldtSlot = slot;
+        if (slot === "more" && !unit.hidden && !unit.classList.contains("hidden")) {
+          if (unit.dataset.ldtCaption !== action2.label) unit.dataset.ldtCaption = action2.label;
+          folded.push(unit);
+        } else delete unit.dataset.ldtCaption;
+      }
+      for (const unit of decorated) if (!current.has(unit)) clearUnit(unit);
+      decorated = current;
+      folded.sort((a, b) => rules.get(a.dataset.ldtPa).index - rules.get(b.dataset.ldtPa).index);
+      if (folded.length || nativeMore) {
+        if (more.parentElement !== actions) actions.append(more);
+        popup.sync(more, folded);
+      } else {
+        popup.release(more);
+        more.remove();
+      }
+    }
+    return { actions, sync: sync2, destroy() {
+      popup.release(more);
+      more.remove();
+      for (const button4 of custom.values()) button4.remove();
+      delete nav.dataset.ldtToolbar;
+      for (const unit of decorated) clearUnit(unit);
+    } };
+  }
+  function start({ settingsStore, notify: notify2 }) {
+    const bars = /* @__PURE__ */ new Map();
+    const popup = createMorePopup();
+    const style = el("style");
+    style.id = "ld-tweaks-post-actions";
+    document.head.append(style);
+    let restore, rules, extensions, bookmark;
+    function update(nodes) {
+      let menu;
+      for (const nav of nodes) {
+        if (nav.isConnected && nav.matches(bookmarkMenuSelector)) menu = nav;
+        if (!nav.matches(selector)) continue;
+        const actions = postActionHost(nav);
+        let bar = bars.get(nav);
+        if (bar && bar.actions !== actions) {
+          bar.destroy();
+          bars.delete(nav);
+          bar = null;
+        }
+        if (!actions) continue;
+        if (!bar) {
+          restore ??= revealNativePostActions();
+          bar = mount2(nav, actions, notify2, popup);
+          bars.set(nav, bar);
+        }
+        bar.sync(rules, extensions);
+      }
+      if (bookmark && (!bookmark.menu.isConnected || !bookmark.trigger.isConnected || menu && menu !== bookmark.menu)) {
+        bookmark.destroy();
+        bookmark = null;
+      }
+      if (menu && !bookmark) {
+        const native = postBookmarkMenu(menu);
+        if (native) bookmark = decorateBookmarkMenu(menu, native);
+      }
+      if (!bars.size && restore) {
+        restore();
+        restore = null;
+      }
+    }
+    function refresh() {
+      const items = postActionsFor(settingsStore.value);
+      rules = new Map(items.map((item, index) => [item.id, { ...item, index }]));
+      extensions = items.filter((item) => item.run);
+      style.textContent = layoutCss(items);
+      update(document.querySelectorAll(watched));
+    }
+    refresh();
+    const unsubscribe = subscribePostMutations({
+      selector: watched,
+      ignoredSelector: owned,
+      attributes: ["data-post-id", "data-post-number", "hidden", "inert"],
+      onPosts: update
+    });
+    const off = onPostActionsChanged(refresh);
+    function close() {
+      bookmark?.dismiss();
+      popup.close(true);
+    }
+    return { refresh, close, destroy() {
+      off();
+      unsubscribe();
+      close();
+      bookmark?.destroy();
+      for (const bar of bars.values()) bar.destroy();
+      style.remove();
+      restore?.();
+    } };
+  }
+  function initializePostActions(context) {
+    let active;
+    function apply(settings = context.settingsStore.value, changed2) {
+      if (!settings.postToolbar) {
+        active?.destroy();
+        active = null;
+      } else if (!active) active = start(context);
+      else if (!changed2 || changed2.has("postActions") || changed2.has("inlineBoostInput") || changed2.has("showPostFloorNumber")) active.refresh();
+    }
+    const unsubscribe = context.settingsStore.subscribe(apply);
+    apply();
+    return {
+      beforeOpenSettings() {
+        active?.close();
+      },
+      destroy() {
+        unsubscribe();
+        active?.destroy();
+      }
+    };
+  }
+
   // src/features/post-time-display/format.js
   var weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-  function pad(value) {
+  function pad2(value) {
     return String(value).padStart(2, "0");
   }
   function formatExactFull(timestamp2) {
     const date = new Date(timestamp2);
     if (Number.isNaN(date.getTime())) return "";
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())} ${weekdays[date.getDay()]}`;
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())} ${weekdays[date.getDay()]}`;
   }
   function formatCompactExact(timestamp2, now = Date.now()) {
     const date = new Date(timestamp2);
     const current = new Date(now);
     if (Number.isNaN(date.getTime())) return "";
-    const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    const time = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
     const sameYear = date.getFullYear() === current.getFullYear();
     const sameDay = sameYear && date.getMonth() === current.getMonth() && date.getDate() === current.getDate();
     if (sameDay) return `今天 ${time}`;
-    const md = `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const md = `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
     return sameYear ? `${md} ${time}` : `${date.getFullYear()}-${md} ${time}`;
   }
   function formatDuration(ms) {
@@ -14821,12 +15685,504 @@ ${text2}
     return diff >= 0 ? `${formatDuration(diff)}前` : `${formatDuration(diff)}后`;
   }
 
-  // src/features/red-packets/card-links.js
+  // ldt-asset-ref:assets/ecoji-v2.json
+  var ecoji_v2_default = readAsset("assets/ecoji-v2.json");
+
+  // src/platform/userscript-request.js
+  function requestAnonymousText(url, accept, timeout, signal) {
+    return new Promise((resolve, reject) => {
+      let request2, timer, settled = false;
+      function finish(error, response) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", abort);
+        if (error) reject(error);
+        else resolve(response);
+      }
+      function cancel(message) {
+        finish(new Error(message));
+        try {
+          request2?.abort();
+        } catch {
+        }
+      }
+      const abort = () => cancel("Request cancelled");
+      const expire = () => cancel("Request timed out");
+      if (signal?.aborted) {
+        abort();
+        return;
+      }
+      signal?.addEventListener("abort", abort, { once: true });
+      timer = setTimeout(expire, timeout);
+      try {
+        request2 = GM_xmlhttpRequest({
+          method: "GET",
+          url,
+          anonymous: true,
+          timeout,
+          responseType: "text",
+          headers: { Accept: accept },
+          onload: (response) => finish(null, response),
+          onerror: () => finish(new Error("Request failed")),
+          ontimeout: expire,
+          onabort: () => finish(new Error("Request cancelled"))
+        });
+      } catch (error) {
+        finish(error);
+      }
+    });
+  }
+  function responseHeader(response, name) {
+    const prefix2 = name + ":";
+    const line = response.responseHeaders?.split(/\r?\n/).find((value) => value.toLowerCase().startsWith(prefix2));
+    return line?.slice(prefix2.length).trim();
+  }
+
+  // src/features/red-packets/square.js
   var lafiOrigin = "https://hb.lafi.sh";
+  var alphabet = Array.from(ecoji_v2_default.join(""));
+  var alphabetIndex = new Map(alphabet.map((symbol, index) => [symbol.replaceAll("️", ""), index]));
+  var uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  var symbolsByName;
+  function expandPacketEmoji(text2) {
+    if (!/:[^\s:/]+:/.test(text2)) return text2;
+    if (!symbolsByName) {
+      const emoji = pageModule("pretty-text/emoji");
+      if (!emoji?.performEmojiEscape) return text2;
+      const symbols = [...alphabet, "☕"];
+      const names3 = emoji.performEmojiEscape(symbols.join(" "), { inlineEmoji: true }).split(" ");
+      symbolsByName = new Map(names3.map((name, i) => [name, symbols[i]]));
+    }
+    return text2.replace(/:[^\s:/]+:/g, (name) => symbolsByName.get(name) ?? name);
+  }
+  function normalizeSquareId(value) {
+    return typeof value === "string" && uuid.test(value) ? value.toLowerCase() : null;
+  }
+  function squarePacketCode(id2) {
+    const normalized = normalizeSquareId(id2);
+    if (!normalized) return null;
+    let bits = BigInt("0x" + normalized.replaceAll("-", "")) << 2n;
+    const characters = new Array(14);
+    characters[13] = "☕";
+    for (let i = 12; i >= 0; i--) {
+      characters[i] = alphabet[Number(bits & 1023n)];
+      bits >>= 10n;
+    }
+    return characters.join("");
+  }
+  function decodeSquarePacketCode(code) {
+    if (typeof code !== "string" || !code) return null;
+    const characters = Array.from(code.replaceAll("️", ""));
+    if (characters.length !== 14 || characters[13] !== "☕") return null;
+    let bits = 0n;
+    for (let i = 0; i < 13; i++) {
+      const index = alphabetIndex.get(characters[i]);
+      if (index === void 0) return null;
+      bits = bits << 10n | BigInt(index);
+    }
+    if ((bits & 3n) !== 0n) return null;
+    const hex = (bits >> 2n).toString(16).padStart(32, "0");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  function squarePacketUrl(id2) {
+    const code = squarePacketCode(id2);
+    return code ? lafiOrigin + "/" + encodeURIComponent("🧧") + "/" + encodeURIComponent(code) : null;
+  }
+  function eligibleItem(item) {
+    if (item?.status !== "active" || item.rewardType !== "ldc" || item.paymentMode !== "real") return null;
+    const levels = item.scope?.levels;
+    if (item.scope != null && !(Array.isArray(levels) && levels.some((level) => Number.isInteger(level) && level >= 0 && level <= 4))) {
+      return null;
+    }
+    const id2 = normalizeSquareId(item.id);
+    return id2 ? { id: id2, title: item.title, meta: extractActivityMeta(item, "square") } : null;
+  }
+  function failure2(problem, delay = null) {
+    return Object.assign(new Error(problem), { problem, delay });
+  }
+  async function fetchSquarePage(signal) {
+    const url = String(new URL("/api/discovery/activities?status=active&type=ldc", lafiOrigin));
+    const response = await requestAnonymousText(url, "application/json", 12e3, signal);
+    signal.throwIfAborted();
+    const status = response.status;
+    const delay = retryAfterDelay(responseHeader(response, "retry-after"));
+    if (responseHeader(response, "cf-mitigated")?.toLowerCase() === "challenge") throw failure2("challenge", delay);
+    if (status === 429) throw failure2("limited", delay);
+    if ([401, 403].includes(status)) throw failure2("access", delay);
+    if (!status || status === 408 || status >= 500) throw failure2("network", delay);
+    if (response.finalUrl && response.finalUrl !== url) throw failure2("page", delay);
+    if (status !== 200) throw failure2("endpoint", delay);
+    if (!responseHeader(response, "content-type")?.toLowerCase().includes("json")) throw failure2("page", delay);
+    const data = JSON.parse(response.responseText);
+    if (!Array.isArray(data?.items) || data.items.length > 50) throw failure2("endpoint");
+    return data.items.map(eligibleItem).filter(Boolean);
+  }
+
+  // src/features/red-packets/detect.js
   var ldcOrigin = "https://hb.unsnow.org";
-  var livePacketPath = /^\/🧧\uFE0F?\/([^\s/\\<>?#]{1,160})\/🖼\uFE0F?\.svg$/u;
-  var lafiShareParamPattern = /^\d{1,15}$/;
+  var ldcPacketId = /^[a-f0-9]{32}$/i;
+  var normalizeLdcPacketId = (value) => typeof value === "string" && ldcPacketId.test(value) ? value.toLowerCase() : null;
+  var ldcPacketSignature = (id2) => "app:" + id2;
+  var fishPacketApp = "/apps/01a19ba5-b9d2-766f-9fb9-b7eddc10e0c7";
+  var ldcPacketApp = "/apps/01a1a636-ef8b-7657-99c4-708914513363";
+  var uuid2 = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  var cdkOrigin = "https://cdk.linux.do";
+  var cdkReceivePath = /^\/receive\/([A-Za-z0-9_-]{1,160})\/?$/;
+  var cdkTextStart = /^(https:\/\/)?cdk\.linux\.do(?=[/:])/i;
+  var lotteryOrigin = "https://lottery.linux.do";
+  var lotteryTextStart = /^(https:\/\/)?lottery\.linux\.do(?=[/?#:]|$)/i;
+  var creditOrigin = "https://credit.linux.do";
+  var creditPacketPath = /^\/redenvelope\/([1-9]\d{16,17})\/?$/;
+  var redTextStart = /^(https:\/\/)?(?:hb\.unsnow\.org|hb\.lafi\.sh|linux\.do\/apps)(?=[/:])/i;
+  var ldcPacketPath = /^\/(?:hb|greed)\/([a-f0-9]{32})\/?$/i;
+  var legacyLdcPath = /^\/hb\/([a-z0-9]{16})\/?$/i;
+  var ldcCodePath = /^\/(code|text-code)\/([^/]+)\/?$/;
+  var ldcRandomCode = /^(?:[a-z]{2})?\d{8}$/i;
+  var ldcTextCode = /^[\p{Script=Han}a-zA-Z0-9]{6,32}$/u;
+  var ldcShareText = /我向你分享了一个\s*LDC\s*红包[，,]\s*打开\s*`?hb\.unsnow\.org`?\s*[，,]\s*输入口令\s*`?([^\s`]+?)`?\s*领取/giu;
   var ldcCardPath = /^\/share\/cards\/([a-f0-9]{32})\/[a-f0-9]+\.svg$/i;
+  var forumCardUrl = /^https:\/\/cdn3\.ldstatic\.com\/original\/\d+X\/(?:[a-f0-9]\/)+[a-f0-9]{40}\.svg$/i;
+  var codeSeparators = /[\s"'`<>(){},;[\]（）【】“”‘’，。：；、！？]+/u;
+  var packetPath = /^\/🧧\uFE0F?\/([^\s/\\<>?#]{1,160})\/?$/u;
+  var livePacketPath = /^\/🧧\uFE0F?\/([^\s/\\<>?#]{1,160})\/🖼\uFE0F?\.svg$/u;
+  var packetText = /^[ \t]*\/(?:🧧\uFE0F?|:red_envelope:)\/([^\s/\\<>?#]{1,160})(?:\?p=([\w-]{1,64}))?[ \t]*(\r?\n[ \t]*口令[ \t]*[:：]|$)/gmu;
+  var visibleEmoji = new RegExp("\\p{Extended_Pictographic}|\\p{Regional_Indicator}|\\u20e3", "u");
+  var lafiSignature = (code) => "lafi:" + code.replaceAll("️", "");
+  function lafiShareParam(url) {
+    const param = url.searchParams.get("p") ?? "";
+    return /^[a-zA-Z0-9_-]{1,64}$/.test(param) ? param : "";
+  }
+  function asURL(value) {
+    if (!value?.trim()) return null;
+    try {
+      return new URL(value, location.origin);
+    } catch {
+      return null;
+    }
+  }
+  var creditPrefix = /(?:^|[\s"'`(【[,。:!])((?:https:\/\/)?credit\s*\.\s*((?:去掉|删掉|忽略)我?)?linux\s*\.\s*do\s*)?\/\s*red\s*envelope\s*\//gi;
+  var creditIntro = /^\s*(?:[^\d\n/?#=:@|]{1,40}\n\s*(?=\d))?(?:防(?:脚本|机器人)\s*)?/u;
+  var creditNoise = new RegExp("^(?:[._*·~+—–,|-]{0,8}|【[^】\\n]{1,8}】|\\([^)\\n]{1,8}\\)|(?:去掉|删掉|删除|忽略)\\p{L}{0,3}|:[\\w+-]+:|\\p{Extended_Pictographic}\\uFE0F?)$", "u");
+  var creditNumber = /^([1-9]\d{16,17})\/?(?=$|[\s?#"'`)\]】。,!;]|\.(?!\d))/u;
+  function normalizeCreditText(text2) {
+    return text2.normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "");
+  }
+  function joinCreditDigits(text2) {
+    return text2.replace(/(?<=\d)\D{1,16}(?=\d)/gu, (gap2, offset) => {
+      if (new RegExp("^\\p{L}{1,5}$", "u").test(gap2)) return "";
+      if (!creditNoise.test(gap2.trim())) return gap2;
+      if (gap2.trim() === "+" && /\d{17}$/.test(text2.slice(0, offset))) return "+";
+      const after = text2.slice(offset + gap2.length);
+      if (/^[\s,]/.test(gap2) && /^(?:\d+\s*(?:楼|层|个)|\d{4}-\d{1,2}-\d{1,2})/.test(after)) return gap2;
+      return "";
+    });
+  }
+  var unsnowPrefix = /(?:^|[\s"'`(【[,。:!])(?:https:\/\/)?hb\.unsnow\.org\/(hb|greed|code|text-code)\//gi;
+  var lafiPrefix = /(?:^|[\s"'`(【[,。:!])(?:(?:https:\/\/)?hb\.lafi\.sh)?\/(?:🧧\uFE0F?|:red_envelope:)\//giu;
+  function scanPartialShares(text2, found) {
+    const { red, possibleRed } = found;
+    for (const match of text2.matchAll(unsnowPrefix)) {
+      const start2 = match.index + match[0].length;
+      const kind = match[1].toLowerCase();
+      const tail = text2.slice(start2, start2 + 90).trimStart();
+      const pattern = kind === "text-code" ? /^[\p{Script=Han}a-zA-Z0-9]+(?:[ \t._·-]+[\p{Script=Han}a-zA-Z0-9]+)*/u : /^[a-z0-9]+(?:[\s._·-]+[a-z0-9]+)*/i;
+      const code = tail.match(pattern)?.[0];
+      if (!code || tail[code.length] === "/") continue;
+      const compact = code.replace(/[\s._·-]/g, "");
+      const signature = kind === "hb" || kind === "greed" ? /^[a-f0-9]{12,40}$/i.test(compact) && ldcPacketSignature(compact.toLowerCase()) : ldcCodeSignature(compact, kind);
+      if (!signature || red.has(signature)) continue;
+      if (kind === "hb" && ldcPacketId.test(compact)) red.delete(ldcPacketSignature(code.split(/\s/)[0]));
+      possibleRed.add(signature);
+    }
+    for (const match of text2.matchAll(lafiPrefix)) {
+      const start2 = match.index + match[0].length;
+      const tail = expandPacketEmoji(text2.slice(start2, start2 + 160)).trimStart();
+      const code = tail.match(new RegExp("^(?:\\p{Extended_Pictographic}\\uFE0F?[\\s·_-]*){1,20}", "u"))?.[0] ?? "";
+      const compact = code.replace(/[\s·_-]/g, "").replaceAll("️", "");
+      const signature = lafiSignature(compact);
+      if (red.has(signature) || tail[code.length] === "/") continue;
+      if (Array.from(compact).length < 3 && !/粘贴到红包页|复制到红包页|输入口令/.test(tail)) continue;
+      if (decodeSquarePacketCode(compact)) red.delete(lafiSignature(code.split(/\s/)[0]));
+      if (/^\?p=[\w-]{1,64}\b/.test(tail.slice(code.length))) found.lafiShareParam = true;
+      possibleRed.add(compact ? signature : null);
+    }
+  }
+  function scanSharedPaths(body, found) {
+    const { red, possibleRed } = found;
+    function readLink(href) {
+      let url = asURL(href);
+      if (!url || url.username || url.password) return;
+      if (url.origin === creditOrigin && url.pathname === "/login") {
+        const target = url.searchParams.get("callbackUrl");
+        if (!target) return;
+        url = asURL(target.startsWith("/redenvelope/") ? creditOrigin + target : target);
+        if (url?.origin !== creditOrigin || !url.pathname.startsWith("/redenvelope/")) return;
+      }
+      if (url.origin === ldcOrigin || url.origin === lafiOrigin) {
+        const share = url.origin === lafiOrigin && lafiShareParam(url);
+        try {
+          return url.origin + decodeURIComponent(url.pathname) + (share ? "?p=" + share : "");
+        } catch {
+          return;
+        }
+      }
+      if (href.startsWith("/redenvelope/")) return href;
+      if (/^https:\/\/credit\.(?:去掉|删掉|忽略)我?linux\.do\/redenvelope\//i.test(href)) return href;
+      if (url.origin !== creditOrigin || url.username || url.password) return;
+      let path;
+      try {
+        path = normalizeCreditText(decodeURIComponent(url.pathname));
+      } catch {
+        return;
+      }
+      const id2 = joinCreditDigits(path).match(creditPacketPath)?.[1];
+      if (id2) {
+        red.add("credit:" + id2);
+        return;
+      }
+      if (url.search || url.hash) return path.startsWith("/redenvelope/") ? creditOrigin + path + "#" : void 0;
+      return path === "/" && !href.trim().endsWith("/") ? creditOrigin : creditOrigin + path;
+    }
+    for (const node of body.querySelectorAll("[data-onebox-src]")) {
+      const prefix2 = readLink(node.getAttribute("data-onebox-src"));
+      if (prefix2) node.before("\n" + prefix2 + "\n#\n");
+    }
+    for (const anchor of body.querySelectorAll("a[href]")) {
+      anchor.replaceWith("\n" + (readLink(anchor.getAttribute("href")) ?? "#") + "\n");
+    }
+    if (body.textContent.includes("callbackUrl")) {
+      scanTextLinks(body, /^(https:\/\/)?credit\.linux\.do\/login\?/i, readLink, "pre, code:not(pre code), p, li");
+    }
+    for (const block of body.querySelectorAll("p, pre, li, div, td")) block.append("\n");
+    const text2 = normalizeCreditText(body.textContent);
+    scanPartialShares(text2, found);
+    for (const match of text2.matchAll(creditPrefix)) {
+      const start2 = match.index + match[0].length;
+      const raw = text2.slice(start2, start2 + 180);
+      const tail = joinCreditDigits(raw.replace(creditIntro, ""));
+      const id2 = tail.match(creditNumber)?.[1];
+      if (id2) {
+        const certain = match[1] && !match[2];
+        (certain ? red : possibleRed).add("credit:" + id2);
+      } else if (/^[零〇一二三四五六七八九两\d]{12,32}(?:$|[\s?#,。!+*~-])/u.test(tail) || /^\s*(?:最后|末尾|缺).{0,6}位.{0,8}(?:猜|补)/u.test(raw)) {
+        possibleRed.add(null);
+      }
+    }
+  }
+  function linkPacket(url, image2 = false) {
+    if (url?.origin !== lafiOrigin || url.username || url.password) return null;
+    try {
+      return expandPacketEmoji(decodeURIComponent(url.pathname)).match(image2 ? livePacketPath : packetPath)?.[1];
+    } catch {
+      return null;
+    }
+  }
+  function cdkId(url) {
+    if (url?.origin !== cdkOrigin || url.username || url.password) return null;
+    try {
+      const id2 = decodeURIComponent(url.pathname).match(cdkReceivePath)?.[1];
+      return id2 && uuid2.test(id2) ? id2.toLowerCase() : id2;
+    } catch {
+      return null;
+    }
+  }
+  function appPacketSignature(url) {
+    if (url?.origin !== location.origin || url.username || url.password) return null;
+    if (url.pathname === ldcPacketApp) {
+      const packet = normalizeLdcPacketId(url.searchParams.get("packet"));
+      return packet ? ldcPacketSignature(packet) : null;
+    }
+    if (url.pathname !== fishPacketApp) return null;
+    const hb = url.searchParams.get("hb");
+    return hb && uuid2.test(hb) ? lafiSignature(squarePacketCode(hb)) : null;
+  }
+  function ldcCodeSignature(code, kind) {
+    if (kind !== "text-code" && ldcRandomCode.test(code)) return "unsnow:code:" + code.toUpperCase();
+    return kind !== "code" && ldcTextCode.test(code) ? "unsnow:text-code:" + code : null;
+  }
+  function ldcUrlSignature(url, card2 = false) {
+    if (url?.origin !== ldcOrigin || url.username || url.password) return null;
+    try {
+      const path = decodeURIComponent(url.pathname);
+      const packet = path.match(card2 ? ldcCardPath : ldcPacketPath)?.[1];
+      if (packet) return ldcPacketSignature(packet.toLowerCase());
+      if (card2) return null;
+      const legacy = path.match(legacyLdcPath)?.[1];
+      if (legacy) return ldcPacketSignature(legacy);
+      const code = path.match(ldcCodePath);
+      return code ? ldcCodeSignature(code[2], code[1]) : null;
+    } catch {
+      return null;
+    }
+  }
+  function scanTextLinks(body, start2, add, selector4 = "pre, code:not(pre code)") {
+    for (const code of body.querySelectorAll(selector4)) {
+      if (code.closest("a[href]")) continue;
+      for (const token2 of code.textContent.split(codeSeparators)) {
+        const value = token2.replace(/[.!?]+$/, "");
+        const match = start2.exec(value);
+        if (match) add(match[1] ? value : "https://" + value);
+      }
+    }
+  }
+  function matchesAnyNeedle(text2, needles) {
+    if (!text2) return false;
+    const lower = text2.toLowerCase();
+    if (needles.some((needle) => lower.includes(needle))) return true;
+    if (lower.includes("%")) {
+      try {
+        const decoded = decodeURIComponent(text2).toLowerCase();
+        if (decoded !== lower && needles.some((needle) => decoded.includes(needle))) return true;
+      } catch {
+      }
+    }
+    return false;
+  }
+  function hasRedPacketNoticeKeyword(body, title, keywords) {
+    if (!keywords.length) return false;
+    const needles = keywords.map((keyword) => keyword.toLowerCase());
+    if (matchesAnyNeedle(title, needles) || matchesAnyNeedle(body.textContent, needles)) return true;
+    const attributes2 = ["href", "src", "data-src", "data-onebox-src", "srcset", "alt", "title"];
+    const selector4 = attributes2.map((name) => `[${name}]`).join(", ");
+    for (const node of body.querySelectorAll(selector4)) {
+      for (const attribute of attributes2) {
+        if (matchesAnyNeedle(node.getAttribute(attribute), needles)) return true;
+      }
+    }
+    return false;
+  }
+  function scanRedPacketContent(body, found) {
+    function recordSignature(signature, shareParam = false) {
+      found.red.add(signature);
+      if (shareParam) found.lafiShareParam = true;
+    }
+    function addLink(value, node) {
+      const url = asURL(value);
+      const signature = appPacketSignature(url) ?? ldcUrlSignature(url);
+      if (signature) recordSignature(signature);
+      if (node && signature?.startsWith("app:") && url.origin === ldcOrigin) {
+        const title = node.matches("a") ? node.textContent : node.querySelector("h3")?.textContent;
+        const mode = title?.trim().match(/^(.+?)\s*·\s*Unsnow 红包\s*\d*$/i)?.[1];
+        if (mode) found.unsnowModes.set(signature, mode);
+      }
+      const id2 = linkPacket(url);
+      if (id2) recordSignature(lafiSignature(id2), lafiShareParam(url));
+    }
+    for (const frame2 of body.querySelectorAll("iframe")) {
+      const url = asURL(frame2.getAttribute("data-src")) ?? asURL(frame2.getAttribute("src"));
+      const signature = appPacketSignature(url);
+      if (signature) recordSignature(signature);
+    }
+    for (const node of body.querySelectorAll("a[href], [data-onebox-src]")) {
+      for (const attribute of ["href", "data-onebox-src"]) {
+        addLink(node.getAttribute(attribute), node);
+      }
+    }
+    for (const image2 of body.querySelectorAll("img[src], img[data-src], img[srcset], picture source[srcset]")) {
+      const sources = [
+        image2.getAttribute("src"),
+        image2.getAttribute("data-src"),
+        ...(image2.getAttribute("srcset") ?? "").split(",").map((value) => value.trim().split(/\s+/)[0])
+      ];
+      for (const source of sources) {
+        const url = asURL(source);
+        const signature = ldcUrlSignature(url, true);
+        if (signature) {
+          recordSignature(signature);
+          found.unsnowCards.set(signature, url.origin + url.pathname);
+        } else if (forumCardUrl.test(source)) {
+          const packet = ldcUrlSignature(asURL(image2.closest("a[href]")?.getAttribute("href")));
+          if (packet?.startsWith("app:") && !found.unsnowCards.has(packet)) found.unsnowCards.set(packet, source);
+        }
+        const id2 = linkPacket(url, true);
+        if (id2) recordSignature(lafiSignature(id2), lafiShareParam(url));
+      }
+    }
+    for (const image2 of body.querySelectorAll("img.emoji[alt]")) image2.replaceWith(image2.alt);
+    scanTextLinks(body, redTextStart, addLink, "pre, code:not(pre code), p, li");
+    const text2 = body.textContent;
+    for (const [, code] of text2.matchAll(ldcShareText)) {
+      const signature = ldcCodeSignature(code);
+      if (signature) recordSignature(signature);
+    }
+    if (!/🧧|:red_envelope:/.test(text2)) return;
+    for (const block of body.querySelectorAll("pre, p, li, div, td")) {
+      if (block.querySelector("pre, p, li, div, td") && ![...block.childNodes].some((node) => node.nodeType === 3 && node.nodeValue.trim())) continue;
+      for (const [, code, param, password] of expandPacketEmoji(block.textContent).matchAll(packetText)) {
+        if (decodeSquarePacketCode(code) || password && visibleEmoji.test(code)) {
+          recordSignature(lafiSignature(code), param);
+        }
+      }
+    }
+  }
+  function scanCdkLinks(body, found) {
+    function add(value) {
+      const id2 = cdkId(asURL(value));
+      if (id2) found.add(id2);
+    }
+    for (const node of body.querySelectorAll("a[href], [data-onebox-src]")) {
+      for (const attribute of ["href", "data-onebox-src"]) {
+        add(node.getAttribute(attribute));
+      }
+    }
+    scanTextLinks(body, cdkTextStart, add);
+  }
+  function hasLotteryLink(body) {
+    let found = false;
+    function add(value) {
+      const url = asURL(value);
+      if (url?.origin === lotteryOrigin && !url.username && !url.password) found = true;
+    }
+    for (const node of body.querySelectorAll("a[href], [data-onebox-src]")) {
+      for (const attribute of ["href", "data-onebox-src"]) add(node.getAttribute(attribute));
+    }
+    scanTextLinks(body, lotteryTextStart, add, "pre, code:not(pre code), p, li");
+    return found;
+  }
+  function findForumDistributions(cooked, {
+    red,
+    redSiteLinks,
+    redSiteKeywords,
+    title = "",
+    cdk,
+    lottery
+  } = {}) {
+    const found = {
+      red: /* @__PURE__ */ new Set(),
+      possibleRed: /* @__PURE__ */ new Set(),
+      unsnowCards: /* @__PURE__ */ new Map(),
+      unsnowModes: /* @__PURE__ */ new Map(),
+      lafiShareParam: false,
+      redSiteLink: false,
+      cdk: /* @__PURE__ */ new Set(),
+      lottery: false
+    };
+    if (typeof cooked !== "string") return found;
+    const keywords = redSiteLinks ? normalizeRedPacketNoticeKeywords(redSiteKeywords ?? DEFAULT_RED_PACKET_NOTICE_KEYWORDS) : [];
+    const hasCredit = red && /credit|red\s*envelope/i.test(cooked);
+    const hasShare = red && /hb\.lafi\.sh|hb\.unsnow\.org|🧧|:red_envelope:/i.test(cooked);
+    const hasStrictRed = hasShare || red && (cooked.includes(ldcPacketApp) || cooked.includes(fishPacketApp) || cooked.includes("口令"));
+    const hasRedKeywords = redSiteLinks && keywords.length > 0;
+    const hasCdk = cdk && /cdk\.linux\.do/i.test(cooked);
+    const hasLottery = lottery && /lottery/i.test(cooked);
+    if (!hasCredit && !hasStrictRed && !hasRedKeywords && !hasCdk && !hasLottery) return found;
+    const template = document.createElement("template");
+    template.innerHTML = cooked;
+    const body = template.content;
+    body.querySelectorAll("aside.quote, blockquote, [hidden], [aria-hidden='true'], [inert]").forEach((node) => node.remove());
+    if (hasCdk) scanCdkLinks(body, found.cdk);
+    if (hasLottery) found.lottery = hasLotteryLink(body);
+    if (hasRedKeywords) found.redSiteLink = hasRedPacketNoticeKeyword(body, title, keywords);
+    if (hasCredit || hasStrictRed) {
+      for (const br of body.querySelectorAll("br")) br.replaceWith("\n");
+    }
+    if (hasStrictRed) scanRedPacketContent(body, found);
+    if (hasCredit || hasShare) scanSharedPaths(body, found);
+    return found;
+  }
+
+  // src/features/red-packets/card-links.js
   var cardMediaSelector = "picture source[srcset], img[src], img[data-src], img[srcset]";
   var cardLinkAttr = "data-ldt-red-packet-link";
   function packetUrlFromMedia(rawUrl) {
@@ -14843,8 +16199,8 @@ ${text2}
         const code = decodeURIComponent(url.pathname).match(livePacketPath)?.[1];
         if (!code) return null;
         const base = `${lafiOrigin}/${encodeURIComponent("🧧")}/${encodeURIComponent(code)}`;
-        const share = url.searchParams.get("p") ?? "";
-        return lafiShareParamPattern.test(share) ? `${base}?p=${share}` : base;
+        const share = lafiShareParam(url);
+        return share ? `${base}?p=${share}` : base;
       } catch {
         return null;
       }
@@ -14952,7 +16308,7 @@ ${text2}
         applyRedPacketCardLink(link, originals);
       }
     }
-    function start() {
+    function start2() {
       if (active) return;
       active = true;
       scanCookedLinks(document, originals);
@@ -14976,7 +16332,7 @@ ${text2}
       document.removeEventListener("click", onClickCapture, true);
       restoreAll();
     }
-    return { start, stop, destroy: stop };
+    return { start: start2, stop, destroy: stop };
   }
 
   // src/features/post-hover-preview/api.js
@@ -15002,6 +16358,7 @@ ${text2}
     return {
       topic: String(topicId),
       postId: post.id,
+      bookmarked: Boolean(post.bookmarked),
       floor,
       topicTitle: typeof topicTitle === "string" ? topicTitle.trim() : "",
       username: String(post.username || ""),
@@ -15350,7 +16707,7 @@ ${text2}
     let active = false;
     let host = null;
     let shadow = null;
-    let card = null;
+    let card2 = null;
     let cardTransition = null;
     let themeWatched = false;
     let openTimer = 0;
@@ -15411,7 +16768,7 @@ ${text2}
         if (node === host || host.contains(node) || shadow?.contains(node)) return true;
       }
       const path = event?.composedPath?.();
-      return Array.isArray(path) && (path.includes(host) || card && path.includes(card));
+      return Array.isArray(path) && (path.includes(host) || card2 && path.includes(card2));
     }
     function showHostLayer() {
       if (!host?.isConnected) return;
@@ -15432,60 +16789,60 @@ ${text2}
       }
     }
     function ensureCard() {
-      if (host?.isConnected && card?.isConnected) return card;
+      if (host?.isConnected && card2?.isConnected) return card2;
       host = document.createElement("div");
       host.id = "ld-tweaks-post-hover-preview";
       host.dataset.ldtHoverPreviewHost = "true";
       host.setAttribute("popover", "manual");
       shadow = host.attachShadow({ mode: "open" });
       applyShadowStyles(shadow, [tokens_default, css]);
-      card = document.createElement("section");
-      card.className = "ldt-hover-preview";
-      card.dataset.ldtHoverPreview = "true";
-      card.setAttribute("role", "region");
-      card.setAttribute("aria-label", "楼层内容速览");
-      card.hidden = true;
-      cardTransition = createSurfaceTransition(card, {
+      card2 = document.createElement("section");
+      card2.className = "ldt-hover-preview";
+      card2.dataset.ldtHoverPreview = "true";
+      card2.setAttribute("role", "region");
+      card2.setAttribute("aria-label", "楼层内容速览");
+      card2.hidden = true;
+      cardTransition = createSurfaceTransition(card2, {
         from: { y: -8, scale: 0.96, opacity: 0 },
         exit: { y: 4, scale: 0.97, opacity: 0 },
         enterPreset: "snappy",
         exitDuration: 145
       });
-      card.addEventListener("pointerenter", () => {
+      card2.addEventListener("pointerenter", () => {
         hoveringCard = true;
         clearTimeout(closeTimer);
         closeTimer = 0;
-        if (!card.hidden && !cardTransition.isVisible()) {
+        if (!card2.hidden && !cardTransition.isVisible()) {
           showHostLayer();
           cardTransition.show();
         }
       });
-      card.addEventListener("pointerleave", () => {
+      card2.addEventListener("pointerleave", () => {
         hoveringCard = false;
         scheduleClose();
       });
-      card.addEventListener("focusin", () => {
+      card2.addEventListener("focusin", () => {
         focusedInside = true;
         clearTimeout(closeTimer);
         closeTimer = 0;
       });
-      card.addEventListener("focusout", (event) => {
+      card2.addEventListener("focusout", (event) => {
         const next = event.relatedTarget;
-        if (next && card.contains(next)) return;
+        if (next && card2.contains(next)) return;
         focusedInside = false;
         if (!hoveringCard) scheduleClose();
       });
-      shadow.append(card);
+      shadow.append(card2);
       syncTheme();
       document.body.append(host);
-      return card;
+      return card2;
     }
     function positionCard(panel, anchor, { lockSide = null } = {}) {
       const rect = anchor.getBoundingClientRect();
       const cardRect = panel.getBoundingClientRect();
       const cardWidth = panel.offsetWidth || cardRect.width;
       const cardHeight = panel.offsetHeight || cardRect.height;
-      const gap = 10;
+      const gap2 = 10;
       const { width: vw, height: vh } = viewportMetrics();
       const topMin = Math.max(12, Math.round(readHeaderOffset() + 8));
       let left = rect.left + rect.width / 2 - cardWidth / 2;
@@ -15494,14 +16851,14 @@ ${text2}
       let above = false;
       if (lockSide === "above") {
         above = true;
-        top = Math.max(topMin, Math.min(vh - cardHeight - 12, rect.top - gap - cardHeight));
+        top = Math.max(topMin, Math.min(vh - cardHeight - 12, rect.top - gap2 - cardHeight));
       } else if (lockSide === "below") {
         above = false;
-        top = Math.max(topMin, Math.min(vh - cardHeight - 12, rect.bottom + gap));
+        top = Math.max(topMin, Math.min(vh - cardHeight - 12, rect.bottom + gap2));
       } else {
-        top = rect.bottom + gap;
-        if (top + cardHeight > vh - 12 && rect.top - gap - cardHeight >= topMin) {
-          top = rect.top - gap - cardHeight;
+        top = rect.bottom + gap2;
+        if (top + cardHeight > vh - 12 && rect.top - gap2 - cardHeight >= topMin) {
+          top = rect.top - gap2 - cardHeight;
           above = true;
         } else if (top + cardHeight > vh - 12) {
           top = Math.max(topMin, vh - cardHeight - 12);
@@ -15677,7 +17034,7 @@ ${text2}
       const wasVisible = !panel.hidden && cardTransition.isVisible();
       const prevCoords = wasVisible ? lastCoords : null;
       const onMediaLayout = () => {
-        if (!active || token2 !== requestToken || !target.anchor?.isConnected || !card || card.hidden) return;
+        if (!active || token2 !== requestToken || !target.anchor?.isConnected || !card2 || card2.hidden) return;
         const lockSide = hoveringCard && lastCoords ? lastCoords.above ? "above" : "below" : null;
         positionCard(panel, target.anchor, { lockSide });
       };
@@ -15779,7 +17136,7 @@ ${text2}
       currentTarget = null;
       hoveringCard = false;
       focusedInside = false;
-      if (!card || card.hidden) {
+      if (!card2 || card2.hidden) {
         hideHostLayer();
         return;
       }
@@ -15806,10 +17163,10 @@ ${text2}
         restoreTitles(currentTarget.anchor);
       }
       stashTitles(target.anchor);
-      if (currentTarget?.anchor === target.anchor && card && !card.hidden) return;
+      if (currentTarget?.anchor === target.anchor && card2 && !card2.hidden) return;
       currentTarget = target;
       clearTimeout(openTimer);
-      const delay = card && !card.hidden ? 130 : 260;
+      const delay = card2 && !card2.hidden ? 130 : 260;
       openTimer = setTimeout(() => {
         openTimer = 0;
         if (active && currentTarget === target) openFor(target);
@@ -15822,25 +17179,25 @@ ${text2}
       scheduleClose();
     }
     function onKeyDown(event) {
-      if (event.key === "Escape" && card && !card.hidden) {
+      if (event.key === "Escape" && card2 && !card2.hidden) {
         hide(false, true);
       }
     }
     function onClickOutside(event) {
-      if (!openTimer && (!card || card.hidden)) return;
+      if (!openTimer && (!card2 || card2.hidden)) return;
       if (isInsideHost(event.target, event)) return;
       hide(true);
     }
     function onScroll(event) {
-      if (!openTimer && (!card || card.hidden)) return;
+      if (!openTimer && (!card2 || card2.hidden)) return;
       if (isInsideHost(event.target, event)) return;
       hide(true);
     }
     function onResize() {
-      if (!openTimer && (!card || card.hidden)) return;
+      if (!openTimer && (!card2 || card2.hidden)) return;
       hide(true);
     }
-    function start() {
+    function start2() {
       if (active) return;
       active = true;
       document.addEventListener("pointerover", onPointerOver, true);
@@ -15864,7 +17221,7 @@ ${text2}
       host?.remove();
       host = null;
       shadow = null;
-      card = null;
+      card2 = null;
       cardTransition = null;
       lastCoords = null;
       document.removeEventListener("pointerover", onPointerOver, true);
@@ -15874,7 +17231,7 @@ ${text2}
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onResize);
     }
-    return { start, stop, syncTheme, hide: () => hide(true) };
+    return { start: start2, stop, syncTheme, hide: () => hide(true) };
   }
 
   // ldt-asset-ref:src/features/post-hover-preview/preview.css
@@ -15887,8 +17244,8 @@ ${text2}
       getTheme: () => settingsStore.value.theme,
       pinPreview: (data) => settingsStore.value.pinTopicPosts && pinPreview?.(data)
     });
-    function sync(_, changed) {
-      if (changed?.has("pinTopicPosts")) controller.hide();
+    function sync2(_, changed2) {
+      if (changed2?.has("pinTopicPosts")) controller.hide();
       if (settingsStore.value.postHoverPreview) {
         controller.start();
         controller.syncTheme();
@@ -15896,8 +17253,8 @@ ${text2}
         controller.stop();
       }
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       beforeOpenSettings() {
         controller.hide();
@@ -16283,14 +17640,14 @@ ${text2}
   function formatSnapshotTime(ms) {
     if (!Number.isFinite(ms)) return "";
     const d = new Date(ms);
-    const pad2 = (n) => String(n).padStart(2, "0");
-    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    const pad3 = (n) => String(n).padStart(2, "0");
+    return `${pad3(d.getHours())}:${pad3(d.getMinutes())}:${pad3(d.getSeconds())}`;
   }
   function formatSnapshotFull(ms) {
     if (!Number.isFinite(ms)) return "";
     const d = new Date(ms);
-    const pad2 = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    const pad3 = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad3(d.getMonth() + 1)}-${pad3(d.getDate())} ${pad3(d.getHours())}:${pad3(d.getMinutes())}:${pad3(d.getSeconds())}`;
   }
   function mergePostSnapshot(basePost, freshPost) {
     const merged = {};
@@ -16315,7 +17672,7 @@ ${text2}
       return "";
     }
   }
-  function el(tag, className, text2) {
+  function el2(tag, className, text2) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text2 !== void 0 && text2 !== null) node.textContent = String(text2);
@@ -16381,8 +17738,8 @@ ${text2}
     style.id = "ld-tweaks-post-insights-style";
     style.textContent = css;
     let active = false;
-    let observer3 = null;
-    let frame = 0;
+    let observer4 = null;
+    let frame2 = 0;
     let repositionFrame = 0;
     let lastTopic = "";
     const pendingPosts = /* @__PURE__ */ new Set();
@@ -16428,21 +17785,21 @@ ${text2}
       }
       childAnimations = [];
     }
-    function clearCopyTimer(button3) {
-      const timer = copyTimers.get(button3);
+    function clearCopyTimer(button4) {
+      const timer = copyTimers.get(button4);
       if (timer) {
         clearTimeout(timer);
-        copyTimers.delete(button3);
+        copyTimers.delete(button4);
       }
     }
     function ensurePopover() {
       if (popover?.isConnected) return popover;
-      popover = el("section", "ldt-insights-popover");
+      popover = el2("section", "ldt-insights-popover");
       popover.dataset.ldtInsights = "popover";
       popover.setAttribute("role", "dialog");
       popover.setAttribute("aria-label", "楼层数据洞察");
       popover.hidden = true;
-      bodyEl = el("div", "ldt-insights-body");
+      bodyEl = el2("div", "ldt-insights-body");
       popover.append(bodyEl);
       document.body.append(popover);
       surface = createSurfaceTransition(popover, {
@@ -16463,13 +17820,13 @@ ${text2}
       const vw = window.innerWidth || 1280;
       const vh = window.innerHeight || 800;
       const margin = 10;
-      const gap = 8;
+      const gap2 = 8;
       let left = rect.left + rect.width / 2 - width * 0.76;
       left = clamp(left, margin, Math.max(margin, vw - width - margin));
-      const spaceBelow = vh - rect.bottom - gap - margin;
-      const spaceAbove = rect.top - gap - margin;
+      const spaceBelow = vh - rect.bottom - gap2 - margin;
+      const spaceAbove = rect.top - gap2 - margin;
       const above = spaceBelow < height && spaceAbove > spaceBelow;
-      let top = above ? rect.top - gap - height : rect.bottom + gap;
+      let top = above ? rect.top - gap2 - height : rect.bottom + gap2;
       top = clamp(top, margin, Math.max(margin, vh - height - margin));
       const originX = clamp(Math.round(rect.left + rect.width / 2 - left), 20, Math.max(20, Math.round(width - 20)));
       const originY = above ? "100%" : "0%";
@@ -16495,27 +17852,27 @@ ${text2}
       }, { duration });
       return targetHeight;
     }
-    async function handleCopyChip(button3, text2, originalLabel) {
+    async function handleCopyChip(button4, text2, originalLabel) {
       if (!text2) return;
       const ok = await copyTextToClipboard(text2);
       if (!ok) {
         notify2?.("复制失败，请检查剪贴板权限");
         return;
       }
-      clearCopyTimer(button3);
-      button3.dataset.copied = "true";
-      button3.textContent = "✓ 已复制";
-      pulseNode(button3);
+      clearCopyTimer(button4);
+      button4.dataset.copied = "true";
+      button4.textContent = "✓ 已复制";
+      pulseNode(button4);
       const timer = setTimeout(() => {
-        copyTimers.delete(button3);
-        if (!button3.isConnected) return;
-        delete button3.dataset.copied;
-        button3.textContent = originalLabel;
+        copyTimers.delete(button4);
+        if (!button4.isConnected) return;
+        delete button4.dataset.copied;
+        button4.textContent = originalLabel;
       }, 1500);
-      copyTimers.set(button3, timer);
+      copyTimers.set(button4, timer);
     }
     function buildLinkRow(link, maxClicks) {
-      const a = el("a", "ldt-insights-link");
+      const a = el2("a", "ldt-insights-link");
       a.href = link.url;
       if (!link.internal) {
         a.target = "_blank";
@@ -16523,42 +17880,42 @@ ${text2}
       }
       a.title = `${link.title} (${link.url})`;
       if (link.clicks > 0 && maxClicks > 0) {
-        const heat = el("span", "ldt-insights-link__heat");
+        const heat = el2("span", "ldt-insights-link__heat");
         const ratio = clamp(link.clicks / maxClicks, 0.06, 1);
         heat.style.width = `${Math.round(ratio * 100)}%`;
         heat.dataset.ldtScaleX = "true";
         a.append(heat);
       }
-      const kind = el(
+      const kind = el2(
         "span",
         `ldt-insights-link__kind${link.reflection ? " ldt-insights-link__kind--reflection" : ""}`,
         link.kindLabel
       );
-      const title = el("span", "ldt-insights-link__title", link.title);
-      const clicks = el("span", "ldt-insights-link__clicks", formatInteger(link.clicks));
+      const title = el2("span", "ldt-insights-link__title", link.title);
+      const clicks = el2("span", "ldt-insights-link__clicks", formatInteger(link.clicks));
       a.append(kind, title, clicks);
       return a;
     }
     function renderPopoverContent(data, snapshot = null) {
       const fragment = document.createDocumentFragment();
-      const head = el("header", "ldt-insights-head");
-      const ident = el("div", "ldt-insights-ident");
-      ident.append(el("span", "ldt-insights-floor", `#${data.floor}`));
-      const userBox = el("div", "ldt-insights-user");
-      userBox.append(el("span", "ldt-insights-username", data.username ? `@${data.username}` : "匿名用户"));
+      const head = el2("header", "ldt-insights-head");
+      const ident = el2("div", "ldt-insights-ident");
+      ident.append(el2("span", "ldt-insights-floor", `#${data.floor}`));
+      const userBox = el2("div", "ldt-insights-user");
+      userBox.append(el2("span", "ldt-insights-username", data.username ? `@${data.username}` : "匿名用户"));
       if (data.displayName) {
-        userBox.append(el("span", "ldt-insights-displayname", data.displayName));
+        userBox.append(el2("span", "ldt-insights-displayname", data.displayName));
       }
       ident.append(userBox);
-      const headRight = el("div", "ldt-insights-head-right");
+      const headRight = el2("div", "ldt-insights-head-right");
       for (const role of data.roleBadges) {
-        headRight.append(el("span", `ldt-insights-pill ldt-insights-pill--${role.tone}`, role.label));
+        headRight.append(el2("span", `ldt-insights-pill ldt-insights-pill--${role.tone}`, role.label));
       }
       if (data.trustLevel) {
         const tlText = data.trustLevel.label ? `${data.trustLevel.code} ${data.trustLevel.label}` : data.trustLevel.code;
-        headRight.append(el("span", `ldt-insights-pill ldt-insights-pill--${data.trustLevel.tone}`, tlText));
+        headRight.append(el2("span", `ldt-insights-pill ldt-insights-pill--${data.trustLevel.tone}`, tlText));
       }
-      const closeBtn = el("button", "ldt-insights-close");
+      const closeBtn = el2("button", "ldt-insights-close");
       closeBtn.type = "button";
       closeBtn.setAttribute("aria-label", "关闭楼层数据洞察");
       closeBtn.append(createCloseIcon());
@@ -16566,78 +17923,78 @@ ${text2}
       headRight.append(closeBtn);
       head.append(ident, headRight);
       fragment.append(head);
-      const hero = el("div", "ldt-insights-hero");
+      const hero = el2("div", "ldt-insights-hero");
       hero.dataset.ldtStagger = "true";
-      const readersCard = el("div", "ldt-insights-card ldt-insights-card--readers");
-      const readersTop = el("div", "ldt-insights-card__top");
-      const readersKicker = el("span", "ldt-insights-card__kicker");
-      readersKicker.append(el("span", "ldt-insights-dot"), document.createTextNode("读者人数"));
+      const readersCard = el2("div", "ldt-insights-card ldt-insights-card--readers");
+      const readersTop = el2("div", "ldt-insights-card__top");
+      const readersKicker = el2("span", "ldt-insights-card__kicker");
+      readersKicker.append(el2("span", "ldt-insights-dot"), document.createTextNode("读者人数"));
       readersTop.append(readersKicker);
       readersCard.append(readersTop);
-      readersCard.append(el("div", "ldt-insights-card__value", formatInteger(data.readersCount)));
+      readersCard.append(el2("div", "ldt-insights-card__value", formatInteger(data.readersCount)));
       if (data.reach?.ratio != null) {
-        const track = el("div", "ldt-insights-reach-track");
-        const fill = el("div", "ldt-insights-reach-fill");
+        const track = el2("div", "ldt-insights-reach-track");
+        const fill = el2("div", "ldt-insights-reach-fill");
         fill.style.width = `${Math.max(4, Math.round(data.reach.ratio * 100))}%`;
         fill.dataset.ldtScaleX = "true";
         track.append(fill);
         readersCard.append(track);
       }
-      const readersSub = el("div", "ldt-insights-card__sub");
-      if (data.reach) readersSub.append(el("span", "", data.reach.label));
+      const readersSub = el2("div", "ldt-insights-card__sub");
+      if (data.reach) readersSub.append(el2("span", "", data.reach.label));
       if (readersSub.childNodes.length) readersCard.append(readersSub);
-      const scoreCard = el("div", "ldt-insights-card ldt-insights-card--score");
-      const scoreTop = el("div", "ldt-insights-card__top");
-      scoreTop.append(el("span", "ldt-insights-card__kicker", "热度得分"));
+      const scoreCard = el2("div", "ldt-insights-card ldt-insights-card--score");
+      const scoreTop = el2("div", "ldt-insights-card__top");
+      scoreTop.append(el2("span", "ldt-insights-card__kicker", "热度得分"));
       if (data.heat) {
-        scoreTop.append(el("span", `ldt-insights-heat-tag ldt-insights-heat-tag--${data.heat.tone}`, data.heat.label));
+        scoreTop.append(el2("span", `ldt-insights-heat-tag ldt-insights-heat-tag--${data.heat.tone}`, data.heat.label));
       }
       scoreCard.append(scoreTop);
-      scoreCard.append(el("div", "ldt-insights-card__value", formatScore(data.score)));
-      scoreCard.append(el("div", "ldt-insights-card__hint", "阅读·互动综合加权"));
+      scoreCard.append(el2("div", "ldt-insights-card__value", formatScore(data.score)));
+      scoreCard.append(el2("div", "ldt-insights-card__hint", "阅读·互动综合加权"));
       hero.append(readersCard, scoreCard);
       fragment.append(hero);
-      const engSection = el("div", "ldt-insights-section");
+      const engSection = el2("div", "ldt-insights-section");
       engSection.dataset.ldtStagger = "true";
-      const engHead = el("div", "ldt-insights-section__head");
-      engHead.append(el("span", "ldt-insights-section__title", "互动构成"));
+      const engHead = el2("div", "ldt-insights-section__head");
+      engHead.append(el2("span", "ldt-insights-section__title", "互动构成"));
       if (data.engagementRate !== null) {
-        engHead.append(el("span", "ldt-insights-rate", `互动率 ${formatPercent(data.engagementRate)}`));
+        engHead.append(el2("span", "ldt-insights-rate", `互动率 ${formatPercent(data.engagementRate)}`));
       }
       engSection.append(engHead);
       if (data.totalEngagements > 0) {
-        const bar = el("div", "ldt-insights-bar");
+        const bar = el2("div", "ldt-insights-bar");
         bar.dataset.ldtScaleX = "true";
         for (const seg of data.segments) {
           if (!seg.count) continue;
-          const piece = el("span", `ldt-insights-bar__seg ldt-insights-bar__seg--${seg.key}`);
+          const piece = el2("span", `ldt-insights-bar__seg ldt-insights-bar__seg--${seg.key}`);
           piece.style.flexGrow = String(seg.count);
           piece.title = `${seg.label} ${seg.count}`;
           bar.append(piece);
         }
         engSection.append(bar);
       }
-      const metricsGrid = el("div", "ldt-insights-metrics");
+      const metricsGrid = el2("div", "ldt-insights-metrics");
       for (const seg of data.segments) {
-        const box = el("div", `ldt-insights-metric${seg.count === 0 ? " ldt-insights-metric--zero" : ""}`);
+        const box = el2("div", `ldt-insights-metric${seg.count === 0 ? " ldt-insights-metric--zero" : ""}`);
         if (seg.key === "replies" && data.usesTopicReplies) {
           box.title = data.directReplyCount > 0 ? `话题全部回帖 ${formatInteger(data.replyCount)} 条（其中直接回复/引用主贴 ${formatInteger(data.directReplyCount)} 条）` : `话题全部回帖 ${formatInteger(data.replyCount)} 条`;
         } else if (seg.key === "refs" && data.incomingLinkCount > 0) {
           box.title = `外部或分享链接传入 ${formatInteger(data.incomingLinkCount)} 次`;
         }
-        const label = el("span", "ldt-insights-metric__label");
+        const label = el2("span", "ldt-insights-metric__label");
         label.append(
-          el("span", `ldt-insights-metric__swatch ldt-insights-metric__swatch--${seg.key}`),
+          el2("span", `ldt-insights-metric__swatch ldt-insights-metric__swatch--${seg.key}`),
           document.createTextNode(seg.label)
         );
-        box.append(label, el("span", "ldt-insights-metric__val", formatInteger(seg.count)));
+        box.append(label, el2("span", "ldt-insights-metric__val", formatInteger(seg.count)));
         metricsGrid.append(box);
       }
       engSection.append(metricsGrid);
       if (data.reactions.breakdown.length) {
-        const rxRow = el("div", "ldt-insights-reactions-row");
+        const rxRow = el2("div", "ldt-insights-reactions-row");
         for (const rx of data.reactions.breakdown) {
-          const chip = el("span", "ldt-insights-rx-chip");
+          const chip = el2("span", "ldt-insights-rx-chip");
           chip.title = `:${rx.id}: × ${rx.count}`;
           const emojiUrl = resolveEmojiUrl(rx.id);
           if (emojiUrl) {
@@ -16661,52 +18018,52 @@ ${text2}
         }
         engSection.append(rxRow);
       } else if (data.totalEngagements === 0) {
-        engSection.append(el("div", "ldt-insights-quiet", "静默阅读中 · 暂无互动记录"));
+        engSection.append(el2("div", "ldt-insights-quiet", "静默阅读中 · 暂无互动记录"));
       }
       fragment.append(engSection);
       const hasAuthorChips = data.userId !== null || !!data.cakedate || !!data.birthdate || data.badges.granted.length > 0 || data.badges.userBadges.length > 0;
       if (hasAuthorChips) {
-        const authorSection = el("div", "ldt-insights-section");
+        const authorSection = el2("div", "ldt-insights-section");
         authorSection.dataset.ldtStagger = "true";
-        const authorHead = el("div", "ldt-insights-section__head");
-        authorHead.append(el("span", "ldt-insights-section__title", "作者档案"));
+        const authorHead = el2("div", "ldt-insights-section__head");
+        authorHead.append(el2("span", "ldt-insights-section__title", "作者档案"));
         if (data.isEarlyMember) {
-          authorHead.append(el("span", "ldt-insights-foot-tag", "早期成员"));
+          authorHead.append(el2("span", "ldt-insights-foot-tag", "早期成员"));
         }
         authorSection.append(authorHead);
-        const chips = el("div", "ldt-insights-chips");
+        const chips = el2("div", "ldt-insights-chips");
         if (data.userId !== null) {
           const uidText = `UID #${data.userId}`;
-          const uidBtn = el("button", `ldt-insights-chip ldt-insights-chip--copy${data.isEarlyMember ? " ldt-insights-chip--early" : ""}`, uidText);
+          const uidBtn = el2("button", `ldt-insights-chip ldt-insights-chip--copy${data.isEarlyMember ? " ldt-insights-chip--early" : ""}`, uidText);
           uidBtn.type = "button";
           uidBtn.title = "点击复制用户 UID";
           uidBtn.addEventListener("click", () => handleCopyChip(uidBtn, String(data.userId), uidText));
           chips.append(uidBtn);
         }
         if (data.cakedate) {
-          const chip = el("span", "ldt-insights-chip");
+          const chip = el2("span", "ldt-insights-chip");
           chip.title = `注册日期 ${data.cakedate}`;
           chip.append(
-            el("span", "ldt-insights-chip__k", "入站"),
-            el("span", "ldt-insights-chip__v", data.tenure ? `${data.cakedate} · ${data.tenure}` : data.cakedate)
+            el2("span", "ldt-insights-chip__k", "入站"),
+            el2("span", "ldt-insights-chip__v", data.tenure ? `${data.cakedate} · ${data.tenure}` : data.cakedate)
           );
           chips.append(chip);
         }
         if (data.birthdate) {
-          const chip = el("span", "ldt-insights-chip");
+          const chip = el2("span", "ldt-insights-chip");
           chip.append(
-            el("span", "ldt-insights-chip__k", "生日"),
-            el("span", "ldt-insights-chip__v", data.birthdate)
+            el2("span", "ldt-insights-chip__k", "生日"),
+            el2("span", "ldt-insights-chip__v", data.birthdate)
           );
           chips.append(chip);
         }
         for (const badge of data.badges.granted) {
-          const chip = el("span", "ldt-insights-chip ldt-insights-chip--badge-post", `本帖获颁 · ${badge.name}`);
+          const chip = el2("span", "ldt-insights-chip ldt-insights-chip--badge-post", `本帖获颁 · ${badge.name}`);
           if (badge.description) chip.title = badge.description;
           chips.append(chip);
         }
         for (const badge of data.badges.userBadges.slice(0, 4)) {
-          const chip = el("span", "ldt-insights-chip ldt-insights-chip--badge", badge.name);
+          const chip = el2("span", "ldt-insights-chip ldt-insights-chip--badge", badge.name);
           if (badge.description) chip.title = badge.description;
           chips.append(chip);
         }
@@ -16714,15 +18071,15 @@ ${text2}
         fragment.append(authorSection);
       }
       if (data.links.items.length > 0) {
-        const linkSection = el("div", "ldt-insights-section");
+        const linkSection = el2("div", "ldt-insights-section");
         linkSection.dataset.ldtStagger = "true";
-        const linkHead = el("div", "ldt-insights-section__head");
+        const linkHead = el2("div", "ldt-insights-section__head");
         linkHead.append(
-          el("span", "ldt-insights-section__title", `链接追踪 · ${data.links.items.length} 条`),
-          el("span", "ldt-insights-foot-tag", `共 ${formatInteger(data.links.totalClicks)} 次点击`)
+          el2("span", "ldt-insights-section__title", `链接追踪 · ${data.links.items.length} 条`),
+          el2("span", "ldt-insights-foot-tag", `共 ${formatInteger(data.links.totalClicks)} 次点击`)
         );
         linkSection.append(linkHead);
-        const listEl = el("div", "ldt-insights-links");
+        const listEl = el2("div", "ldt-insights-links");
         const maxClicks = data.links.items[0]?.clicks || 0;
         let expanded = false;
         const renderLinks = () => {
@@ -16735,7 +18092,7 @@ ${text2}
         renderLinks();
         linkSection.append(listEl);
         if (data.links.items.length > INITIAL_LINKS_LIMIT) {
-          const toggleBtn = el("button", "ldt-insights-links-more", `展开全部 ${data.links.items.length} 条链接`);
+          const toggleBtn = el2("button", "ldt-insights-links-more", `展开全部 ${data.links.items.length} 条链接`);
           toggleBtn.type = "button";
           toggleBtn.addEventListener("click", () => {
             expanded = !expanded;
@@ -16753,41 +18110,41 @@ ${text2}
         fragment.append(linkSection);
       }
       if (data.editReason) {
-        const reason = el("div", "ldt-insights-edit-reason", `编辑原因：${data.editReason}`);
+        const reason = el2("div", "ldt-insights-edit-reason", `编辑原因：${data.editReason}`);
         reason.dataset.ldtStagger = "true";
         fragment.append(reason);
       }
-      const foot = el("footer", "ldt-insights-foot");
-      const meta = el("div", "ldt-insights-foot-meta");
+      const foot = el2("footer", "ldt-insights-foot");
+      const meta = el2("div", "ldt-insights-foot-meta");
       if (data.postId !== null) {
         const pidLabel = `Post #${data.postId}`;
-        const pidBtn = el("button", "ldt-insights-foot-btn", pidLabel);
+        const pidBtn = el2("button", "ldt-insights-foot-btn", pidLabel);
         pidBtn.type = "button";
         pidBtn.title = "点击复制帖子 ID";
         pidBtn.addEventListener("click", () => handleCopyChip(pidBtn, String(data.postId), pidLabel));
         meta.append(pidBtn);
       }
       if (data.version > 1) {
-        meta.append(el("span", "ldt-insights-foot-tag", `v${data.version}`));
+        meta.append(el2("span", "ldt-insights-foot-tag", `v${data.version}`));
       }
       if (data.wiki) {
-        meta.append(el("span", "ldt-insights-foot-tag", "Wiki"));
+        meta.append(el2("span", "ldt-insights-foot-tag", "Wiki"));
       }
       if (data.acceptedAnswer) {
-        meta.append(el("span", "ldt-insights-foot-tag", "已采纳"));
+        meta.append(el2("span", "ldt-insights-foot-tag", "已采纳"));
       }
       if (data.postTypeLabel) {
-        meta.append(el("span", "ldt-insights-foot-tag", data.postTypeLabel));
+        meta.append(el2("span", "ldt-insights-foot-tag", data.postTypeLabel));
       }
       if (data.deviceName) {
-        meta.append(el("span", "ldt-insights-foot-tag", `📱 ${data.deviceName}`));
+        meta.append(el2("span", "ldt-insights-foot-tag", `📱 ${data.deviceName}`));
       }
       if (meta.childNodes.length) {
         foot.append(meta);
       }
-      const syncBox = el("div", "ldt-insights-foot-sync");
+      const syncBox = el2("div", "ldt-insights-foot-sync");
       if (snapshot && Number.isFinite(snapshot.time)) {
-        const timeEl = el("span", "ldt-insights-snapshot", `快照 ${formatSnapshotTime(snapshot.time)}`);
+        const timeEl = el2("span", "ldt-insights-snapshot", `快照 ${formatSnapshotTime(snapshot.time)}`);
         timeEl.dataset.ldtInsights = "snapshot";
         if (snapshot.justRefreshed) timeEl.dataset.refreshed = "true";
         const sourceNote = snapshot.refreshed ? "手动刷新时间" : "楼层加载时间";
@@ -16795,7 +18152,7 @@ ${text2}
         syncBox.append(timeEl);
       }
       if (data.postId !== null) {
-        const refreshBtn = el("button", "ldt-insights-refresh");
+        const refreshBtn = el2("button", "ldt-insights-refresh");
         refreshBtn.type = "button";
         refreshBtn.dataset.ldtInsights = "refresh";
         refreshBtn.title = "刷新该楼层最新数据";
@@ -16955,13 +18312,13 @@ ${text2}
         }
       }
     }
-    function openForButton(button3) {
+    function openForButton(button4) {
       const topicId = routeTopic();
-      const info = readablePostInfo(button3, topicId);
+      const info = readablePostInfo(button4, topicId);
       if (!info || info.removed) return;
       const floorKey = `${info.topic}/${info.floor}/${info.postId}`;
       const wasVisible = !!surface?.isVisible();
-      if (wasVisible && activeButton === button3 && activeFloorKey === floorKey) {
+      if (wasVisible && activeButton === button4 && activeFloorKey === floorKey) {
         hidePopover();
         return;
       }
@@ -16985,10 +18342,10 @@ ${text2}
       });
       if (!insights) return;
       const pop = ensurePopover();
-      const switching = wasVisible && activeButton !== button3;
+      const switching = wasVisible && activeButton !== button4;
       const prevRect = switching ? pop.getBoundingClientRect() : null;
       cancelPendingRefresh();
-      setActiveButton(button3);
+      setActiveButton(button4);
       activeFloorKey = floorKey;
       activeContext = {
         floorKey,
@@ -17004,7 +18361,7 @@ ${text2}
       };
       if (switching && prevRect && prevRect.width > 0 && prevRect.height > 0) {
         const targetHeight = morphPopover(pop, updateDom, 250);
-        const coords2 = computePosition(button3, pop, targetHeight);
+        const coords2 = computePosition(button4, pop, targetHeight);
         applyCoords(pop, coords2);
         const dx = clamp(prevRect.left - coords2.left, -420, 420);
         const dy = clamp(prevRect.top - coords2.top, -420, 420);
@@ -17019,7 +18376,7 @@ ${text2}
       }
       updateDom();
       pop.hidden = false;
-      const coords = computePosition(button3, pop);
+      const coords = computePosition(button4, pop);
       applyCoords(pop, coords);
       const enterY = coords.above ? 8 : -8;
       surface.show({
@@ -17071,19 +18428,19 @@ ${text2}
       repositionFrame = requestAnimationFrame(syncOpenPopoverPosition);
     }
     function createEntryItem(floor) {
-      const wrap = el("div", "post-info ldt-insights-item");
+      const wrap = el2("div", "post-info ldt-insights-item");
       wrap.dataset.ldtInsights = "entry";
-      const button3 = el("button", "ldt-insights-trigger");
-      button3.type = "button";
-      button3.dataset.ldtInsights = "trigger";
-      button3.dataset.floor = String(floor);
-      button3.setAttribute("aria-haspopup", "dialog");
-      button3.setAttribute("aria-expanded", "false");
-      button3.title = `第 ${floor} 楼数据洞察`;
-      button3.setAttribute("aria-label", `查看第 ${floor} 楼数据洞察`);
-      button3.append(createTriggerIcon());
-      button3.addEventListener("click", handleTriggerClick);
-      wrap.append(button3);
+      const button4 = el2("button", "ldt-insights-trigger");
+      button4.type = "button";
+      button4.dataset.ldtInsights = "trigger";
+      button4.dataset.floor = String(floor);
+      button4.setAttribute("aria-haspopup", "dialog");
+      button4.setAttribute("aria-expanded", "false");
+      button4.title = `第 ${floor} 楼数据洞察`;
+      button4.setAttribute("aria-label", `查看第 ${floor} 楼数据洞察`);
+      button4.append(createTriggerIcon());
+      button4.addEventListener("click", handleTriggerClick);
+      wrap.append(button4);
       return wrap;
     }
     function removeOwned(root) {
@@ -17138,7 +18495,7 @@ ${text2}
       }
     }
     function flushPending() {
-      frame = 0;
+      frame2 = 0;
       if (!active) {
         pendingPosts.clear();
         return;
@@ -17159,18 +18516,18 @@ ${text2}
       }
     }
     function scheduleFlush() {
-      if (frame) return;
-      frame = requestAnimationFrame(flushPending);
+      if (frame2) return;
+      frame2 = requestAnimationFrame(flushPending);
     }
     function onPopState() {
       hidePopover({ immediate: true });
       scanAll();
     }
-    function start() {
+    function start2() {
       if (active) return;
       active = true;
       if (!style.isConnected) document.head.append(style);
-      observer3 = subscribePostMutations({
+      observer4 = subscribePostMutations({
         selector: regularPostSelector,
         ignoredSelector: ownedSelector3,
         attributes: ["data-post-id", "data-post-number", "id", "class"],
@@ -17190,11 +18547,11 @@ ${text2}
     function stop() {
       if (!active) return;
       active = false;
-      observer3?.();
-      observer3 = null;
-      if (frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
+      observer4?.();
+      observer4 = null;
+      if (frame2) {
+        cancelAnimationFrame(frame2);
+        frame2 = 0;
       }
       if (repositionFrame) {
         cancelAnimationFrame(repositionFrame);
@@ -17220,7 +18577,7 @@ ${text2}
     }
     return {
       configure(enabled2) {
-        if (enabled2) start();
+        if (enabled2) start2();
         else stop();
       },
       hide: () => hidePopover({ immediate: false }),
@@ -17237,11 +18594,11 @@ ${text2}
   // src/features/post-insights/index.js
   function initializePostInsights({ settingsStore, notify: notify2 }) {
     const controller = createPostInsights({ css: insights_default, notify: notify2 });
-    function sync() {
+    function sync2() {
       controller.configure(!!settingsStore.value.showPostInsights);
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       beforeOpenSettings() {
         controller.hide();
@@ -17250,74 +18607,6 @@ ${text2}
         unsubscribe();
         controller.stop();
       }
-    };
-  }
-
-  // src/ui/floating.js
-  function el2(tag, className, text2) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
-    return node;
-  }
-  function showTopLayer(node, supported = typeof node?.showPopover === "function") {
-    if (!supported || !node) return false;
-    try {
-      if (!node.matches?.(":popover-open")) node.showPopover();
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  function hideTopLayer(node, supported = typeof node?.hidePopover === "function") {
-    if (!supported || !node) return false;
-    try {
-      if (node.matches?.(":popover-open")) node.hidePopover();
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  function resolvePopoverOrigin(node, usesTopLayer) {
-    if (usesTopLayer) return { originX: 0, originY: 0 };
-    node.style.left = "0px";
-    node.style.top = "0px";
-    const r = node.getBoundingClientRect();
-    return { originX: r.left || 0, originY: r.top || 0 };
-  }
-  function clampFloatingBox({
-    anchor,
-    width,
-    height,
-    viewportWidth = document.documentElement?.clientWidth || window.innerWidth,
-    viewportHeight = document.documentElement?.clientHeight || window.innerHeight,
-    pad: pad2 = 10,
-    gap = 8,
-    preferRight = false,
-    preferAbove = false,
-    centerOnWideAnchor = false
-  }) {
-    let x = preferRight ? anchor.right - width : anchor.left;
-    if (centerOnWideAnchor && anchor.width > width) {
-      x = anchor.left + (anchor.width - width) / 2;
-    }
-    if (x + width + pad2 > viewportWidth) x = Math.max(pad2, viewportWidth - width - pad2);
-    if (x < pad2) x = pad2;
-    let y = preferAbove ? anchor.top - height - gap : anchor.bottom + gap;
-    let flipY = preferAbove;
-    if (!preferAbove && y + height + pad2 > viewportHeight) {
-      y = Math.max(pad2, anchor.top - height - gap);
-      flipY = true;
-    } else if (preferAbove && y < pad2) {
-      y = Math.min(viewportHeight - height - pad2, anchor.bottom + gap);
-      flipY = false;
-    }
-    y = Math.max(pad2, y);
-    return {
-      x: Math.round(x),
-      y: Math.round(y),
-      flipY,
-      origin: `${flipY ? "bottom" : "top"} ${preferRight ? "right" : "left"}`
     };
   }
 
@@ -17333,9 +18622,9 @@ ${text2}
     let active = false;
     let showFloor = false;
     let showOp = false;
-    let observer3 = null;
+    let observer4 = null;
     let pollTimer = null;
-    let frame = 0;
+    let frame2 = 0;
     let lastTopic = "";
     let lastOp = "";
     let lastFiltered = false;
@@ -17347,23 +18636,23 @@ ${text2}
       for (const timer of followUpTimers) clearTimeout(timer);
       followUpTimers = [];
     }
-    function clearCopyTimer(button3) {
-      const timer = copyTimers.get(button3);
+    function clearCopyTimer(button4) {
+      const timer = copyTimers.get(button4);
       if (timer) {
         clearTimeout(timer);
-        copyTimers.delete(button3);
+        copyTimers.delete(button4);
       }
     }
     function createFloorItem(floor) {
       const wrap = document.createElement("div");
       wrap.className = "post-info ldt-meta-item ldt-meta-item--floor";
       wrap.dataset.ldtMetaBadge = "floor";
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.className = "ldt-meta-badge ldt-floor-badge";
-      button3.dataset.floor = String(floor);
-      button3.title = `第 ${floor} 楼 · 点击复制完整链接`;
-      button3.setAttribute("aria-label", `第 ${floor} 楼，点击复制此楼层完整链接`);
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.className = "ldt-meta-badge ldt-floor-badge";
+      button4.dataset.floor = String(floor);
+      button4.title = `第 ${floor} 楼 · 点击复制完整链接`;
+      button4.setAttribute("aria-label", `第 ${floor} 楼，点击复制此楼层完整链接`);
       const stack = document.createElement("span");
       stack.className = "ldt-floor-badge__stack";
       const label = document.createElement("span");
@@ -17374,20 +18663,20 @@ ${text2}
       copied.setAttribute("aria-hidden", "true");
       copied.append(iconSvg3("M5 12.5 9.5 17 19 7.5", "ldt-floor-badge__icon"), document.createTextNode("已复制"));
       stack.append(label, copied);
-      button3.append(stack);
-      button3.addEventListener("click", handleFloorClick);
-      wrap.append(button3);
+      button4.append(stack);
+      button4.addEventListener("click", handleFloorClick);
+      wrap.append(button4);
       return wrap;
     }
     function createOpItem(opUsername, filtered) {
       const wrap = document.createElement("div");
       wrap.className = "post-info ldt-meta-item ldt-meta-item--op";
       wrap.dataset.ldtMetaBadge = "op";
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.className = "ldt-meta-badge ldt-op-badge";
-      button3.dataset.op = opUsername;
-      button3.append(
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.className = "ldt-meta-badge ldt-op-badge";
+      button4.dataset.op = opUsername;
+      button4.append(
         iconSvg3("M12 3.5 14.5 9l6 .6-4.6 4 1.4 5.9L12 16.3 6.7 19.5l1.4-5.9-4.6-4 6-.6L12 3.5Z", "ldt-op-badge__icon"),
         document.createTextNode("楼主")
       );
@@ -17395,24 +18684,24 @@ ${text2}
       state.className = "ldt-op-badge__state";
       state.setAttribute("aria-hidden", "true");
       state.textContent = "×";
-      button3.append(state);
-      applyOpState(button3, opUsername, filtered);
-      button3.addEventListener("click", handleOpClick);
-      wrap.append(button3);
+      button4.append(state);
+      applyOpState(button4, opUsername, filtered);
+      button4.addEventListener("click", handleOpClick);
+      wrap.append(button4);
       return wrap;
     }
-    function applyOpState(button3, opUsername, filtered) {
-      button3.dataset.op = opUsername;
-      button3.dataset.active = filtered ? "true" : "false";
-      button3.setAttribute("aria-pressed", filtered ? "true" : "false");
-      button3.title = filtered ? "正在仅看楼主 · 再次点击恢复全部帖子" : "楼主 · 点击仅查看楼主在此话题的帖子";
-      button3.setAttribute("aria-label", filtered ? "正在仅看楼主，点击恢复查看全部帖子" : "楼主，点击切换为仅查看楼主");
+    function applyOpState(button4, opUsername, filtered) {
+      button4.dataset.op = opUsername;
+      button4.dataset.active = filtered ? "true" : "false";
+      button4.setAttribute("aria-pressed", filtered ? "true" : "false");
+      button4.title = filtered ? "正在仅看楼主 · 再次点击恢复全部帖子" : "楼主 · 点击仅查看楼主在此话题的帖子";
+      button4.setAttribute("aria-label", filtered ? "正在仅看楼主，点击恢复查看全部帖子" : "楼主，点击切换为仅查看楼主");
     }
     async function handleFloorClick(event) {
       event.preventDefault();
       event.stopPropagation();
-      const button3 = event.currentTarget;
-      const post = readablePostInfo(button3);
+      const button4 = event.currentTarget;
+      const post = readablePostInfo(button4);
       if (!post) return;
       const url = buildFullPostUrl(post.removed ? null : post.article, post.topic, post.floor, currentUsername());
       if (!url) {
@@ -17424,37 +18713,37 @@ ${text2}
         notify2?.("复制链接失败，请检查剪贴板权限");
         return;
       }
-      clearCopyTimer(button3);
-      const wasCopied = button3.dataset.copied === "true";
-      button3.dataset.copied = "true";
-      button3.setAttribute("aria-label", `已复制第 ${post.floor} 楼链接`);
-      if (wasCopied) pulseNode(button3);
-      else animateSurface(button3, [{ transform: "scale(.96)" }, { transform: "scale(1.03)" }, { transform: "scale(1)" }], { duration: 240 });
+      clearCopyTimer(button4);
+      const wasCopied = button4.dataset.copied === "true";
+      button4.dataset.copied = "true";
+      button4.setAttribute("aria-label", `已复制第 ${post.floor} 楼链接`);
+      if (wasCopied) pulseNode(button4);
+      else animateSurface(button4, [{ transform: "scale(.96)" }, { transform: "scale(1.03)" }, { transform: "scale(1)" }], { duration: 240 });
       const timer = setTimeout(() => {
-        copyTimers.delete(button3);
-        if (!button3.isConnected) return;
-        delete button3.dataset.copied;
-        button3.setAttribute("aria-label", `第 ${post.floor} 楼，点击复制此楼层完整链接`);
+        copyTimers.delete(button4);
+        if (!button4.isConnected) return;
+        delete button4.dataset.copied;
+        button4.setAttribute("aria-label", `第 ${post.floor} 楼，点击复制此楼层完整链接`);
       }, 1600);
-      copyTimers.set(button3, timer);
+      copyTimers.set(button4, timer);
     }
     async function handleOpClick(event) {
       event.preventDefault();
       event.stopPropagation();
       if (togglingOp) return;
-      const button3 = event.currentTarget;
+      const button4 = event.currentTarget;
       const topicId = routeTopic();
-      const opUsername = button3.dataset.op || topicOpUsername(topicId);
+      const opUsername = button4.dataset.op || topicOpUsername(topicId);
       if (!topicId || !opUsername) return;
       togglingOp = true;
-      button3.dataset.pending = "true";
-      pulseNode(button3);
+      button4.dataset.pending = "true";
+      pulseNode(button4);
       try {
         const ok = await toggleTopicUserFilter(topicId, opUsername);
         if (!ok) notify2?.("暂时无法切换仅看楼主模式，请稍后重试");
       } finally {
         togglingOp = false;
-        delete button3.dataset.pending;
+        delete button4.dataset.pending;
         syncTopicState(true);
         clearFollowUps();
         followUpTimers = [140, 480].map((delay) => setTimeout(() => {
@@ -17463,8 +18752,8 @@ ${text2}
       }
     }
     function removeOwned(root, kind) {
-      const selector2 = kind ? `[data-ldt-meta-badge="${kind}"]` : ownedSelector4;
-      for (const node of root.querySelectorAll(selector2)) {
+      const selector4 = kind ? `[data-ldt-meta-badge="${kind}"]` : ownedSelector4;
+      for (const node of root.querySelectorAll(selector4)) {
         const btn = node.querySelector("button");
         if (btn) clearCopyTimer(btn);
         const infos = node.parentElement;
@@ -17548,7 +18837,7 @@ ${text2}
       }
     }
     function flushPending() {
-      frame = 0;
+      frame2 = 0;
       if (!active) {
         pendingPosts.clear();
         return;
@@ -17570,8 +18859,8 @@ ${text2}
       }
     }
     function scheduleFlush() {
-      if (frame) return;
-      frame = requestAnimationFrame(flushPending);
+      if (frame2) return;
+      frame2 = requestAnimationFrame(flushPending);
     }
     function syncTopicState(force = false) {
       if (!active) return;
@@ -17586,11 +18875,11 @@ ${text2}
     function onPopState() {
       syncTopicState(true);
     }
-    function start() {
+    function start2() {
       if (active) return;
       active = true;
       if (!style.isConnected) document.head.append(style);
-      observer3 = subscribePostMutations({
+      observer4 = subscribePostMutations({
         selector: readablePostSelector,
         ignoredSelector: ownedSelector4,
         attributes: ["data-post-id", "data-post-number", "data-ld-tweaks-removed-reply", "data-ldt-retained-floor", "id", "class"],
@@ -17610,14 +18899,14 @@ ${text2}
     function stop() {
       if (!active) return;
       active = false;
-      observer3?.();
-      observer3 = null;
+      observer4?.();
+      observer4 = null;
       clearInterval(pollTimer);
       pollTimer = null;
       clearFollowUps();
-      if (frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
+      if (frame2) {
+        cancelAnimationFrame(frame2);
+        frame2 = 0;
       }
       pendingPosts.clear();
       window.removeEventListener("popstate", onPopState);
@@ -17638,7 +18927,7 @@ ${text2}
           stop();
           return;
         }
-        if (!active) start();
+        if (!active) start2();
         else if (displayChanged) scanAll();
       },
       refresh: () => syncTopicState(true),
@@ -17654,19 +18943,19 @@ ${text2}
 
   // src/features/post-meta-badges/index.js
   function initializePostMetaBadges({ settingsStore, notify: notify2 }) {
-    const replyStyle = el2("style", "", reply_to_default);
+    const replyStyle = el("style", "", reply_to_default);
     replyStyle.id = "ld-tweaks-reply-to-style";
     document.head.append(replyStyle);
     const controller = createPostMetaBadges({ css: badges_default, notify: notify2 });
-    function sync() {
+    function sync2() {
       const settings = settingsStore.value;
       controller.configure({
         floor: settings.showPostFloorNumber,
         op: settings.showTopicOpBadge
       });
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       destroy() {
         unsubscribe();
@@ -17684,8 +18973,8 @@ ${text2}
     style.textContent = css;
     let mode = "default";
     let active = false;
-    let observer3 = null;
-    let frame = 0;
+    let observer4 = null;
+    let frame2 = 0;
     const pendingPosts = /* @__PURE__ */ new Set();
     const originalLabels = /* @__PURE__ */ new WeakMap();
     const stashedTitles = /* @__PURE__ */ new WeakMap();
@@ -17729,15 +19018,15 @@ ${text2}
     function positionTooltip(tip, anchor) {
       const rect = anchor.getBoundingClientRect();
       const tipRect = tip.getBoundingClientRect();
-      const gap = 8;
+      const gap2 = 8;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       let left = rect.left + rect.width / 2 - tipRect.width / 2;
       left = Math.max(12, Math.min(vw - tipRect.width - 12, left));
-      let top = rect.bottom + gap;
+      let top = rect.bottom + gap2;
       let above = false;
-      if (top + tipRect.height > vh - 12 && rect.top - gap - tipRect.height >= 12) {
-        top = rect.top - gap - tipRect.height;
+      if (top + tipRect.height > vh - 12 && rect.top - gap2 - tipRect.height >= 12) {
+        top = rect.top - gap2 - tipRect.height;
         above = true;
       }
       tip.style.left = `${Math.round(left)}px`;
@@ -17907,7 +19196,7 @@ ${text2}
       for (const article of document.querySelectorAll(readablePostSelector)) applyExactLabel(article);
     }
     function flush() {
-      frame = 0;
+      frame2 = 0;
       if (!active || mode !== "exact") {
         pendingPosts.clear();
         return;
@@ -17917,27 +19206,27 @@ ${text2}
       for (const post of batch) applyExactLabel(post);
     }
     function startObserver() {
-      if (observer3) return;
-      observer3 = subscribePostMutations({
+      if (observer4) return;
+      observer4 = subscribePostMutations({
         selector: readablePostSelector,
         ignoredSelector: ownedSelector5,
         onPosts(posts) {
           if (!active || mode !== "exact") return;
           for (const post of posts) pendingPosts.add(post);
-          if (!frame) frame = requestAnimationFrame(flush);
+          if (!frame2) frame2 = requestAnimationFrame(flush);
         }
       });
     }
     function stopObserver() {
-      observer3?.();
-      observer3 = null;
-      if (frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
+      observer4?.();
+      observer4 = null;
+      if (frame2) {
+        cancelAnimationFrame(frame2);
+        frame2 = 0;
       }
       pendingPosts.clear();
     }
-    function start() {
+    function start2() {
       if (active) return;
       active = true;
       if (!style.isConnected) document.head.append(style);
@@ -17973,7 +19262,7 @@ ${text2}
           stop();
           return;
         }
-        start();
+        start2();
         if (mode === "exact") {
           startObserver();
           scanAll();
@@ -17993,11 +19282,11 @@ ${text2}
   // src/features/post-time-display/index.js
   function initializePostTimeDisplay({ settingsStore }) {
     const controller = createPostTimeDisplay({ css: time_display_default });
-    function sync() {
+    function sync2() {
       controller.configure(settingsStore.value.postTimeDisplay);
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       beforeOpenSettings() {
         controller.hide();
@@ -18009,139 +19298,17 @@ ${text2}
     };
   }
 
-  // src/platform/userscript-request.js
-  function requestAnonymousText(url, accept, timeout, signal) {
-    return new Promise((resolve, reject) => {
-      let request2, timer, settled = false;
-      function finish(error, response) {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        signal?.removeEventListener("abort", abort);
-        if (error) reject(error);
-        else resolve(response);
-      }
-      function cancel(message) {
-        finish(new Error(message));
-        try {
-          request2?.abort();
-        } catch {
-        }
-      }
-      const abort = () => cancel("Request cancelled");
-      const expire = () => cancel("Request timed out");
-      if (signal?.aborted) {
-        abort();
-        return;
-      }
-      signal?.addEventListener("abort", abort, { once: true });
-      timer = setTimeout(expire, timeout);
-      try {
-        request2 = GM_xmlhttpRequest({
-          method: "GET",
-          url,
-          anonymous: true,
-          timeout,
-          responseType: "text",
-          headers: { Accept: accept },
-          onload: (response) => finish(null, response),
-          onerror: () => finish(new Error("Request failed")),
-          ontimeout: expire,
-          onabort: () => finish(new Error("Request cancelled"))
-        });
-      } catch (error) {
-        finish(error);
-      }
-    });
-  }
-  function responseHeader(response, name) {
-    const prefix2 = name + ":";
-    const line = response.responseHeaders?.split(/\r?\n/).find((value) => value.toLowerCase().startsWith(prefix2));
-    return line?.slice(prefix2.length).trim();
-  }
-
-  // ldt-asset-ref:assets/ecoji-v2.json
-  var ecoji_v2_default = readAsset("assets/ecoji-v2.json");
-
-  // src/features/red-packets/square.js
-  var lafiOrigin2 = "https://hb.lafi.sh";
-  var alphabet = Array.from(ecoji_v2_default.join(""));
-  var alphabetIndex = new Map(alphabet.map((symbol, index) => [symbol.replaceAll("️", ""), index]));
-  var uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-  function normalizeSquareId(value) {
-    return typeof value === "string" && uuid.test(value) ? value.toLowerCase() : null;
-  }
-  function squarePacketCode(id2) {
-    const normalized = normalizeSquareId(id2);
-    if (!normalized) return null;
-    let bits = BigInt("0x" + normalized.replaceAll("-", "")) << 2n;
-    const characters = new Array(14);
-    characters[13] = "☕";
-    for (let i = 12; i >= 0; i--) {
-      characters[i] = alphabet[Number(bits & 1023n)];
-      bits >>= 10n;
-    }
-    return characters.join("");
-  }
-  function decodeSquarePacketCode(code) {
-    if (typeof code !== "string" || !code) return null;
-    const characters = Array.from(code.replaceAll("️", ""));
-    if (characters.length !== 14 || characters[13] !== "☕") return null;
-    let bits = 0n;
-    for (let i = 0; i < 13; i++) {
-      const index = alphabetIndex.get(characters[i]);
-      if (index === void 0) return null;
-      bits = bits << 10n | BigInt(index);
-    }
-    if ((bits & 3n) !== 0n) return null;
-    const hex = (bits >> 2n).toString(16).padStart(32, "0");
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-  }
-  function squarePacketUrl(id2) {
-    const code = squarePacketCode(id2);
-    return code ? lafiOrigin2 + "/" + encodeURIComponent("🧧") + "/" + encodeURIComponent(code) : null;
-  }
-  function eligibleItem(item) {
-    if (item?.status !== "active" || item.rewardType !== "ldc" || item.paymentMode !== "real") return null;
-    const levels = item.scope?.levels;
-    if (item.scope != null && !(Array.isArray(levels) && levels.some((level) => Number.isInteger(level) && level >= 0 && level <= 4))) {
-      return null;
-    }
-    const id2 = normalizeSquareId(item.id);
-    return id2 ? { id: id2, title: item.title, meta: extractActivityMeta(item, "square") } : null;
-  }
-  function failure2(problem, delay = null) {
-    return Object.assign(new Error(problem), { problem, delay });
-  }
-  async function fetchSquarePage(signal) {
-    const url = String(new URL("/api/discovery/activities?status=active&type=ldc", lafiOrigin2));
-    const response = await requestAnonymousText(url, "application/json", 12e3, signal);
-    signal.throwIfAborted();
-    const status = response.status;
-    const delay = retryAfterDelay(responseHeader(response, "retry-after"));
-    if (responseHeader(response, "cf-mitigated")?.toLowerCase() === "challenge") throw failure2("challenge", delay);
-    if (status === 429) throw failure2("limited", delay);
-    if ([401, 403].includes(status)) throw failure2("access", delay);
-    if (!status || status === 408 || status >= 500) throw failure2("network", delay);
-    if (response.finalUrl && response.finalUrl !== url) throw failure2("page", delay);
-    if (status !== 200) throw failure2("endpoint", delay);
-    if (!responseHeader(response, "content-type")?.toLowerCase().includes("json")) throw failure2("page", delay);
-    const data = JSON.parse(response.responseText);
-    if (!Array.isArray(data?.items) || data.items.length > 50) throw failure2("endpoint");
-    return data.items.map(eligibleItem).filter(Boolean);
-  }
-
   // src/features/red-packets/api.js
   var pageSize = 50;
   function unsnowCardMeta(text2) {
     const svg = new DOMParser().parseFromString(text2, "image/svg+xml");
-    const labels = new Set([...svg.querySelectorAll("svg text")].filter((node) => !node.childElementCount).map((node) => node.textContent.trim().replace(/\s*·\s*/g, "·")));
-    if (!labels.size) return null;
-    const preset = RED_PACKET_TYPE_PRESETS.find(({ aliases: aliases2, cardCounter }) => cardCounter && aliases2.some((name) => labels.has(name + "·" + cardCounter) || labels.has(name) && labels.has(cardCounter)));
+    const labels2 = new Set([...svg.querySelectorAll("svg text")].filter((node) => !node.childElementCount).map((node) => node.textContent.trim().replace(/\s*·\s*/g, "·")));
+    if (!labels2.size) return null;
+    const preset = RED_PACKET_TYPE_PRESETS.find(({ aliases: aliases3, cardCounter }) => cardCounter && aliases3.some((name) => labels2.has(name + "·" + cardCounter) || labels2.has(name) && labels2.has(cardCounter)));
     return { source: "card", type: preset?.id ?? "" };
   }
   async function fetchPacketActivity({ cardUrl, uuid: uuid3 }, signal) {
-    const url = cardUrl || lafiOrigin2 + "/api/activities/" + uuid3;
+    const url = cardUrl || lafiOrigin + "/api/activities/" + uuid3;
     const accept = cardUrl ? "image/svg+xml" : "application/json";
     try {
       const response = await requestAnonymousText(url, accept, 5e3, signal);
@@ -18228,217 +19395,6 @@ ${text2}
     return topics;
   }
 
-  // src/features/red-packets/detect.js
-  var ldcOrigin2 = "https://hb.unsnow.org";
-  var ldcPacketId = /^[a-f0-9]{32}$/i;
-  var normalizeLdcPacketId = (value) => typeof value === "string" && ldcPacketId.test(value) ? value.toLowerCase() : null;
-  var ldcPacketSignature = (id2) => "app:" + id2;
-  var fishPacketApp = "/apps/01a19ba5-b9d2-766f-9fb9-b7eddc10e0c7";
-  var ldcPacketApp = "/apps/01a1a636-ef8b-7657-99c4-708914513363";
-  var uuid2 = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-  var cdkOrigin = "https://cdk.linux.do";
-  var cdkReceivePath = /^\/receive\/([A-Za-z0-9_-]{1,160})\/?$/;
-  var cdkTextStart = /^(https:\/\/)?cdk\.linux\.do(?=[/:])/i;
-  var lotteryOrigin = "https://lottery.linux.do";
-  var lotteryTextStart = /^(https:\/\/)?lottery\.linux\.do(?=[/?#:]|$)/i;
-  var redTextStart = /^(https:\/\/)?(?:hb\.unsnow\.org|hb\.lafi\.sh)(?=[/:])/i;
-  var ldcPacketPath = /^\/hb\/([a-f0-9]{32})\/?$/i;
-  var ldcCardPath2 = /^\/share\/cards\/([a-f0-9]{32})\/[a-f0-9]+\.svg$/i;
-  var forumCardUrl = /^https:\/\/cdn3\.ldstatic\.com\/original\/\d+X\/(?:[a-f0-9]\/)+[a-f0-9]{40}\.svg$/i;
-  var codeSeparators = /[\s"'`<>(){},;[\]（）【】“”‘’，。：；、！？]+/u;
-  var packetPath = /^\/🧧\uFE0F?\/([^\s/\\<>?#]{1,160})\/?$/u;
-  var livePacketPath2 = /^\/🧧\uFE0F?\/([^\s/\\<>?#]{1,160})\/🖼\uFE0F?\.svg$/u;
-  var packetText = /^[ \t]*\/🧧\uFE0F?\/([^\s/\\<>?#]{1,160})[ \t]*\r?\n[ \t]*口令[ \t]*[:：]/gmu;
-  var visibleEmoji = new RegExp("\\p{Extended_Pictographic}|\\p{Regional_Indicator}|\\u20e3", "u");
-  var lafiShareParamPattern2 = /^\d{1,15}$/;
-  var lafiSignature = (code) => "lafi:" + code.replaceAll("️", "");
-  function hasLafiShareParam(url) {
-    return lafiShareParamPattern2.test(url?.searchParams?.get("p") ?? "");
-  }
-  function asURL(value) {
-    if (!value?.trim()) return null;
-    try {
-      return new URL(value, location.origin);
-    } catch {
-      return null;
-    }
-  }
-  function linkPacket(url, image2 = false) {
-    if (url?.origin !== lafiOrigin2 || url.username || url.password) return null;
-    try {
-      return decodeURIComponent(url.pathname).match(image2 ? livePacketPath2 : packetPath)?.[1];
-    } catch {
-      return null;
-    }
-  }
-  function cdkId(url) {
-    if (url?.origin !== cdkOrigin || url.username || url.password) return null;
-    try {
-      const id2 = decodeURIComponent(url.pathname).match(cdkReceivePath)?.[1];
-      return id2 && uuid2.test(id2) ? id2.toLowerCase() : id2;
-    } catch {
-      return null;
-    }
-  }
-  function appPacketSignature(url, embedded = false) {
-    if (url?.origin !== location.origin || url.username || url.password) return null;
-    if (url.pathname === ldcPacketApp) {
-      const packet = normalizeLdcPacketId(url.searchParams.get("packet"));
-      return packet ? ldcPacketSignature(packet) : null;
-    }
-    if (!embedded || url.pathname !== fishPacketApp) return null;
-    const hb = url.searchParams.get("hb");
-    return hb && uuid2.test(hb) ? lafiSignature(squarePacketCode(hb)) : null;
-  }
-  function ldcUrlSignature(url, card = false) {
-    if (url?.origin !== ldcOrigin2 || url.username || url.password) return null;
-    try {
-      const packet = normalizeLdcPacketId(decodeURIComponent(url.pathname).match(card ? ldcCardPath2 : ldcPacketPath)?.[1]);
-      return packet ? ldcPacketSignature(packet) : null;
-    } catch {
-      return null;
-    }
-  }
-  function scanTextLinks(body, start, add, selector2 = "pre, code:not(pre code)") {
-    for (const code of body.querySelectorAll(selector2)) {
-      if (code.closest("a[href]")) continue;
-      for (const token2 of code.textContent.split(codeSeparators)) {
-        const value = token2.replace(/[.!?]+$/, "");
-        const match = start.exec(value);
-        if (match) add(match[1] ? value : "https://" + value);
-      }
-    }
-  }
-  function matchesAnyNeedle(text2, needles) {
-    if (!text2) return false;
-    const lower = text2.toLowerCase();
-    if (needles.some((needle) => lower.includes(needle))) return true;
-    if (lower.includes("%")) {
-      try {
-        const decoded = decodeURIComponent(text2).toLowerCase();
-        if (decoded !== lower && needles.some((needle) => decoded.includes(needle))) return true;
-      } catch {
-      }
-    }
-    return false;
-  }
-  function hasRedPacketNoticeKeyword(body, title, keywords) {
-    if (!keywords.length) return false;
-    const needles = keywords.map((keyword) => keyword.toLowerCase());
-    if (matchesAnyNeedle(title, needles) || matchesAnyNeedle(body.textContent, needles)) return true;
-    const attributes2 = ["href", "src", "data-src", "data-onebox-src", "srcset", "alt", "title"];
-    const selector2 = attributes2.map((name) => `[${name}]`).join(", ");
-    for (const node of body.querySelectorAll(selector2)) {
-      for (const attribute of attributes2) {
-        if (matchesAnyNeedle(node.getAttribute(attribute), needles)) return true;
-      }
-    }
-    return false;
-  }
-  function scanRedPacketContent(body, found) {
-    function recordSignature(signature, shareParam = false) {
-      found.red.add(signature);
-      if (shareParam) found.lafiShareParam = true;
-    }
-    function addLink(value) {
-      const url = asURL(value);
-      const signature = appPacketSignature(url) ?? ldcUrlSignature(url);
-      if (signature) recordSignature(signature);
-      const id2 = linkPacket(url);
-      if (id2) recordSignature(lafiSignature(id2), hasLafiShareParam(url));
-    }
-    for (const frame of body.querySelectorAll("iframe")) {
-      const url = asURL(frame.getAttribute("data-src")) ?? asURL(frame.getAttribute("src"));
-      const signature = appPacketSignature(url, true);
-      if (signature) recordSignature(signature);
-    }
-    for (const node of body.querySelectorAll("a[href], [data-onebox-src]")) {
-      for (const attribute of ["href", "data-onebox-src"]) {
-        addLink(node.getAttribute(attribute));
-      }
-    }
-    for (const image2 of body.querySelectorAll("img[src], img[data-src], img[srcset], picture source[srcset]")) {
-      const sources = [
-        image2.getAttribute("src"),
-        image2.getAttribute("data-src"),
-        ...(image2.getAttribute("srcset") ?? "").split(",").map((value) => value.trim().split(/\s+/)[0])
-      ];
-      for (const source of sources) {
-        const url = asURL(source);
-        const signature = ldcUrlSignature(url, true);
-        if (signature) {
-          recordSignature(signature);
-          found.unsnowCards.set(signature, url.origin + url.pathname);
-        } else if (forumCardUrl.test(source)) {
-          const packet = ldcUrlSignature(asURL(image2.closest("a[href]")?.getAttribute("href")));
-          if (packet && !found.unsnowCards.has(packet)) found.unsnowCards.set(packet, source);
-        }
-        const id2 = linkPacket(url, true);
-        if (id2) recordSignature(lafiSignature(id2), hasLafiShareParam(url));
-      }
-    }
-    scanTextLinks(body, redTextStart, addLink, "pre, code:not(pre code), p, li");
-    if (!body.textContent.includes("口令")) return;
-    for (const br of body.querySelectorAll("br")) br.replaceWith("\n");
-    for (const image2 of body.querySelectorAll("img.emoji[alt]")) image2.replaceWith(image2.alt);
-    for (const block of body.querySelectorAll("pre, p, li, div, td")) {
-      if (block.querySelector("pre, p, li, div, td") && ![...block.childNodes].some((node) => node.nodeType === 3 && node.nodeValue.trim())) continue;
-      for (const match of block.textContent.matchAll(packetText)) {
-        if (visibleEmoji.test(match[1])) recordSignature(lafiSignature(match[1]));
-      }
-    }
-  }
-  function scanCdkLinks(body, found) {
-    function add(value) {
-      const id2 = cdkId(asURL(value));
-      if (id2) found.add(id2);
-    }
-    for (const node of body.querySelectorAll("a[href], [data-onebox-src]")) {
-      for (const attribute of ["href", "data-onebox-src"]) {
-        add(node.getAttribute(attribute));
-      }
-    }
-    scanTextLinks(body, cdkTextStart, add);
-  }
-  function hasLotteryLink(body) {
-    let found = false;
-    function add(value) {
-      const url = asURL(value);
-      if (url?.origin === lotteryOrigin && !url.username && !url.password) found = true;
-    }
-    for (const node of body.querySelectorAll("a[href], [data-onebox-src]")) {
-      for (const attribute of ["href", "data-onebox-src"]) add(node.getAttribute(attribute));
-    }
-    scanTextLinks(body, lotteryTextStart, add, "pre, code:not(pre code), p, li");
-    return found;
-  }
-  function findForumDistributions(cooked, {
-    red,
-    redSiteLinks,
-    redSiteKeywords,
-    title = "",
-    cdk,
-    lottery
-  } = {}) {
-    const found = { red: /* @__PURE__ */ new Set(), unsnowCards: /* @__PURE__ */ new Map(), lafiShareParam: false, redSiteLink: false, cdk: /* @__PURE__ */ new Set(), lottery: false };
-    if (typeof cooked !== "string") return found;
-    const keywords = redSiteLinks ? normalizeRedPacketNoticeKeywords(redSiteKeywords ?? DEFAULT_RED_PACKET_NOTICE_KEYWORDS) : [];
-    const hasStrictRed = red && (cooked.includes(ldcPacketApp) || /<iframe\b|hb\.lafi\.sh|hb\.unsnow\.org|🧧|口令/i.test(cooked));
-    const hasRedKeywords = redSiteLinks && keywords.length > 0;
-    const hasCdk = cdk && /cdk\.linux\.do/i.test(cooked);
-    const hasLottery = lottery && /lottery/i.test(cooked);
-    if (!hasStrictRed && !hasRedKeywords && !hasCdk && !hasLottery) return found;
-    const template = document.createElement("template");
-    template.innerHTML = cooked;
-    const body = template.content;
-    body.querySelectorAll("aside.quote, blockquote, [hidden], [aria-hidden='true'], [inert]").forEach((node) => node.remove());
-    if (hasCdk) scanCdkLinks(body, found.cdk);
-    if (hasLottery) found.lottery = hasLotteryLink(body);
-    if (hasRedKeywords) found.redSiteLink = hasRedPacketNoticeKeyword(body, title, keywords);
-    if (hasStrictRed) scanRedPacketContent(body, found);
-    return found;
-  }
-
   // src/features/red-packets/feed.js
   var maxSeen = 1600;
   var id = (value) => Number.isSafeInteger(value) && value > 0;
@@ -18457,6 +19413,7 @@ ${text2}
     const notice = { id: post.id, topicId: post.topicId, floor: post.floor, title: title ? title.slice(0, 240) : "话题 #" + post.topicId };
     if (post.source === "cdk") notice.source = "cdk";
     if (post.source === "red-site") notice.source = "red-site";
+    if (post.source === "red-possible") notice.source = "red-possible";
     if (post.source === "lottery") {
       if (post.floor !== 1) return null;
       notice.id = post.topicId;
@@ -18572,7 +19529,7 @@ ${text2}
         cdk: false,
         lottery: false
       });
-      const needsSite = found.redSiteLink && !seen.has("red-site-post:" + post.id);
+      const needsSite = !enabled2.red && found.redSiteLink && !seen.has("red-site-post:" + post.id);
       for (const key of found.red) {
         if (!needsSite && (!enabled2.red || seen.has(key))) continue;
         if (inspectLafi && key.startsWith("lafi:")) candidates.set(key, null);
@@ -18607,27 +19564,40 @@ ${text2}
         cdk: !!cdk,
         lottery: scanLottery
       });
-      const newRedKeys = !!red && enabled2.red ? foundNewKeys(red, post.id, found.red) : [];
+      const possible = !found.red.size && found.possibleRed.size > 0;
+      const keys = possible ? [...found.possibleRed].map((key) => key ?? "red-post:" + post.id) : [...found.red];
+      const newRedKeys = enabled2.red ? foundNewKeys(red, post.id, keys) : [];
       const redNew = newRedKeys.length > 0;
       const redSiteLinkNew = !!red && enabled2.redSiteLinks && found.redSiteLink && foundNew(red, post.id, ["red-site-post:" + post.id]);
       const cdkNew = !!cdk && foundNew(cdk, post.id, found.cdk);
       const lotteryNew = scanLottery && found.lottery && foundNew(lottery, post.id, [String(notice.topicId)]);
       if (!redNew && !redSiteLinkNew && !cdkNew && !lotteryNew) continue;
-      const canInferFromText = hasTypeBlocking && found.red.size === 1 && !found.unsnowCards.size;
+      const canInferFromText = hasTypeBlocking && keys.length === 1 && !found.unsnowCards.size;
       const bodyText = hasBlockRules || canInferFromText ? extractVisiblePostText(post.cooked) : "";
       const isBlocked = (key) => {
         const meta = activityMeta?.get(key);
         if (meta) return matchBlockedRedPacketType(meta, blockedTypes);
+        const mode = found.unsnowModes.get(key);
+        if (mode) return matchBlockedUnsnowLink(mode, blockedTypes);
         if (!canInferFromText) return false;
-        if (inspectUnsnow && key.startsWith("app:")) {
+        if (inspectUnsnow && (key.startsWith("app:") || key.startsWith("unsnow:"))) {
           return matchBlockedUnsnowLink(bodyText + "\n" + notice.title, blockedTypes);
         }
         return inspectLafi && key.startsWith("lafi:") && matchBlockedRedPacketFallback({ hasShareParam: found.lafiShareParam, visibleText: bodyText }, blockedTypes);
       };
-      const redAllowed = redNew && (!hasTypeBlocking || newRedKeys.some((key) => !isBlocked(key)));
-      const redSiteAllowed = redSiteLinkNew && !(hasTypeBlocking && found.red.size && [...found.red].every(isBlocked));
+      if (enabled2.red && redSiteLinkNew) {
+        for (const key of keys) if (red.seen.delete("blocked:" + key)) newRedKeys.push(key);
+      }
+      let redAllowed = false;
+      for (const key of newRedKeys) {
+        if (hasTypeBlocking && isBlocked(key)) red.seen.add("blocked:" + key);
+        else redAllowed = true;
+      }
+      const redSiteAllowed = redSiteLinkNew && (!keys.length || !enabled2.red && keys.some((key) => !isBlocked(key)));
       if ((redAllowed || redSiteAllowed) && (!hasBlockRules || !isNoticeBlocked(notice, blockRules, bodyText))) {
-        discoveries.push(redAllowed ? notice : cleanNotice({ ...notice, source: "red-site" }));
+        if (!redAllowed) notice.source = "red-site";
+        else if (possible) notice.source = "red-possible";
+        discoveries.push(notice);
       }
       if (cdkNew) {
         const cdkNotice = { ...notice, source: "cdk" };
@@ -18718,13 +19688,13 @@ ${text2}
     return withDiscoveries(state, seen, discoveries, now);
   }
   function scanRedPacketSquare(state, items, now, enabled2, blockRules = [], activityMeta = null) {
-    const changed = state.square.ready !== true;
-    return scanSquareItems(changed ? { ...state, square: { ready: true } } : state, {
+    const changed2 = state.square.ready !== true;
+    return scanSquareItems(changed2 ? { ...state, square: { ready: true } } : state, {
       items,
       source: "square",
       ready: state.square.ready,
       signature: (id2) => lafiSignature(squarePacketCode(id2))
-    }, now, changed, enabled2, blockRules, activityMeta);
+    }, now, changed2, enabled2, blockRules, activityMeta);
   }
 
   // src/features/red-packets/monitor.js
@@ -18893,11 +19863,13 @@ ${text2}
     blockRules = () => [],
     view,
     sound,
-    notify: notify2
+    notify: notify2,
+    notifyDesktop
   }) {
     const lifetime = new AbortController();
     const lastIssues = /* @__PURE__ */ new Map();
     let session, timer, job, away = false, storageBlocked = false;
+    let sessionRetryMs = 0;
     let localActivityAt = Date.now(), lastActivityWriteAt = 0, lastAfkMultiplier = 1;
     const activityLookupRetryAt = /* @__PURE__ */ new Map();
     function readSharedActivityAt(now) {
@@ -18933,7 +19905,7 @@ ${text2}
         } catch {
         }
       }
-      if (wasAfk && notifyLeader) sync();
+      if (wasAfk && notifyLeader) sync2();
     }
     if (Date.now() - readSharedActivityAt(Date.now()) >= activityWriteGapMs) {
       lastActivityWriteAt = localActivityAt;
@@ -18968,7 +19940,7 @@ ${text2}
       void navigator.locks.request(target.leaderKey, { signal }, () => {
         if (target.leader !== state || signal.aborted || !current(target)) return;
         state.active = true;
-        sync();
+        sync2();
         return hold;
       }).catch(() => {
       }).finally(() => {
@@ -18978,6 +19950,7 @@ ${text2}
     }
     function reset() {
       clearTimeout(timer);
+      sessionRetryMs = 0;
       job?.controller.abort();
       releaseLeader(session);
       session?.controller.abort();
@@ -19060,7 +20033,7 @@ ${text2}
         });
       }
     }
-    function present(target, notice) {
+    function present(target, notice, { discovered: discovered2 = false } = {}) {
       if (!notice || notice.serial <= target.serial || !current(target)) return;
       target.serial = notice.serial;
       if (notice.at < target.startedAt || notice.at + maxNoticeDeliveryAge < Date.now()) return;
@@ -19069,6 +20042,7 @@ ${text2}
       const now = Date.now();
       for (const post of posts) target.recentPresented.set(noticeKey(post), now);
       view.show(posts);
+      if (discovered2) posts.forEach(notifyDesktop);
       const hasAudibleNotice = () => sound.ready && posts.some((post) => post.source !== "cdk" && post.source !== "lottery" && noticeAllowed(post));
       if (!hasAudibleNotice()) return;
       const key = target.key + ":sound";
@@ -19098,7 +20072,7 @@ ${text2}
       }
       return next;
     }
-    function sync() {
+    function sync2() {
       clearTimeout(timer);
       if (lifetime.signal.aborted || away || storageBlocked) return;
       view.keepNotices(noticeAllowed);
@@ -19128,9 +20102,11 @@ ${text2}
         }
       }
       if (!session) {
-        timer = setTimeout(sync, 5e3);
+        sessionRetryMs = Math.min(sessionRetryMs ? sessionRetryMs * 2 : 5e3, 6e4);
+        timer = setTimeout(sync2, sessionRetryMs);
         return;
       }
+      sessionRetryMs = 0;
       try {
         syncStoredNotices(session, readStoredNotices(read(session.noticesKey)));
         const next = nextSource(session, true);
@@ -19150,7 +20126,7 @@ ${text2}
       for (const [key, cardUrl] of candidates) {
         const cached2 = cache.get(key);
         if (cached2 && !needsActivityDetailForSquareItem(cached2, blockedTypes)) continue;
-        const origin = cardUrl ? new URL(cardUrl).origin : lafiOrigin2;
+        const origin = cardUrl ? new URL(cardUrl).origin : lafiOrigin;
         if (Date.now() < (activityLookupRetryAt.get(origin) ?? 0)) continue;
         const uuid3 = cardUrl ? null : decodeSquarePacketCode(key.slice(5));
         if (!cardUrl && !uuid3) continue;
@@ -19225,20 +20201,19 @@ ${text2}
       const activityMeta = await resolveActivityMeta(source, feed, page, options2, signal);
       if (signal.aborted || !current(target)) return null;
       const updated = source.scan(feed, page, Date.now(), options2, blockRules(), activityMeta);
+      const discovered2 = updated.notice !== feed.notice;
       if (updated !== feed) {
         save(target.key, updated);
-        if (updated.notice && updated.notice !== feed.notice) {
-          appendStoredNotices(target, updated.notice.posts);
-        }
+        if (discovered2) appendStoredNotices(target, updated.notice.posts);
       }
       if (gate.problem) save(source.key, { lastStart: gate.lastStart });
-      present(target, updated.notice);
+      present(target, updated.notice, { discovered: discovered2 });
       return { lastStart: gate.lastStart };
     }
     async function poll() {
       const target = session;
       if (!target || !target.leader?.active || job || !current(target)) {
-        sync();
+        sync2();
         return;
       }
       job = { controller: new AbortController(), source: null };
@@ -19256,16 +20231,16 @@ ${text2}
         if (!signal.aborted) storageFailure();
       } finally {
         job = null;
-        sync();
+        sync2();
       }
     }
     function storageChanged(event) {
       if (storageBlocked || away) return;
       if (event.key === activityKey) {
-        if (lastAfkMultiplier > 1) sync();
+        if (lastAfkMultiplier > 1) sync2();
         return;
       }
-      if (event.key == null || [requestKey, squareRequestKey, lotteryRequestKey].includes(event.key)) sync();
+      if (event.key == null || [requestKey, squareRequestKey, lotteryRequestKey].includes(event.key)) sync2();
       if (session && event.key === session.key) {
         present(session, readRedPacketFeed(parse2(event.newValue)).notice);
       }
@@ -19281,14 +20256,14 @@ ${text2}
     window.addEventListener("touchstart", () => recordActivity(), passiveOptions);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) recordActivity({ notifyLeader: false });
-      sync();
+      sync2();
     }, options);
     window.addEventListener("focus", () => {
       recordActivity({ notifyLeader: false });
-      sync();
+      sync2();
     }, options);
-    window.addEventListener("online", sync, options);
-    window.addEventListener("offline", sync, options);
+    window.addEventListener("online", sync2, options);
+    window.addEventListener("offline", sync2, options);
     window.addEventListener("storage", storageChanged, options);
     window.addEventListener("pagehide", () => {
       away = true;
@@ -19297,10 +20272,10 @@ ${text2}
     window.addEventListener("pageshow", () => {
       away = false;
       recordActivity({ notifyLeader: false });
-      sync();
+      sync2();
     }, options);
     return {
-      sync,
+      sync: sync2,
       dismissNotices,
       destroy() {
         lifetime.abort();
@@ -19323,11 +20298,37 @@ ${text2}
   function badgeIcon(kind) {
     return uiIcon(BADGE_ICON_NAMES[kind] || "redPacket", "badge-svg", 1.75);
   }
+  function noticeTarget(post) {
+    if (post.source === "square") return { label: "红包广场 · LDC", href: squarePacketUrl(post.id) };
+    const href = "/t/topic/" + post.topicId + "/" + post.floor;
+    if (post.source === "lottery") return { label: "发现抽奖 · 首帖", href };
+    const kind = post.source === "cdk" ? "CDK 发放" : post.source === "red-site" ? "红包关键词" : post.source === "red-possible" ? "疑似红包" : "发现红包";
+    return { label: kind + " · 第 " + post.floor + " 楼", href };
+  }
+  function showDesktopNotification(post) {
+    if (typeof GM_notification !== "function") return;
+    const { label, href } = noticeTarget(post);
+    const url = new URL(href, location.origin).href;
+    try {
+      GM_notification({
+        title: "LD Tweaks · " + label,
+        text: post.title,
+        silent: true,
+        url,
+        // Violentmonkey uses onclick. Tampermonkey can still open url after a reload.
+        onclick(event) {
+          event?.preventDefault();
+          GM_openInTab(url, { active: true });
+        }
+      });
+    } catch {
+    }
+  }
   function createRedPacketNotices({ getTheme = () => "site", onDismiss = () => {
   } } = {}) {
     let host, stack, clearBar, clearButton, announcement;
     const windowThreshold = 40;
-    const gap = 9;
+    const gap2 = 9;
     const heights = /* @__PURE__ */ new Map();
     let notices = /* @__PURE__ */ new Map();
     let order = [], offsets = [0];
@@ -19389,7 +20390,7 @@ ${text2}
       }
       announcement.textContent = text2;
     }
-    function mount() {
+    function mount3() {
       if (host) return;
       host = element6("aside");
       host.id = "ld-tweaks-red-packet-notices";
@@ -19462,32 +20463,32 @@ ${text2}
       heights.delete(id2);
       order = [...notices.keys()];
       rebuildOffsets();
-      const card = cards.get(id2);
-      if (!card) return;
+      const card2 = cards.get(id2);
+      if (!card2) return;
       cards.delete(id2);
-      resize?.unobserve(card.node);
-      card.enterAnim = null;
-      delete card.node.dataset.entering;
+      resize?.unobserve(card2.node);
+      card2.enterAnim = null;
+      delete card2.node.dataset.entering;
       const finish = () => {
         const siblings = [...cards.values()].map((item) => item.node).filter((n) => n?.isConnected);
         if (animate && siblings.length && !reducedMedia?.matches) {
           if (notices.size >= 2) siblings.push(clearBar);
           flipNodes(siblings, () => {
-            card.node.remove();
+            card2.node.remove();
             syncClearBar();
             syncFits();
           }, { preset: "fluid" });
         } else {
-          card.node.remove();
+          card2.node.remove();
           syncClearBar();
           syncFits();
         }
         cleanupHost();
       };
-      if (animate && !reducedMedia?.matches && typeof card.node.animate === "function") {
-        card.node.inert = true;
-        card.node.dataset.leaving = "true";
-        const exit = springSurface(card.node, {
+      if (animate && !reducedMedia?.matches && typeof card2.node.animate === "function") {
+        card2.node.inert = true;
+        card2.node.dataset.leaving = "true";
+        const exit = springSurface(card2.node, {
           x: 34,
           y: 0,
           scale: 0.94,
@@ -19509,7 +20510,7 @@ ${text2}
       notices.clear();
       order = [];
       offsets = [0];
-      for (const card of cards.values()) card.enterAnim?.cancel();
+      for (const card2 of cards.values()) card2.enterAnim?.cancel();
       cards.clear();
       stack?.replaceChildren();
       cleanupHost();
@@ -19523,9 +20524,9 @@ ${text2}
       node.dataset.kind = kind;
       node.dataset.noticeId = id2;
       const link = element6("a", "target");
+      const { label, href } = noticeTarget(post);
       if (post.title) link.title = post.title;
-      if (square) link.href = squarePacketUrl(post.id);
-      else link.href = "/t/topic/" + post.topicId + "/" + post.floor;
+      link.href = href;
       if (square) {
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -19556,9 +20557,6 @@ ${text2}
       envelope.setAttribute("aria-hidden", "true");
       envelope.append(badgeIcon(lottery ? "lottery" : cdk ? "cdk" : "red"));
       const details = element6("span", "details");
-      let label = (cdk ? "CDK 发放" : post.source === "red-site" ? "红包关键词" : "发现红包") + " · 第 " + post.floor + " 楼";
-      if (lottery) label = "发现抽奖 · 首帖";
-      if (square) label = "红包广场 · LDC";
       details.append(element6("span", "label", label), element6("strong", "title", post.title));
       const go = element6("span", "action-btn go-btn");
       go.setAttribute("aria-hidden", "true");
@@ -19573,10 +20571,38 @@ ${text2}
       });
       let swipeStart = null;
       let swiped = false;
+      const endSwipe = (event) => {
+        window.removeEventListener("pointerup", endSwipe);
+        window.removeEventListener("pointercancel", endSwipe);
+        if (!swipeStart || event.pointerId !== swipeStart.id) return;
+        const dx = swipeStart.dx;
+        swipeStart = null;
+        if (!swiped) return;
+        delete node.dataset.swiping;
+        node.style.transform = "";
+        node.style.opacity = "";
+        if (dx >= 76) {
+          remove(id2, true);
+          onDismiss([id2]);
+        } else {
+          springSurface(node, { x: 0, y: 0, scale: 1, opacity: 1 }, {
+            from: { x: dx, y: 0, scale: 1, opacity: Math.max(0.2, 1 - dx / 200) },
+            preset: "snappy"
+          });
+        }
+        const swallow = (clickEvent) => {
+          clickEvent.preventDefault();
+          clickEvent.stopPropagation();
+        };
+        node.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(() => node.removeEventListener("click", swallow, true), 50);
+      };
       node.addEventListener("pointerdown", (event) => {
         if (event.button !== 0 || event.target.closest(".dismiss")) return;
         swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0 };
         swiped = false;
+        window.addEventListener("pointerup", endSwipe);
+        window.addEventListener("pointercancel", endSwipe);
       });
       node.addEventListener("pointermove", (event) => {
         if (!swipeStart || event.pointerId !== swipeStart.id) return;
@@ -19603,30 +20629,6 @@ ${text2}
         node.style.transform = `translate3d(${clamped}px, 0, 0)`;
         node.style.opacity = String(Math.max(0.2, 1 - clamped / 200));
       });
-      const endSwipe = (event) => {
-        if (!swipeStart || event.pointerId !== swipeStart.id) return;
-        const dx = swipeStart.dx;
-        swipeStart = null;
-        if (!swiped) return;
-        delete node.dataset.swiping;
-        node.style.transform = "";
-        node.style.opacity = "";
-        if (dx >= 76) {
-          remove(id2, true);
-          onDismiss([id2]);
-        } else {
-          springSurface(node, { x: 0, y: 0, scale: 1, opacity: 1 }, {
-            from: { x: dx, y: 0, scale: 1, opacity: Math.max(0.2, 1 - dx / 200) },
-            preset: "snappy"
-          });
-        }
-        const swallow = (clickEvent) => {
-          clickEvent.preventDefault();
-          clickEvent.stopPropagation();
-        };
-        node.addEventListener("click", swallow, { capture: true, once: true });
-        setTimeout(() => node.removeEventListener("click", swallow, true), 50);
-      };
       node.addEventListener("pointerup", endSwipe);
       node.addEventListener("pointercancel", endSwipe);
       node.append(link, dismiss);
@@ -19672,21 +20674,21 @@ ${text2}
     }
     function rebuildOffsets() {
       offsets = [0];
-      for (const id2 of order) offsets.push(offsets.at(-1) + (heights.get(id2) || 72) + gap);
+      for (const id2 of order) offsets.push(offsets.at(-1) + (heights.get(id2) || 72) + gap2);
     }
     function measure() {
       if (!stack) return;
       syncFits();
       if (order.length <= windowThreshold) return;
-      let changed = false;
+      let changed2 = false;
       for (const [id2, { node }] of cards) {
         const height = node.offsetHeight;
         if (height && height !== heights.get(id2)) {
           heights.set(id2, height);
-          changed = true;
+          changed2 = true;
         }
       }
-      if (changed) {
+      if (changed2) {
         const top = stack.scrollTop;
         const first = indexAt(top);
         const offset = top - offsets[first];
@@ -19701,30 +20703,30 @@ ${text2}
       const to = large ? Math.min(order.length, indexAt(top + (stack.clientHeight || 720)) + 5) : order.length;
       const atEnd = large && to === order.length && stack.scrollTop > 0 && stack.scrollHeight - stack.clientHeight - stack.scrollTop <= 1;
       const visible = new Set(order.slice(from, to));
-      for (const [id2, card] of cards) {
+      for (const [id2, card2] of cards) {
         if (visible.has(id2)) continue;
-        resize?.unobserve(card.node);
-        card.enterAnim?.cancel();
-        card.node.remove();
+        resize?.unobserve(card2.node);
+        card2.enterAnim?.cancel();
+        card2.node.remove();
         cards.delete(id2);
       }
       if (from) {
-        topSpace.style.height = offsets[from] - gap + "px";
+        topSpace.style.height = offsets[from] - gap2 + "px";
         if (!topSpace.isConnected) stack.prepend(topSpace);
       } else topSpace.remove();
       if (to < order.length) {
-        bottomSpace.style.height = offsets.at(-1) - offsets[to] - gap + "px";
+        bottomSpace.style.height = offsets.at(-1) - offsets[to] - gap2 + "px";
         if (!bottomSpace.isConnected) stack.append(bottomSpace);
       } else bottomSpace.remove();
       let cursor = nextActive(from ? topSpace.nextElementSibling : stack.firstElementChild);
       for (const id2 of visible) {
-        let card = cards.get(id2);
-        if (!card) {
-          card = createCard(notices.get(id2), id2);
-          cards.set(id2, card);
-          resize?.observe(card.node);
+        let card2 = cards.get(id2);
+        if (!card2) {
+          card2 = createCard(notices.get(id2), id2);
+          cards.set(id2, card2);
+          resize?.observe(card2.node);
         }
-        if (card.node !== cursor) stack.insertBefore(card.node, cursor);
+        if (card2.node !== cursor) stack.insertBefore(card2.node, cursor);
         else cursor = nextActive(cursor.nextElementSibling);
       }
       if (atEnd) stack.scrollTop = stack.scrollHeight;
@@ -19736,7 +20738,7 @@ ${text2}
         clear();
         return;
       }
-      mount();
+      mount3();
       let top = stack.scrollTop;
       const first = indexAt(top);
       let anchor = first;
@@ -19753,7 +20755,7 @@ ${text2}
     }
     function show(posts, { animate = true, announce = true } = {}) {
       if (!posts.length) return;
-      mount();
+      mount3();
       const fresh = /* @__PURE__ */ new Map();
       for (const post of posts) {
         const id2 = noticeKey(post);
@@ -19767,9 +20769,9 @@ ${text2}
         updateOrder(new Map([...fresh].reverse().concat([...notices])));
         if (shouldAnimate) {
           for (const id2 of fresh.keys()) {
-            const card = cards.get(id2);
-            if (typeof card.node.animate === "function") card.node.dataset.entering = "true";
-            added.push(card);
+            const card2 = cards.get(id2);
+            if (typeof card2.node.animate === "function") card2.node.dataset.entering = "true";
+            added.push(card2);
           }
         }
       };
@@ -19780,8 +20782,8 @@ ${text2}
         insertAll();
       }
       if (shouldAnimate && added.length) {
-        added.toReversed().forEach((card, index) => {
-          const { node } = card;
+        added.toReversed().forEach((card2, index) => {
+          const { node } = card2;
           const anim = springSurface(node, {
             x: 0,
             y: 0,
@@ -19797,15 +20799,15 @@ ${text2}
             delete node.dataset.entering;
             return;
           }
-          card.enterAnim = anim;
+          card2.enterAnim = anim;
           anim.finished?.then(() => {
-            if (card.enterAnim !== anim) return;
-            card.enterAnim = null;
+            if (card2.enterAnim !== anim) return;
+            card2.enterAnim = null;
             delete node.dataset.entering;
             anim.cancel();
           }, () => {
-            if (card.enterAnim === anim) {
-              card.enterAnim = null;
+            if (card2.enterAnim === anim) {
+              card2.enterAnim = null;
               delete node.dataset.entering;
             }
           });
@@ -19814,7 +20816,7 @@ ${text2}
       if (!announce) return;
       if (posts.length === 1) {
         const [post] = posts;
-        const label = post.source === "lottery" ? "发现抽奖" : post.source === "cdk" ? "发现 CDK 发放" : post.source === "red-site" ? "命中红包关键词" : "发现红包";
+        const label = post.source === "lottery" ? "发现抽奖" : post.source === "cdk" ? "发现 CDK 发放" : post.source === "red-site" ? "命中红包关键词" : post.source === "red-possible" ? "疑似红包" : "发现红包";
         if (post.source === "square") {
           announceText("红包广场发现 LDC 红包，" + post.title);
         } else {
@@ -19925,10 +20927,10 @@ ${text2}
       },
       play() {
         if (!this.ready) return;
-        const start = audio.currentTime + 0.015;
+        const start2 = audio.currentTime + 0.015;
         for (const { frequency, offset, tail } of notes) {
-          bellVoice(audio, start + offset, frequency, 0.095, tail);
-          bellVoice(audio, start + offset, frequency * 2.01, 0.018, tail * 0.62);
+          bellVoice(audio, start2 + offset, frequency, 0.095, tail);
+          bellVoice(audio, start2 + offset, frequency * 2.01, 0.018, tail * 0.62);
         }
       }
     };
@@ -19945,12 +20947,18 @@ ${text2}
       onDismiss: (ids) => monitor?.dismissNotices(ids)
     });
     const sound = createRedPacketSound();
+    function notifyDesktop(post) {
+      const settings = settingsStore.value;
+      const category = alertCategoryForSource(post.source);
+      const enabled2 = category === "cdk" ? settings.cdkAlerts && settings.cdkDesktopNotification : category === "lottery" ? settings.lotteryAlerts && settings.lotteryDesktopNotification : settings.redPacketAlerts && settings.redPacketDesktopNotification;
+      if (enabled2) showDesktopNotification(post);
+    }
     function stop() {
       monitor?.destroy();
       monitor = null;
       sound.setEnabled(false);
     }
-    function sync() {
+    function sync2() {
       const settings = settingsStore.value;
       view.syncTheme?.();
       if (!settings.redPacketAlerts && !settings.redPacketSiteLinkAlerts && !settings.cdkAlerts && !settings.lotteryAlerts) {
@@ -19972,12 +20980,13 @@ ${text2}
         blockRules: () => settingsStore.value.alertBlockRulesEnabled ? settingsStore.value.alertBlockRules : [],
         view,
         sound,
-        notify: notify2
+        notify: notify2,
+        notifyDesktop
       });
       monitor.sync();
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       destroy() {
         unsubscribe();
@@ -19992,19 +21001,19 @@ ${text2}
   var control = "button, a[href], [role=button]";
   var generic = /^(?:btn|btn-flat|btn-default|btn-icon|btn-text|btn-icon-text|no-text|is-loading|ember-view)$/;
   function nativeAction(node) {
-    const button3 = node.matches(control) ? node : node.querySelector(control);
-    if (!button3) return null;
-    const icon = button3.querySelector("svg");
+    const button4 = node.matches(control) ? node : node.querySelector(control);
+    if (!button4) return null;
+    const icon = button4.querySelector("svg");
     const iconId = icon?.getAttribute("class")?.match(/\bd-icon-([\w-]+)/)?.[1] || icon?.querySelector("use")?.getAttribute("href")?.slice(1);
-    const label = button3.textContent.trim() || button3.getAttribute("aria-label") || button3.title || iconId;
+    const label = button4.textContent.trim() || button4.getAttribute("aria-label") || button4.title || iconId;
     let id2;
-    if (button3.matches(".insert-quote")) id2 = "quote";
-    else if (button3.matches(".quote-edit-label")) id2 = "edit";
-    else if (button3.matches(".copy-quote")) id2 = "copy-quote";
+    if (button4.matches(".insert-quote")) id2 = "quote";
+    else if (button4.matches(".quote-edit-label")) id2 = "edit";
+    else if (button4.matches(".copy-quote")) id2 = "copy-quote";
     else if (iconId === "fab-x-twitter" || iconId === "fab-twitter") id2 = "share-x";
     else if (iconId === "envelope") id2 = "share-email";
     else {
-      const key = button3.dataset.action || [...button3.classList].find((name) => !generic.test(name)) || iconId || label;
+      const key = button4.dataset.action || [...button4.classList].find((name) => !generic.test(name)) || iconId || label;
       if (!key) return null;
       id2 = "native:" + Array.from(key, (char) => /[\w-]/.test(char) ? char : "." + char.codePointAt(0).toString(16)).join("");
     }
@@ -20031,7 +21040,7 @@ ${text2}
       bar = document.querySelector(toolbar);
       refresh();
     }
-    function changed(records) {
+    function changed2(records) {
       if (bar && !bar.isConnected) return findBar();
       for (const { target, addedNodes, removedNodes } of records) {
         if (bar?.parentElement.contains(target)) {
@@ -20055,11 +21064,11 @@ ${text2}
       if (stop) return refresh();
       const portal = document.getElementById("d-menu-portals");
       if (portal) {
-        const observer3 = new MutationObserver(changed);
-        observer3.observe(portal, { childList: true, subtree: true });
-        stop = () => observer3.disconnect();
+        const observer4 = new MutationObserver(changed2);
+        observer4.observe(portal, { childList: true, subtree: true });
+        stop = () => observer4.disconnect();
       } else {
-        stop = subscribePostMutations({ onRecords: changed });
+        stop = subscribePostMutations({ onRecords: changed2 });
       }
       findBar();
     }
@@ -20080,22 +21089,22 @@ ${text2}
 
   // src/features/selection-actions/result.js
   function showResult({ title, text: text2, anchor, close, notify: notify2 }) {
-    const host = el2("div");
+    const host = el("div");
     host.id = "ldt-selection-result";
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, result_default]);
-    const panel = el2("section");
+    const panel = el("section");
     panel.setAttribute("popover", "manual");
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", title);
-    const header = el2("header");
-    const copy = el2("button");
-    copy.append(uiIcon("clipboard"), el2("span", "", "复制"));
-    const dismiss = el2("button");
+    const header = el("header");
+    const copy = el("button");
+    copy.append(uiIcon("clipboard"), el("span", "", "复制"));
+    const dismiss = el("button");
     dismiss.setAttribute("aria-label", "关闭");
     dismiss.append(uiIcon("close"));
-    header.append(el2("strong", "", title), copy, dismiss);
-    const output = el2("pre", "", text2);
+    header.append(el("strong", "", title), copy, dismiss);
+    const output = el("pre", "", text2);
     output.tabIndex = 0;
     panel.append(header, output);
     shadow.append(panel);
@@ -20130,8 +21139,8 @@ ${text2}
       if (host.isConnected) notify2(ok ? "已复制" : "复制失败，请选中结果手动复制。");
     });
     dismiss.addEventListener("click", close);
-    const events = new AbortController();
-    const { signal } = events;
+    const events2 = new AbortController();
+    const { signal } = events2;
     document.addEventListener("pointerdown", (event) => {
       if (!event.composedPath().includes(host)) close();
     }, { signal, capture: true });
@@ -20147,7 +21156,7 @@ ${text2}
     viewport?.addEventListener("resize", position, { signal });
     viewport?.addEventListener("scroll", position, { signal });
     return () => {
-      events.abort();
+      events2.abort();
       unsubscribe();
       hideTopLayer(panel);
       host.remove();
@@ -20156,22 +21165,22 @@ ${text2}
 
   // src/features/selection-actions/index.js
   function decodeButton(text2, run) {
-    const button3 = el2("button", "btn btn-flat btn-icon-text");
-    button3.type = "button";
-    button3.title = decodeLabel + " · LD Tweaks 插件";
-    button3.setAttribute("aria-label", button3.title);
-    button3.dataset.ldtSelection = "base64";
-    button3.style.cssText = "position:relative;min-width:0;padding-inline-end:.4em";
+    const button4 = el("button", "btn btn-flat btn-icon-text");
+    button4.type = "button";
+    button4.title = decodeLabel + " · LD Tweaks 插件";
+    button4.setAttribute("aria-label", button4.title);
+    button4.dataset.ldtSelection = "base64";
+    button4.style.cssText = "position:relative;min-width:0;padding-inline-end:.4em";
     const icon = document.getElementById("code")?.localName === "symbol" ? forumIcon("code") : uiIcon("spark", "d-icon");
     icon.style.cssText = "flex:none;width:1em;height:1em;color:color-mix(in srgb,var(--tertiary) 80%,var(--primary))";
-    const label = el2("span", "d-button-label", decodeLabel);
+    const label = el("span", "d-button-label", decodeLabel);
     label.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
     const badge = uiIcon("spark", "ldt-selection-source");
     badge.style.cssText = "position:absolute;top:.18em;right:.2em;width:.5em;height:.5em;fill:currentColor;color:var(--tertiary)";
-    button3.append(icon, label, badge);
-    button3.addEventListener("mousedown", (event) => event.preventDefault());
-    button3.addEventListener("click", () => run(text2, button3.getBoundingClientRect()));
-    return button3;
+    button4.append(icon, label, badge);
+    button4.addEventListener("mousedown", (event) => event.preventDefault());
+    button4.addEventListener("click", () => run(text2, button4.getBoundingClientRect()));
+    return button4;
   }
   function decorate(bar, selection, saved, run) {
     const context = { ...selection, decoded: decodeBase64(selection.text) };
@@ -20191,19 +21200,19 @@ ${text2}
     }
     if (saved.length) style(bar, "reading-flow", "flex-visual");
     for (const node of bar.children) {
-      const action = nativeAction(node);
-      if (!action) continue;
-      rememberAction(action.id, action.label);
-      if (!allowed(action.id)) style(node, "display", "none");
-      else order(node, action.id);
+      const action2 = nativeAction(node);
+      if (!action2) continue;
+      rememberAction(action2.id, action2.label);
+      if (!allowed(action2.id)) style(node, "display", "none");
+      else order(node, action2.id);
     }
     const quote = bar.parentElement;
     const menu = quote.closest('[data-identifier="post-text-selection-toolbar"], .fk-d-menu');
     if (allowed("base64")) {
-      const button3 = decodeButton(context.decoded, run);
-      order(button3, "base64");
-      bar.append(button3);
-      undo.push(() => button3.remove());
+      const button4 = decodeButton(context.decoded, run);
+      order(button4, "base64");
+      bar.append(button4);
+      undo.push(() => button4.remove());
       if (menu) style(menu, "max-width", "min(600px, 100dvw - 20px)");
       style(quote, "min-width", "0");
     } else if (![...bar.children].some((node) => !node.hidden && node.style.display !== "none") && !quote.querySelector(".extra > *")) {
@@ -20222,7 +21231,7 @@ ${text2}
       window.getSelection().removeAllRanges();
       result = showResult({ title: decodeLabel, text: text2, anchor, close: closeResult, notify: notify2 });
     }
-    function sync(settings = settingsStore.value, changed) {
+    function sync2(settings = settingsStore.value, changed2) {
       if (!settings.selectionToolbar) {
         toolbar2?.destroy();
         toolbar2 = null;
@@ -20232,10 +21241,10 @@ ${text2}
           closeResult();
           return decorate(bar, selection, settingsStore.value.selectionActions, run);
         });
-      } else if (changed?.has("selectionActions")) toolbar2.refresh();
+      } else if (changed2?.has("selectionActions")) toolbar2.refresh();
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       beforeOpenSettings: closeResult,
       destroy() {
@@ -20276,10 +21285,10 @@ ${text2}
         entered.delete(number);
         missed.delete(number);
       }
-      for (const [number, start] of entered) {
+      for (const [number, start2] of entered) {
         if (visible.has(number)) continue;
         entered.delete(number);
-        const duration = Math.floor(now - start);
+        const duration = Math.floor(now - start2);
         if (duration >= minimum) missed.set(number, (missed.get(number) ?? 0) + duration);
       }
       for (const number of visible) {
@@ -20327,7 +21336,7 @@ ${text2}
   // src/features/short-read/index.js
   function initializeShortReadDetection({ settingsStore }) {
     let minimum = 0, stop;
-    function sync() {
+    function sync2() {
       const { shortReadDetection, shortReadMinimumMs } = settingsStore.value;
       const next = shortReadDetection ? Number(shortReadMinimumMs) : 0;
       if (next === minimum) return;
@@ -20346,8 +21355,8 @@ ${text2}
         stop = unsubscribe2;
       }
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return { destroy() {
       unsubscribe();
       stop?.();
@@ -20412,19 +21421,19 @@ ${text2}
   var tagsSlot = ".link-bottom-line, .topic-item-stats__category-tags, .main-link .bottom-row";
   var activitySlot = ".num.activity, .topic-last-activity";
   function createDetail() {
-    const host = el2("div");
+    const host = el("div");
     host.id = "ld-tweaks-age-detail";
     host.setAttribute("popover", "manual");
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, detail_default]);
-    const sheet = el2("div", "sheet");
+    const sheet = el("div", "sheet");
     sheet.hidden = true;
     sheet.setAttribute("role", "tooltip");
     shadow.append(sheet);
     const motion = createSurfaceTransition(sheet);
-    let active, locked, events, stopTheme;
+    let active, locked, events2, stopTheme;
     function hide(immediate = false) {
-      events?.abort();
+      events2?.abort();
       stopTheme?.();
       active?.setAttribute("aria-expanded", "false");
       active = null;
@@ -20433,23 +21442,23 @@ ${text2}
         host.remove();
       } });
     }
-    function show(button3, age, lock = false) {
-      if (active === button3) {
+    function show(button4, age, lock = false) {
+      if (active === button4) {
         if (lock && locked) hide();
         else if (lock) locked = true;
         return;
       }
       if (active) hide(true);
-      active = button3;
+      active = button4;
       locked = lock;
-      button3.setAttribute("aria-expanded", "true");
-      const title = el2("strong");
+      button4.setAttribute("aria-expanded", "true");
+      const title = el("strong");
       title.append(uiIcon("history"), `已发布 ${age.days} 天`);
       sheet.replaceChildren(title);
       for (const [name, value] of [["首次发布", age.published], ["最近活动", age.activity]]) {
         if (!value) continue;
-        const row = el2("div", "row");
-        row.append(el2("span", "", name), value.slice(0, 19));
+        const row = el("div", "row");
+        row.append(el("span", "", name), value.slice(0, 19));
         sheet.append(row);
       }
       const tone = () => {
@@ -20465,7 +21474,7 @@ ${text2}
       const dx = vp?.offsetLeft ?? 0, dy = vp?.offsetTop ?? 0;
       sheet.style.maxWidth = `${width - 20}px`;
       sheet.hidden = false;
-      const rect = button3.getBoundingClientRect();
+      const rect = button4.getBoundingClientRect();
       const box = clampFloatingBox({
         anchor: { left: rect.left - dx, top: rect.top - dy, bottom: rect.bottom - dy },
         width: sheet.offsetWidth,
@@ -20476,11 +21485,11 @@ ${text2}
       sheet.style.left = `${box.x + dx}px`;
       sheet.style.top = `${box.y + dy}px`;
       motion.show({ origin: box.origin, from: { y: box.flipY ? 5 : -5, scale: 0.97, opacity: 0 } });
-      events = new AbortController();
-      const opts = { capture: true, signal: events.signal };
+      events2 = new AbortController();
+      const opts = { capture: true, signal: events2.signal };
       const dismiss = () => hide();
       document.addEventListener("pointerdown", (event) => {
-        if (!button3.contains(event.target)) hide();
+        if (!button4.contains(event.target)) hide();
       }, opts);
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") hide();
@@ -20490,37 +21499,37 @@ ${text2}
       vp?.addEventListener("scroll", dismiss, opts);
       vp?.addEventListener("resize", dismiss, opts);
     }
-    function buttonFor(age, compact) {
-      const button3 = el2("button", "ldt-topic-age");
-      button3.type = "button";
-      button3.title = "";
-      button3.append(uiIcon("history"), compact ? age.compact : age.label);
-      button3.setAttribute("aria-expanded", "false");
-      button3.setAttribute("aria-label", [age.label, age.published, age.activity && "最近活动 " + age.activity].filter(Boolean).join("，"));
-      button3.addEventListener("pointerenter", (event) => {
-        if (event.pointerType === "mouse") show(button3, age);
+    function buttonFor2(age, compact) {
+      const button4 = el("button", "ldt-topic-age");
+      button4.type = "button";
+      button4.title = "";
+      button4.append(uiIcon("history"), compact ? age.compact : age.label);
+      button4.setAttribute("aria-expanded", "false");
+      button4.setAttribute("aria-label", [age.label, age.published, age.activity && "最近活动 " + age.activity].filter(Boolean).join("，"));
+      button4.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse") show(button4, age);
       });
-      button3.addEventListener("pointerleave", () => {
-        if (active === button3 && !locked) hide();
+      button4.addEventListener("pointerleave", () => {
+        if (active === button4 && !locked) hide();
       });
-      button3.addEventListener("focus", () => {
-        if (button3.matches(":focus-visible")) show(button3, age);
+      button4.addEventListener("focus", () => {
+        if (button4.matches(":focus-visible")) show(button4, age);
       });
-      button3.addEventListener("blur", () => {
-        if (active === button3) hide();
+      button4.addEventListener("blur", () => {
+        if (active === button4) hide();
       });
-      button3.addEventListener("click", (event) => {
+      button4.addEventListener("click", (event) => {
         event.stopPropagation();
-        show(button3, age, true);
+        show(button4, age, true);
       });
-      return button3;
+      return button4;
     }
-    return { buttonFor, hide, prune: () => {
+    return { buttonFor: buttonFor2, hide, prune: () => {
       if (active && !active.isConnected) hide(true);
     } };
   }
   function initializeTopicAge({ settingsStore }) {
-    const style = el2("style", "", age_default);
+    const style = el("style", "", age_default);
     style.id = "ld-tweaks-topic-age";
     let tip, unsubscribeRows, timer;
     const rendered = /* @__PURE__ */ new WeakMap();
@@ -20545,16 +21554,16 @@ ${text2}
           continue;
         }
         const key = [row.dataset.topicId, !!activity, age.label, age.days, age.activity, age.published].join("/");
-        let button3 = old;
+        let button4 = old;
         if (!old || rendered.get(old) !== key) {
-          button3 = tip.buttonFor(age, !!activity);
-          rendered.set(button3, key);
+          button4 = tip.buttonFor(age, !!activity);
+          rendered.set(button4, key);
           old?.remove();
         }
-        button3.toggleAttribute("data-accent", settings.topicAgeAccent);
-        if (button3.parentNode !== slot) {
-          slot.append(button3);
-          springSurface(button3, {}, { from: { x: -4, opacity: 0 }, preset: "snappy" });
+        button4.toggleAttribute("data-accent", settings.topicAgeAccent);
+        if (button4.parentNode !== slot) {
+          slot.append(button4);
+          springSurface(button4, {}, { from: { x: -4, opacity: 0 }, preset: "snappy" });
         }
       }
       tip.prune();
@@ -20575,8 +21584,8 @@ ${text2}
       for (const item of document.querySelectorAll(marker)) item.remove();
       style.remove();
     }
-    function sync(_, changed) {
-      if (changed && !["showTopicAge", "topicAgeDays", "topicAgeFormat", "topicAgePosition", "topicAgeAccent"].some((key) => changed.has(key))) return;
+    function sync2(_, changed2) {
+      if (changed2 && !["showTopicAge", "topicAgeDays", "topicAgeFormat", "topicAgePosition", "topicAgeAccent"].some((key) => changed2.has(key))) return;
       if (!settingsStore.value.showTopicAge) {
         if (tip) stop();
         return;
@@ -20593,8 +21602,8 @@ ${text2}
       }
       refresh();
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return { beforeOpenSettings: () => tip?.hide(true), destroy() {
       unsubscribe();
       stop();
@@ -20632,18 +21641,18 @@ ${text2}
       return null;
     }
   }
-  function listenToCreatedPosts(events, receive) {
-    if (typeof events?.on !== "function" || typeof events?.off !== "function") return () => {
+  function listenToCreatedPosts(events2, receive) {
+    if (typeof events2?.on !== "function" || typeof events2?.off !== "function") return () => {
     };
     try {
-      events.on("post:created", receive);
+      events2.on("post:created", receive);
     } catch {
       return () => {
       };
     }
     return () => {
       try {
-        events.off("post:created", receive);
+        events2.off("post:created", receive);
       } catch {
       }
     };
@@ -20683,8 +21692,8 @@ ${text2}
     if (!Number.isFinite(timeMs)) return "";
     const target = new Date(timeMs);
     if (!Number.isFinite(target.getTime())) return "";
-    const pad2 = (n) => String(n).padStart(2, "0");
-    const hhmm = `${pad2(target.getHours())}:${pad2(target.getMinutes())}`;
+    const pad3 = (n) => String(n).padStart(2, "0");
+    const hhmm = `${pad3(target.getHours())}:${pad3(target.getMinutes())}`;
     const now = new Date(nowMs2);
     if (target.getFullYear() === now.getFullYear() && target.getMonth() === now.getMonth() && target.getDate() === now.getDate()) {
       return hhmm;
@@ -21342,13 +22351,13 @@ ${text2}
       if (time === null || !current.snapshot) return;
       current.snapshot.hasPersonalState = true;
       current.snapshot.lastPosted = Math.max(current.snapshot.lastPosted ?? -Infinity, time);
-      sync();
+      sync2();
     }
-    function syncEvents(events) {
-      if (eventSource === events) return;
+    function syncEvents(events2) {
+      if (eventSource === events2) return;
       unlisten();
-      eventSource = events;
-      unlisten = listenToCreatedPosts(events, created);
+      eventSource = events2;
+      unlisten = listenToCreatedPosts(events2, created);
     }
     function readPersonalSnapshot(topic, viewerId) {
       let snapshot = snapshots.get(topic);
@@ -21528,9 +22537,9 @@ ${text2}
       if (timer && timerDelay === delayMs) return;
       if (timer) clearInterval(timer);
       timerDelay = delayMs;
-      timer = setInterval(sync, delayMs);
+      timer = setInterval(sync2, delayMs);
     }
-    function sync() {
+    function sync2() {
       if (!enabled2) return;
       if (document.hidden) {
         syncTimer();
@@ -21566,10 +22575,10 @@ ${text2}
       clearInterval(timer);
       timer = null;
       timerDelay = 0;
-      document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener("pageshow", sync);
-      window.removeEventListener("popstate", sync);
-      motionPreference?.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync2);
+      window.removeEventListener("pageshow", sync2);
+      window.removeEventListener("popstate", sync2);
+      motionPreference?.removeEventListener("change", sync2);
       unlisten();
       unlisten = () => {
       };
@@ -21584,11 +22593,11 @@ ${text2}
         if (enabled2) return;
         enabled2 = true;
         document.head.append(style);
-        document.addEventListener("visibilitychange", sync);
-        window.addEventListener("pageshow", sync);
-        window.addEventListener("popstate", sync);
-        motionPreference?.addEventListener("change", sync);
-        sync();
+        document.addEventListener("visibilitychange", sync2);
+        window.addEventListener("pageshow", sync2);
+        window.addEventListener("popstate", sync2);
+        motionPreference?.addEventListener("change", sync2);
+        sync2();
       },
       stop
     };
@@ -21600,12 +22609,12 @@ ${text2}
   // src/features/topic-cooldown/index.js
   function initializeTopicCooldown({ settingsStore }) {
     const controller = createTopicCooldown({ css: cooldown_default });
-    function sync() {
+    function sync2() {
       if (settingsStore.value.fixTopicCooldown) controller.start();
       else controller.stop();
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return { destroy() {
       unsubscribe();
       controller.stop();
@@ -21653,8 +22662,8 @@ ${text2}
         return (rect.left + rect.right) / 2;
       }
     }
-    for (const selector2 of [".post-stream", "#main-outlet .topic-area"]) {
-      const rect = visibleRect(document.querySelector(selector2));
+    for (const selector4 of [".post-stream", "#main-outlet .topic-area"]) {
+      const rect = visibleRect(document.querySelector(selector4));
       if (rect && rect.width >= 240) return (rect.left + rect.right) / 2;
     }
     return vp.left + vp.vw / 2;
@@ -21670,20 +22679,20 @@ ${text2}
     }
     return rects;
   }
-  function bottomSafeLimit(vp, margin, gap) {
+  function bottomSafeLimit(vp, margin, gap2) {
     let limit = vp.bottom - margin;
     const composer = document.querySelector("#reply-control");
     const rect = visibleRect(composer);
     if (rect && rect.top < vp.bottom && rect.top > vp.top + vp.vh * 0.25 && rect.height >= 28) {
-      limit = Math.min(limit, rect.top - gap);
+      limit = Math.min(limit, rect.top - gap2);
     }
     return limit;
   }
-  function overlapsObstacle(box, obstacle, gap) {
-    return box.left < obstacle.right + gap && box.right > obstacle.left - gap && box.top < obstacle.bottom + gap && box.bottom > obstacle.top - gap;
+  function overlapsObstacle(box, obstacle, gap2) {
+    return box.left < obstacle.right + gap2 && box.right > obstacle.left - gap2 && box.top < obstacle.bottom + gap2 && box.bottom > obstacle.top - gap2;
   }
-  function firstOverlap(box, obstacles, gap) {
-    return obstacles.find((obstacle) => overlapsObstacle(box, obstacle, gap)) || null;
+  function firstOverlap(box, obstacles, gap2) {
+    return obstacles.find((obstacle) => overlapsObstacle(box, obstacle, gap2)) || null;
   }
   function computeJumpBackPosition({
     pillWidth,
@@ -21694,7 +22703,7 @@ ${text2}
     drawers = [],
     bottomLimit,
     margin = 12,
-    gap = 10
+    gap: gap2 = 10
   }) {
     const minX = viewport.left + margin;
     const maxX = Math.max(minX, viewport.right - margin - pillWidth);
@@ -21705,30 +22714,30 @@ ${text2}
     const makeBox = (left, top) => ({ left, top, right: left + pillWidth, bottom: top + pillHeight });
     const tryHorizontalSides = (y, blocker, placement) => {
       const candidates = [];
-      const leftSide = Math.round(blocker.left - gap - pillWidth);
+      const leftSide = Math.round(blocker.left - gap2 - pillWidth);
       if (leftSide >= minX) candidates.push(leftSide);
-      const rightSide = Math.round(blocker.right + gap);
+      const rightSide = Math.round(blocker.right + gap2);
       if (rightSide <= maxX) candidates.push(rightSide);
       candidates.sort((a, b) => Math.abs(a - preferredX) - Math.abs(b - preferredX));
       for (const left of candidates) {
-        if (!firstOverlap(makeBox(left, y), drawers, gap)) {
+        if (!firstOverlap(makeBox(left, y), drawers, gap2)) {
           return { left, top: y, placement };
         }
       }
       return null;
     };
-    const topBlocker = firstOverlap(makeBox(preferredX, topY), drawers, gap);
+    const topBlocker = firstOverlap(makeBox(preferredX, topY), drawers, gap2);
     if (!topBlocker) return { left: preferredX, top: topY, placement: "top" };
     const topShifted = tryHorizontalSides(topY, topBlocker, "top");
     if (topShifted) return topShifted;
     const safeBottom = Number.isFinite(bottomLimit) ? bottomLimit : viewport.bottom - margin;
     const bottomY = Math.round(clamp2(safeBottom - pillHeight, topY, maxY));
-    const bottomBlocker = firstOverlap(makeBox(preferredX, bottomY), drawers, gap);
+    const bottomBlocker = firstOverlap(makeBox(preferredX, bottomY), drawers, gap2);
     if (!bottomBlocker) return { left: preferredX, top: bottomY, placement: "bottom" };
     const bottomShifted = tryHorizontalSides(bottomY, bottomBlocker, "bottom");
     if (bottomShifted) return bottomShifted;
-    const belowY = Math.round(topBlocker.bottom + gap);
-    if (belowY <= maxY && !firstOverlap(makeBox(preferredX, belowY), drawers, gap)) {
+    const belowY = Math.round(topBlocker.bottom + gap2);
+    if (belowY <= maxY && !firstOverlap(makeBox(preferredX, belowY), drawers, gap2)) {
       return { left: preferredX, top: belowY, placement: "top" };
     }
     return { left: preferredX, top: topY, placement: "top" };
@@ -22071,9 +23080,8 @@ ${text2}
       if (topicId !== currentTopic || filtered !== pausedForFilter || moved || hasPending) {
         evaluatePosition();
       }
-      if (pill && !pill.hidden) positionPill(true);
     }
-    function start() {
+    function start2() {
       if (active) return;
       active = true;
       if (!style.isConnected) document.head.append(style);
@@ -22118,7 +23126,7 @@ ${text2}
       style.remove();
     }
     return {
-      start,
+      start: start2,
       stop,
       trackJump,
       recordJumpFrom(floor) {
@@ -22141,12 +23149,12 @@ ${text2}
   // src/features/topic-jump-back/index.js
   function initializeTopicJumpBack({ settingsStore }) {
     const controller = createTopicJumpBack({ css: jump_back_default });
-    function sync() {
+    function sync2() {
       if (settingsStore.value.topicJumpBack) controller.start();
       else controller.stop();
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       trackJump: controller.trackJump,
       destroy() {
@@ -22200,7 +23208,7 @@ ${text2}
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = styleText;
-    const watched = /* @__PURE__ */ new Set();
+    const watched2 = /* @__PURE__ */ new Set();
     const offscreenItems = /* @__PURE__ */ new Set();
     let active = false;
     let unsubPosts = null;
@@ -22221,17 +23229,17 @@ ${text2}
       for (const item of [...offscreenItems]) revealItem(item);
     }
     function unwatchItem(item) {
-      if (!watched.delete(item)) return;
+      if (!watched2.delete(item)) return;
       io?.unobserve(item);
       revealItem(item);
     }
     function watchItem(item) {
-      if (!active || !io || !item?.isConnected || watched.has(item)) return;
-      watched.add(item);
+      if (!active || !io || !item?.isConnected || watched2.has(item)) return;
+      watched2.add(item);
       io.observe(item);
     }
     function pruneDisconnected() {
-      for (const item of [...watched]) {
+      for (const item of [...watched2]) {
         if (!item.isConnected || !item.parentElement?.classList?.contains("post-stream")) {
           unwatchItem(item);
         }
@@ -22251,7 +23259,7 @@ ${text2}
       pruneDisconnected();
       if (!io) return;
       io.disconnect();
-      for (const item of watched) {
+      for (const item of watched2) {
         if (item.isConnected) io.observe(item);
       }
     }
@@ -22292,7 +23300,7 @@ ${text2}
         delete document.documentElement.dataset.ldtTabHidden;
       }
     }
-    function start() {
+    function start2() {
       if (active || typeof IntersectionObserver !== "function") return;
       active = true;
       lastWindowWidth = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -22362,13 +23370,13 @@ ${text2}
       delete document.documentElement.dataset.ldtTabHidden;
       io?.disconnect();
       io = null;
-      for (const item of [...watched]) revealItem(item);
-      watched.clear();
+      for (const item of [...watched2]) revealItem(item);
+      watched2.clear();
       offscreenItems.clear();
       style.remove();
     }
     return {
-      start,
+      start: start2,
       stop,
       revealAll,
       rearm: scheduleRearm,
@@ -22376,15 +23384,15 @@ ${text2}
         return offscreenItems.size;
       },
       get watchedCount() {
-        return watched.size;
+        return watched2.size;
       }
     };
   }
   function initializeTopicPerformance({ settingsStore } = {}) {
     const optimizer = createTopicOffscreenOptimizer();
     optimizer.start();
-    const unsubscribe = settingsStore?.subscribe?.((_value, changed) => {
-      if (!changed || changed.has("wideReadingWidth") || changed.has("cleanModeEnabled")) {
+    const unsubscribe = settingsStore?.subscribe?.((_value, changed2) => {
+      if (!changed2 || changed2.has("wideReadingWidth") || changed2.has("cleanModeEnabled")) {
         optimizer.rearm();
       }
     });
@@ -22535,8 +23543,8 @@ ${text2}
       const length = Math.max(tag === "PRE" ? 3 : 1, ...Array.from(code.matchAll(/`+/g), (m) => m[0].length + 1));
       const fence = "`".repeat(length);
       if (tag === "CODE") {
-        const pad2 = /^`|`$/.test(code) ? " " : "";
-        return fence + pad2 + code + pad2 + fence;
+        const pad3 = /^`|`$/.test(code) ? " " : "";
+        return fence + pad3 + code + pad3 + fence;
       }
       const language = node.querySelector("code")?.className.match(/lang(?:uage)?-([\w+-]+)/)?.[1] || "";
       return fence + language + "\n" + code.replace(/\n$/, "") + "\n" + fence + "\n\n";
@@ -22615,16 +23623,16 @@ ${body}
     let firstPost, pendingIds;
     const panel = document.createElement("div");
     panel.className = "ldt-quote-actions";
-    function action(label, icon, insert) {
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.className = "btn";
-      button3.append(uiIcon(icon), label);
-      button3.addEventListener("click", () => execute(insert));
-      panel.append(button3);
+    function action2(label, icon, insert) {
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.className = "btn";
+      button4.append(uiIcon(icon), label);
+      button4.addEventListener("click", () => execute(insert));
+      panel.append(button4);
     }
-    action("复制引用", "clipboard", false);
-    action("插入回复", "pencil", true);
+    action2("复制引用", "clipboard", false);
+    action2("插入回复", "pencil", true);
     function refresh() {
       if (!controller.multiSelect) {
         pendingIds = null;
@@ -22641,7 +23649,7 @@ ${body}
       }
       if (panel.parentNode !== host) host.prepend(panel);
       panel.setAttribute("aria-busy", String(!!pendingIds));
-      for (const button3 of panel.children) button3.disabled = !!pendingIds;
+      for (const button4 of panel.children) button4.disabled = !!pendingIds;
       panel.lastElementChild.hidden = controller.model.details?.can_create_post === false;
     }
     async function execute(insert) {
@@ -22684,18 +23692,18 @@ ${body}
       }
       if (old?.parentNode === actions && old.dataset.id === String(post.id)) return;
       old?.remove();
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.className = "widget-button btn-flat no-text btn-icon ldt-quote-start";
-      button3.dataset.id = post.id;
-      button3.title = "多楼合并引用";
-      button3.setAttribute("aria-label", "从第 " + post.post_number + " 楼开始多选引用");
-      button3.append(createSvgIcon([
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.className = "widget-button btn-flat no-text btn-icon ldt-quote-start";
+      button4.dataset.id = post.id;
+      button4.title = "多楼合并引用";
+      button4.setAttribute("aria-label", "从第 " + post.post_number + " 楼开始多选引用");
+      button4.append(createSvgIcon([
         "M3 6h6v6H4c0 3 1 4 3 5M3 6v6",
         "M13 6h6v6h-5c0 3 1 4 3 5M13 6v6",
         "M17 18h5m-2.5-2.5v5"
       ], { className: "icon" }));
-      button3.addEventListener("click", () => {
+      button4.addEventListener("click", () => {
         if (routeTopic() !== topic) return;
         if (!controller.multiSelect) {
           firstPost = post;
@@ -22706,7 +23714,7 @@ ${body}
         if (!controller.selectedPostIds.includes(post.id)) controller.togglePostSelection(post);
       });
       const reply = actions.querySelector(":scope > .reply, :scope > .post-action-menu__reply");
-      actions.insertBefore(button3, reply);
+      actions.insertBefore(button4, reply);
     }
     return { refresh, updatePost, destroy() {
       pendingIds = null;
@@ -22721,19 +23729,19 @@ ${body}
 
   // src/features/topic-tools/reply-position.js
   function showReply({ topic, settingsStore, trackJump }, floor, onHidden) {
-    const host = el2("div");
+    const host = el("div");
     host.id = "ld-tweaks-reply-position";
     host.setAttribute("popover", "manual");
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, reply_position_default]);
-    const pill = el2("div", "pill");
-    const status = el2("span", "status");
+    const pill = el("div", "pill");
+    const status = el("span", "status");
     status.setAttribute("role", "status");
-    const view = el2("a", "view", "查看");
+    const view = el("a", "view", "查看");
     view.href = buildFullPostUrl(null, topic, floor, "");
     view.append(uiIcon("external", "icon", 2));
     view.setAttribute("aria-label", `查看刚回复的第 ${floor} 楼`);
-    const close = el2("button");
+    const close = el("button");
     close.type = "button";
     close.setAttribute("aria-label", "关闭回复提示");
     close.append(uiIcon("close"));
@@ -22804,7 +23812,7 @@ ${body}
     syncTheme();
     document.body.append(host);
     if (!showTopLayer(host)) host.removeAttribute("popover");
-    status.append("已回复至 ", el2("strong", "", "#" + floor));
+    status.append("已回复至 ", el("strong", "", "#" + floor));
     position();
     window.addEventListener("resize", position);
     window.visualViewport?.addEventListener("resize", position);
@@ -22919,18 +23927,18 @@ ${body}
   function timelineDays(lookup, total, today = /* @__PURE__ */ new Date()) {
     if (!lookup?.length || lookup[0][0] !== 1 || !total || total < 2) return [];
     const days = [];
-    for (const [start, ago] of lookup) {
-      if (start > total) break;
+    for (const [start2, ago] of lookup) {
+      if (start2 > total) break;
       if (days.at(-1)?.ago === ago) continue;
       const date = new Date(today);
       date.setDate(date.getDate() - ago);
       const month = date.getMonth() + 1;
       const day2 = date.getDate();
-      days.push({ start, ago, month, day: day2, year: date.getFullYear(), label: month + "/" + day2 });
+      days.push({ start: start2, ago, month, day: day2, year: date.getFullYear(), label: month + "/" + day2 });
     }
     return days.length > 1 ? days : [];
   }
-  var selector = ".desktop-view .timeline-container:not(.timeline-fullscreen) .topic-timeline .timeline-scrollarea";
+  var selector2 = ".desktop-view .timeline-container:not(.timeline-fullscreen) .topic-timeline .timeline-scrollarea";
   function mountDayRail({ model, controller, topic }) {
     let area, scroller, padding, resize, changes;
     let lookup, total, days, active;
@@ -23018,11 +24026,11 @@ ${body}
       const floor = post?.post_number ?? (model.highest_post_number > total ? null : position);
       const text2 = floor ? "跳至 " + formatFloor(floor) + " 楼" : "跳至第 " + formatFloor(position) + " 帖";
       if (hint.textContent !== text2) hint.textContent = text2;
-      const gap = inset + 18;
+      const gap2 = inset + 18;
       let shift = 0;
-      if (Math.abs(delta) < gap) {
-        const above = selectedY >= gap && (delta < 0 || travel - selectedY < gap);
-        shift = (above ? -gap : gap) - delta;
+      if (Math.abs(delta) < gap2) {
+        const above = selectedY >= gap2 && (delta < 0 || travel - selectedY < gap2);
+        shift = (above ? -gap2 : gap2) - delta;
       }
       hint.style.setProperty("--ldt-shift", shift + "px");
       hint.style.transform = "translateY(" + hoverY + "px)";
@@ -23098,7 +24106,7 @@ ${body}
       if (pending) select(pending.ratio * travel, pending.position);
       follow();
     }
-    function sync() {
+    function sync2() {
       const stream = model.postStream;
       if (stream.timelineLookup !== lookup || stream.filteredPostsCount !== total) layout();
       else follow();
@@ -23189,10 +24197,10 @@ ${body}
       area = scroller = padding = null;
     }
     function refresh() {
-      const next2 = document.querySelector(selector);
+      const next2 = document.querySelector(selector2);
       const handle = next2?.querySelector(".timeline-scroller");
       const before = next2?.querySelector(".timeline-padding");
-      if (area && area === next2 && scroller === handle && padding === before) return sync();
+      if (area && area === next2 && scroller === handle && padding === before) return sync2();
       destroy();
       if (!handle || !before) return;
       area = next2;
@@ -23201,7 +24209,7 @@ ${body}
       area.addEventListener("pointermove", hover);
       area.addEventListener("pointerout", hideHint);
       area.addEventListener("pointerdown", onPress, true);
-      changes = new MutationObserver(sync);
+      changes = new MutationObserver(sync2);
       changes.observe(padding, { attributes: true, attributeFilter: ["style"] });
       changes.observe(scroller, { childList: true, characterData: true, subtree: true });
       changes.observe(area, { childList: true, attributes: true, attributeFilter: ["class"] });
@@ -23211,37 +24219,6 @@ ${body}
       layout();
     }
     return { refresh, destroy };
-  }
-
-  // src/ui/magnetic-pill.js
-  function positionMagneticPill(pill, target, { horizontal = false, tone = "" } = {}) {
-    if (!pill) return;
-    if (!target) {
-      pill.style.opacity = "0";
-      return;
-    }
-    const placed = pill.dataset.placed === "1" && pill.style.opacity !== "0";
-    const width = horizontal ? target.offsetWidth : 0;
-    const height = target.offsetHeight;
-    const left = horizontal ? target.offsetLeft : 0;
-    const top = target.offsetTop;
-    if (!placed) pill.style.transition = "none";
-    if (horizontal) {
-      pill.style.width = `${width}px`;
-      pill.style.height = `${height}px`;
-      pill.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-    } else {
-      pill.style.height = `${height}px`;
-      pill.style.transform = `translate3d(0, ${top}px, 0)`;
-    }
-    if (tone) pill.dataset.tone = tone;
-    else pill.removeAttribute("data-tone");
-    if (!placed) {
-      void pill.offsetWidth;
-      pill.style.transition = "";
-      pill.dataset.placed = "1";
-    }
-    pill.style.opacity = "1";
   }
 
   // src/features/topic-tools/pin-layout.js
@@ -23254,16 +24231,16 @@ ${body}
     const minWidth = Math.min(286, maxX - minX);
     const maxWidth = maxX - minX, maxHeight = Math.max(0, maxY - minY);
     const minHeight = Math.min(205, maxHeight);
-    let right = maxX, gap = maxX - bodyRight - inset;
+    let right = maxX, gap2 = maxX - bodyRight - inset;
     if (!narrow && timeline?.width && timeline.left > minX + minWidth + inset) {
       const after = maxX - Math.max(timeline.right, bodyRight) - inset;
-      if (after >= minWidth) gap = after;
+      if (after >= minWidth) gap2 = after;
       else {
         right = Math.min(maxX, timeline.left - inset);
-        gap = right - bodyRight - inset;
+        gap2 = right - bodyRight - inset;
       }
     }
-    const initial = gap >= minWidth ? Math.min(384, gap) : 336;
+    const initial = gap2 >= minWidth ? Math.min(384, gap2) : 336;
     const w = narrow ? maxWidth : clamp3(preferred ?? initial, minWidth, maxWidth);
     return {
       minX,
@@ -23301,8 +24278,8 @@ ${body}
     return { x, y, width, height };
   }
   function attachPinLayout({ root, panel, handle, chip, indicator, initial, onChange }) {
-    const events = new AbortController();
-    const { signal } = events;
+    const events2 = new AbortController();
+    const { signal } = events2;
     const vv = window.visualViewport;
     let layout = initial, bounds, drag;
     const rect = () => ({ x: panel.offsetLeft, y: panel.offsetTop, width: panel.offsetWidth, height: panel.offsetHeight });
@@ -23349,8 +24326,8 @@ ${body}
       fit();
       onChange();
     }
-    function adjust(start, edge, dx, dy) {
-      const next = adjustPinRect(start, edge, dx, dy, bounds);
+    function adjust(start2, edge, dx, dy) {
+      const next = adjustPinRect(start2, edge, dx, dy, bounds);
       if (edge) {
         if (bounds.narrow) {
           next.width = layout?.width;
@@ -23360,7 +24337,7 @@ ${body}
       } else layout = { ...layout, x: next.x, y: next.y };
       paint();
     }
-    function bind(control3, edge) {
+    function bind2(control3, edge) {
       control3.addEventListener("pointerdown", (event) => {
         if (event.button !== 0 || !event.isPrimary) return;
         control3.setPointerCapture(event.pointerId);
@@ -23396,7 +24373,7 @@ ${body}
         event.stopPropagation();
       }, { signal });
     }
-    bind(handle, "");
+    bind2(handle, "");
     let manual;
     handle.addEventListener("dblclick", () => {
       if (layout?.height) {
@@ -23417,17 +24394,17 @@ ${body}
         grip.setAttribute("aria-label", edge === "w" ? "调整对照栏宽度" : "调整对照栏高度");
       }
       panel.append(grip);
-      bind(grip, edge);
+      bind2(grip, edge);
     }
     window.addEventListener("resize", fit, { signal });
     vv?.addEventListener("resize", fit, { signal });
     vv?.addEventListener("scroll", fit, { signal });
-    const observer3 = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
-    observer3?.observe(panel);
-    observer3?.observe(root.querySelector(".topic-body") || root);
+    const observer4 = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+    observer4?.observe(panel);
+    observer4?.observe(root.querySelector(".topic-body") || root);
     return { fit, reset, snapshot: () => layout, destroy() {
-      events.abort();
-      observer3?.disconnect();
+      events2.abort();
+      observer4?.disconnect();
     } };
   }
 
@@ -23436,28 +24413,28 @@ ${body}
 
   // src/features/topic-tools/pin-panel.js
   function control2(name, label, icon, text2 = "") {
-    const button3 = el2("button", name);
-    button3.type = "button";
-    button3.setAttribute("aria-label", label);
-    button3.title = label;
-    if (icon) button3.append(uiIcon(icon));
-    if (text2) button3.append(text2);
-    return button3;
+    const button4 = el("button", name);
+    button4.type = "button";
+    button4.setAttribute("aria-label", label);
+    button4.title = label;
+    if (icon) button4.append(uiIcon(icon));
+    if (text2) button4.append(text2);
+    return button4;
   }
   function renderSnapshot(body, post) {
     body.replaceChildren();
     if (post.unavailable) {
-      body.append(el2("p", "unavailable", post.unavailable));
+      body.append(el("p", "unavailable", post.unavailable));
       return;
     }
-    const author = el2("div", "author");
+    const author = el("div", "author");
     const name = post.name || post.username;
-    const avatar = el2("span", "avatar", Array.from(name)[0].toUpperCase());
+    const avatar = el("span", "avatar", Array.from(name)[0].toUpperCase());
     avatar.setAttribute("aria-hidden", "true");
-    author.append(avatar, el2("strong", "", name));
-    if (post.isOp) author.append(el2("span", "op", "楼主"));
-    if (post.created_at) author.append(el2("span", "time", formatCompactExact(post.created_at)));
-    const content = el2("div", "content");
+    author.append(avatar, el("strong", "", name));
+    if (post.isOp) author.append(el("span", "op", "楼主"));
+    if (post.created_at) author.append(el("span", "time", formatCompactExact(post.created_at)));
+    const content = el("div", "content");
     if (post.cooked) {
       const { content: fragment } = cleanCookedTemplate(post.cooked, { discardContents: ["button"] });
       for (const media of fragment.querySelectorAll("source, track, svg, audio, video, img")) {
@@ -23466,7 +24443,7 @@ ${body}
         if (media.matches("source, track, svg")) media.remove();
         else if (media.matches(".emoji")) media.replaceWith(label);
         else if (src && /^(https?:|\/)/i.test(src) && !media.closest("a")) {
-          const link = el2("a", "media", label);
+          const link = el("a", "media", label);
           link.href = src;
           media.replaceWith(link);
         } else media.replaceWith("[" + label + "]");
@@ -23476,38 +24453,38 @@ ${body}
         link.rel = "noopener noreferrer";
       }
       for (const spoiler of fragment.querySelectorAll(".spoiler, .spoiler-blurred")) {
-        const details = el2("details");
-        details.append(el2("summary", "", "查看剧透"), ...spoiler.childNodes);
+        const details = el("details");
+        details.append(el("summary", "", "查看剧透"), ...spoiler.childNodes);
         spoiler.replaceWith(details);
       }
       content.append(fragment);
-    } else content.append(el2("pre", "raw", post.raw));
+    } else content.append(el("pre", "raw", post.raw));
     body.append(author, content);
   }
   function createPinPanel({ root, settingsStore, canReply, remove, copy, quote, jump, initial, onChange }) {
-    const host = el2("div");
+    const host = el("div");
     host.id = "ld-tweaks-pin-panel";
     host.setAttribute("popover", "manual");
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, pins_default]);
-    const panel = el2("section", "panel");
+    const panel = el("section", "panel");
     panel.setAttribute("aria-label", "楼层对照阅读");
-    const head = el2("header");
+    const head = el("header");
     const handle = control2("handle", "拖动调整位置，双击切换自动或手动尺寸，也可用方向键移动", "compare", "对照阅读");
     const reset = control2("reset", "恢复自动布局", "refresh");
     const minimize = control2("minimize", "收起对照栏", "minus");
-    const status = el2("span", "status");
+    const status = el("span", "status");
     status.setAttribute("role", "status");
     head.append(handle, status, reset, minimize);
-    const bar = el2("div", "bar");
-    const tabs = el2("div", "tabs");
+    const bar = el("div", "bar");
+    const tabs = el("div", "tabs");
     tabs.setAttribute("role", "group");
     tabs.setAttribute("aria-label", "已固定的楼层");
-    const indicator = el2("span", "indicator");
+    const indicator = el("span", "indicator");
     tabs.append(indicator);
     const close = control2("remove", "取消固定当前楼层", "close");
     bar.append(tabs, close);
-    const footer = el2("footer");
+    const footer = el("footer");
     const locate = control2("jump", "定位原楼层", "external", "定位");
     const clipboard = control2("copy", "复制 Markdown", "clipboard", "复制");
     const insert = control2("quote", "引用到回复框", "pencil", "引用");
@@ -23515,8 +24492,8 @@ ${body}
     insert.hidden = !canReply;
     panel.append(head, bar, footer);
     const chip = control2("chip", "展开对照栏", "pin");
-    const count = el2("span", "count");
-    chip.append(el2("span", "", "对照"), count);
+    const count = el("span", "count");
+    chip.append(el("span", "", "对照"), count);
     panel.hidden = chip.hidden = true;
     shadow.append(panel, chip);
     const panelMotion = createSurfaceTransition(panel, {
@@ -23586,7 +24563,7 @@ ${body}
       const floor = post.post_number;
       const tab = control2("tab", `对照第 ${floor} 楼 · ${post.username}`, null, `#${floor}`);
       tab.addEventListener("click", () => select(floor));
-      const body = el2("div", "reading");
+      const body = el("div", "reading");
       body.tabIndex = 0;
       body.setAttribute("aria-label", `第 ${floor} 楼正文`);
       renderSnapshot(body, post);
@@ -23604,13 +24581,13 @@ ${body}
         springSurface(tab, {}, { from: { y: -4, opacity: 0 }, preset: "pop" });
       }
     }
-    function update(post, changed) {
+    function update(post, changed2) {
       const floor = post.post_number;
       const item = items.get(floor);
       item.post = post;
       item.local = false;
       if (floor === selected) clearHint();
-      if (!changed) return;
+      if (!changed2) return;
       renderSnapshot(item.body, post);
       if (floor === selected) {
         clipboard.disabled = insert.disabled = !!post.unavailable;
@@ -23767,7 +24744,7 @@ ${body}
       }
       if (eligible(post)) return snapshot(post);
     }
-    function loaded(saved) {
+    function loaded2(saved) {
       return saved.id && stream.findLoadedPost?.(saved.id) || postModelFor(topic, saved.post_number);
     }
     function syncPost(post) {
@@ -23775,10 +24752,10 @@ ${body}
       if (!saved || !current()) return;
       const next = latest(saved, post);
       if (!next) return;
-      const changed = saved.unavailable !== next.unavailable || saved.cooked !== next.cooked || saved.raw !== next.raw;
-      if (!changed && !panel.isLocal(saved.post_number)) return;
+      const changed2 = saved.unavailable !== next.unavailable || saved.cooked !== next.cooked || saved.raw !== next.raw;
+      if (!changed2 && !panel.isLocal(saved.post_number)) return;
       pins.set(saved.post_number, next);
-      panel.update(next, changed);
+      panel.update(next, changed2);
       save2();
     }
     function deleted(id2) {
@@ -23809,7 +24786,7 @@ ${body}
         onDeleted: deleted,
         onRefresh() {
           for (const saved of pins.values()) {
-            if (!saved.unavailable) syncPost(loaded(saved));
+            if (!saved.unavailable) syncPost(loaded2(saved));
           }
         }
       });
@@ -23830,7 +24807,7 @@ ${body}
       }
       ensurePanel();
       for (const { scrollTop, ...saved } of record.posts) {
-        const fresh = latest(saved, loaded(saved));
+        const fresh = latest(saved, loaded2(saved));
         const post = fresh || saved;
         pins.set(post.post_number, post);
         panel.add(post, false, { local: !fresh, scrollTop });
@@ -23843,11 +24820,11 @@ ${body}
       pinStore.visit(account, topic, settings.pinnedPostRetentionDays).then(restore).catch(storageError);
     }
     window.addEventListener("pagehide", flush);
-    function mark(button3, floor) {
+    function mark(button4, floor) {
       const selected = pins.has(floor);
-      button3.setAttribute("aria-pressed", String(selected));
-      button3.title = selected ? "取消固定" : "固定到对照栏";
-      button3.setAttribute("aria-label", `${button3.title}，第 ${floor} 楼`);
+      button4.setAttribute("aria-pressed", String(selected));
+      button4.title = selected ? "取消固定" : "固定到对照栏";
+      button4.setAttribute("aria-label", `${button4.title}，第 ${floor} 楼`);
     }
     function syncButtons(floor) {
       for (const btn of root.querySelectorAll(`.ldt-pin-post[data-floor="${floor}"]`)) {
@@ -23911,29 +24888,29 @@ ${body}
         return;
       }
       old?.remove();
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.className = "widget-button btn-flat no-text btn-icon ldt-pin-post";
-      button3.dataset.floor = floor;
-      button3.append(uiIcon("pin"));
-      mark(button3, floor);
-      button3.addEventListener("click", (event) => {
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.className = "widget-button btn-flat no-text btn-icon ldt-pin-post";
+      button4.dataset.floor = floor;
+      button4.append(uiIcon("pin"));
+      mark(button4, floor);
+      button4.addEventListener("click", (event) => {
         if (pins.has(floor)) return remove(floor);
         const latest2 = postModelFor(topic, floor, article.dataset.postId);
         if (eligible(latest2)) add(latest2, event.detail === 0);
       });
       const reply = actions.querySelector(":scope > .reply, :scope > .post-action-menu__reply");
-      actions.insertBefore(button3, reply);
+      actions.insertBefore(button4, reply);
     }
     function pinPreview(data) {
       if (data.topic !== topic || !data.username || !data.cookedHtml || !data.pinnable) return null;
-      const button3 = document.createElement("button");
-      button3.type = "button";
-      button3.append(uiIcon("pin"), pins.has(data.floor) ? "对照" : "固定");
-      button3.addEventListener("click", (event) => {
-        const loaded2 = postModelFor(topic, data.floor);
-        if (loaded2) {
-          if (eligible(loaded2)) add(loaded2, event.detail === 0);
+      const button4 = document.createElement("button");
+      button4.type = "button";
+      button4.append(uiIcon("pin"), pins.has(data.floor) ? "对照" : "固定");
+      button4.addEventListener("click", (event) => {
+        const loaded3 = postModelFor(topic, data.floor);
+        if (loaded3) {
+          if (eligible(loaded3)) add(loaded3, event.detail === 0);
           return;
         }
         add({
@@ -23945,7 +24922,7 @@ ${body}
           created_at: data.createdAt
         }, event.detail === 0);
       });
-      return button3;
+      return button4;
     }
     return {
       updatePost,
@@ -24001,12 +24978,12 @@ ${body}
   };
   var articles = ".post-stream article[data-post-id]";
   var anchors = "#topic, #topic-title, .topic-timeline, .timeline-footer-controls, .timeline-scrollarea, .timeline-scroller, .post-stream, .selected-posts, .topic-footer-presence, .presence-users";
-  var owned = ".ldt-pin-post, .ldt-quote-start, .ldt-quote-actions, .ldt-readers, .ldt-topic-presence, .ldt-days";
+  var owned2 = ".ldt-pin-post, .ldt-quote-start, .ldt-quote-actions, .ldt-readers, .ldt-topic-presence, .ldt-days";
   function enabled(settings, key) {
     return key === "keepReplyPosition" ? settings[key] === "smart" || settings[key] === "stay" : settings[key];
   }
   function watchTopics(settingsStore, notify2, trackJump) {
-    let context, frame, stopPosts, router;
+    let context, frame2, stopPosts, router;
     const active = /* @__PURE__ */ new Map();
     function updatePosts(posts) {
       for (const article of posts) {
@@ -24023,7 +25000,7 @@ ${body}
       active.clear();
       context = null;
     }
-    function sync() {
+    function sync2() {
       const topic = routeTopic();
       const controller = topicController(topic);
       const root = topic && document.querySelector(`#topic[data-topic-id="${topic}"]`);
@@ -24038,14 +25015,14 @@ ${body}
         }
       }
       let scan = false;
-      for (const [key, mount] of Object.entries(features)) {
+      for (const [key, mount3] of Object.entries(features)) {
         if (!enabled(settingsStore.value, key)) {
           active.get(key)?.destroy();
           active.delete(key);
           continue;
         }
         if (!active.has(key)) {
-          const feature = mount(context);
+          const feature = mount3(context);
           active.set(key, feature);
           if (feature?.updatePost) scan = true;
         }
@@ -24054,7 +25031,7 @@ ${body}
       if ([...active.values()].some((feature) => feature?.updatePost)) {
         stopPosts ??= subscribePostMutations({
           selector: articles,
-          ignoredSelector: owned,
+          ignoredSelector: owned2,
           attributes: ["data-post-id", "aria-pressed"],
           onPosts: updatePosts
         });
@@ -24064,38 +25041,38 @@ ${body}
         stopPosts = null;
       }
     }
-    function schedule() {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        sync();
+    function schedule2() {
+      if (frame2) return;
+      frame2 = requestAnimationFrame(() => {
+        frame2 = 0;
+        sync2();
       });
     }
     function onRoute() {
-      if (context?.topic !== routeTopic()) schedule();
+      if (context?.topic !== routeTopic()) schedule2();
     }
     const stop = subscribePostMutations({
       attributes: ["data-topic-id", "class"],
       onRecords(records) {
-        if (frame) return;
+        if (frame2) return;
         for (const record of records) {
           const target = record.target;
           if (record.type === "attributes") {
-            if (target.id === "topic" || target.matches(".selected-posts, .timeline-container")) return schedule();
+            if (target.id === "topic" || target.matches(".selected-posts, .timeline-container")) return schedule2();
             continue;
           }
-          if (target.closest(owned) || context && target.closest(".post-stream")) continue;
-          if (!context && target.matches(".post-stream")) return schedule();
-          if (target.matches(".selected-posts") || target.closest(".presence-avatars")) return schedule();
+          if (target.closest(owned2) || context && target.closest(".post-stream")) continue;
+          if (!context && target.matches(".post-stream")) return schedule2();
+          if (target.matches(".selected-posts") || target.closest(".presence-avatars")) return schedule2();
           for (const node of [...record.addedNodes, ...record.removedNodes]) {
-            if (node.nodeType !== Node.ELEMENT_NODE || node.matches(owned)) continue;
-            if (node.matches(anchors) || node.querySelector(anchors)) return schedule();
+            if (node.nodeType !== Node.ELEMENT_NODE || node.matches(owned2)) continue;
+            if (node.matches(anchors) || node.querySelector(anchors)) return schedule2();
           }
         }
       }
     });
     return {
-      sync,
+      sync: sync2,
       pins: () => active.get("pinTopicPosts"),
       suspend() {
         for (const feature of active.values()) feature?.suspend?.();
@@ -24106,7 +25083,7 @@ ${body}
       destroy() {
         stop();
         router?.off?.("routeDidChange", onRoute);
-        cancelAnimationFrame(frame);
+        cancelAnimationFrame(frame2);
         clear();
       }
     };
@@ -24116,7 +25093,7 @@ ${body}
     style.id = "ld-tweaks-topic-tools";
     style.textContent = tools_default;
     let topics, settingsOpen = false;
-    function sync() {
+    function sync2() {
       const settings = settingsStore.value;
       if (Object.keys(features).some((key) => enabled(settings, key))) {
         if (!style.isConnected) document.head.append(style);
@@ -24129,8 +25106,8 @@ ${body}
         style.remove();
       }
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       pinPreview: (data) => topics?.pins()?.pinPreview(data),
       async clearPinnedPosts() {
@@ -24152,6 +25129,337 @@ ${body}
         unsubscribe();
         topics?.destroy();
         style.remove();
+      }
+    };
+  }
+
+  // src/platform/user-card.js
+  var listeners3 = /* @__PURE__ */ new Set();
+  var observer3;
+  var card;
+  var parent;
+  var events;
+  var requested;
+  var profile;
+  var frame = 0;
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(sync);
+  }
+  function showing({ username }) {
+    requested = username.toLowerCase();
+    profile = null;
+    schedule();
+  }
+  function loaded({ user }) {
+    if (!user || requested && user.username.toLowerCase() !== requested) return;
+    profile = { user, wasFollowed: user.is_followed, initialFollowers: user.total_followers };
+    schedule();
+  }
+  function bind() {
+    if (!events) {
+      events = currentOwner()?.lookup?.("service:app-events");
+      events?.on("user-card:show", showing);
+      events?.on("user-card:after-show", loaded);
+    }
+    const next = document.getElementById("user-card");
+    if (next === card && parent === next?.parentElement) return;
+    observer3.disconnect();
+    card = next;
+    parent = card?.parentElement;
+    if (!card) {
+      const portals = document.getElementById("d-menu-portals");
+      observer3.observe(portals || document.body, { childList: true, subtree: true });
+      return;
+    }
+    const attrs = ["class", "style", "hidden", "inert"];
+    observer3.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: [...attrs, "href", "disabled"] });
+    for (let node = parent; node; node = node.parentElement) {
+      observer3.observe(node, { childList: true, attributes: true, attributeFilter: attrs });
+    }
+  }
+  function changed(records) {
+    if (!card || !card.isConnected || parent !== card.parentElement) {
+      if (card || document.getElementById("user-card")) schedule();
+      return;
+    }
+    for (const { target, type } of records) {
+      if (target.closest?.("[data-ld-tweaks-history-entry], #ld-tweaks-user-history, [data-ldt-owned='user-card-cover']")) continue;
+      if (card.contains(target) || type === "attributes" && card.classList.contains("show")) {
+        schedule();
+        return;
+      }
+    }
+  }
+  function sync() {
+    frame = 0;
+    const previous = card;
+    bind();
+    const open = card?.matches(userCardSelector + ".show");
+    if (card ? !open : previous && !previous.classList.contains("show")) profile = null;
+    const visible = open && !card.closest("[hidden], [inert]");
+    const link = visible && card.querySelector(".names a.user-profile-link");
+    const user = profile?.user;
+    const model = link && user && !user.profile_hidden && !user.inactive && profileUsername(link).toLowerCase() === user.username.toLowerCase() ? profile : null;
+    for (const notify2 of listeners3) notify2(visible ? card : null, model);
+  }
+  function subscribeUserCard(notify2) {
+    if (!observer3) {
+      observer3 = new MutationObserver(changed);
+      window.addEventListener("popstate", schedule);
+    }
+    listeners3.add(notify2);
+    cancelAnimationFrame(frame);
+    sync();
+    return () => {
+      listeners3.delete(notify2);
+      if (listeners3.size) return;
+      observer3.disconnect();
+      window.removeEventListener("popstate", schedule);
+      events?.off("user-card:show", showing);
+      events?.off("user-card:after-show", loaded);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      observer3 = card = parent = events = requested = profile = void 0;
+    };
+  }
+  function closeUserCard() {
+    const trigger = currentOwner()?.lookup?.("service:menu")?.getByIdentifier("usercard")?.trigger;
+    events?.trigger("card:close");
+    trigger?.focus({ preventScroll: true });
+  }
+
+  // ldt-asset-ref:src/features/user-card-cover/cover.css
+  var cover_default = readAsset("src/features/user-card-cover/cover.css");
+
+  // src/features/user-card-cover/index.js
+  function owned3(tag, name, text2) {
+    const node = el(tag, "ldt-uc-" + name, text2);
+    node.dataset.ldtOwned = "user-card-cover";
+    return node;
+  }
+  function disclosure(button4, label, content) {
+    const text2 = el("span");
+    const hint = el("span", "ldt-uc-hint");
+    hint.append(text2, createSvgIcon("m6 9 6 6 6-6"));
+    button4.append(hint);
+    function setExpanded(expanded) {
+      button4.setAttribute("aria-expanded", String(expanded));
+      text2.textContent = (expanded ? "收起" : "展开") + label;
+    }
+    setExpanded(false);
+    button4.addEventListener("click", () => {
+      const expanded = button4.getAttribute("aria-expanded") !== "true";
+      setExpanded(expanded);
+      animateSurface(content, [{ opacity: 0.55 }, { opacity: 1 }], { duration: 165 });
+      const target = expanded ? content : button4;
+      target.scrollIntoView({ block: "nearest", container: "nearest" });
+    });
+    return setExpanded;
+  }
+  function attachBio(bio) {
+    const toggle = owned3("button", "bio-toggle");
+    toggle.type = "button";
+    toggle.hidden = true;
+    const setExpanded = disclosure(toggle, "简介", bio);
+    bio.after(toggle);
+    function measure() {
+      toggle.hidden = bio.scrollHeight <= 3 * parseFloat(getComputedStyle(bio).lineHeight) + 1;
+    }
+    const resize = new ResizeObserver(measure);
+    resize.observe(bio);
+    const reveal = () => setExpanded(true);
+    bio.addEventListener("focusin", reveal);
+    return () => {
+      resize.disconnect();
+      bio.removeEventListener("focusin", reveal);
+      toggle.remove();
+    };
+  }
+  function copyButton(username, notify2) {
+    const button4 = owned3("button", "copy");
+    button4.type = "button";
+    button4.title = "复制用户名 @" + username;
+    button4.setAttribute("aria-label", button4.title);
+    button4.append(uiIcon("clipboard"));
+    button4.addEventListener("click", async () => {
+      const copied = await copyTextToClipboard(username);
+      notify2(copied ? "已复制用户名 " + username : "复制失败，请手动复制");
+    });
+    return button4;
+  }
+  function activityButton(user) {
+    const button4 = owned3("button", "activity");
+    button4.type = "button";
+    const add = (icon, label, value, detail) => {
+      const item = el("span", "ldt-uc-stat");
+      const summary = el("strong", "ldt-uc-summary", value);
+      const exact = el("strong", "ldt-uc-exact", detail);
+      item.append(uiIcon(icon), el("span", "", label), summary, exact);
+      button4.append(item);
+    };
+    for (const [key, label, icon] of [
+      ["last_posted_at", "最近发布", "pencil"],
+      ["last_seen_at", "最近活跃", "clock"],
+      ["created_at", "加入时间", "people"]
+    ]) {
+      if (!user[key]) continue;
+      const date = new Date(user[key]);
+      const time = date.getTime();
+      if (!Number.isFinite(time)) continue;
+      const value = key === "created_at" ? date.getFullYear() + " 年 " + (date.getMonth() + 1) + " 月" : formatRelativeAge(time).replace(/ \d+ (?:分钟|小时|天)前$/, "前");
+      add(icon, label, value, formatExactFull(time));
+      button4.dataset[key] = "";
+    }
+    if (user.time_read > 0) {
+      const total = formatDuration(user.time_read * 1e3);
+      const recent = user.recent_time_read;
+      const detail = recent > 0 && recent !== user.time_read ? total + "（近 60 天 " + formatDuration(recent * 1e3) + "）" : total;
+      add("reading", "累计阅读", total.split(" ").slice(0, 2).join(" "), detail);
+      button4.dataset.time_read = "";
+    }
+    if (!button4.childElementCount) return null;
+    disclosure(button4, "时间详情", button4);
+    return button4;
+  }
+  function socialLinks(user) {
+    const links = owned3("span", "social");
+    for (const [key, label] of [["followers", "关注者"], ["following", "正在关注"]]) {
+      const count = user["total_" + key];
+      if (!Number.isInteger(count) || user["can_see_" + key] === false) continue;
+      const link = el("a", "ldt-uc-" + key);
+      link.href = "/u/" + encodeURIComponent(user.username) + "/follow/" + key;
+      link.append(el("strong", "", count.toLocaleString()), label);
+      links.append(link);
+    }
+    return links.childElementCount ? links : null;
+  }
+  function createFooter(card2, count) {
+    const footer = owned3("ul", "footer");
+    const item = el("li");
+    const button4 = el("button", "ldt-uc-filter");
+    button4.type = "button";
+    const label = el("span");
+    button4.append(uiIcon("filter"), label);
+    item.append(button4);
+    let filter;
+    button4.addEventListener("click", () => filter.click());
+    function sync2() {
+      if (!footer.isConnected) card2.querySelector(".card-content").after(footer);
+      const controls2 = card2.querySelector(".usercard-controls");
+      const icon = controls2?.querySelector(".d-icon-filter, .d-icon-filter-circle-xmark");
+      filter = icon?.closest("button");
+      if (filter) {
+        const cancel = icon.classList.contains("d-icon-filter-circle-xmark");
+        const text2 = cancel ? "取消筛选" : "只看 TA" + (count > 1 ? " · " + count : "");
+        if (label.textContent !== text2) label.textContent = text2;
+        button4.disabled = filter.disabled;
+        button4.title = filter.title || text2;
+        if (!item.isConnected) footer.prepend(item);
+      } else item.remove();
+      const entry = controls2?.querySelector("[data-ld-tweaks-history-entry]");
+      if (entry) footer.append(entry);
+    }
+    function remove() {
+      const entry = footer.querySelector("[data-ld-tweaks-history-entry]");
+      if (entry) card2.querySelector(".usercard-controls")?.append(entry);
+      footer.remove();
+    }
+    return { sync: sync2, remove };
+  }
+  function decorate2(card2, names3, metadata, bio, profile2, notify2) {
+    const user = profile2?.user;
+    const copy = user && copyButton(user.username, notify2);
+    const level = Number.isInteger(user?.trust_level) ? owned3("span", "level", "Lv." + user.trust_level) : null;
+    const social = user && socialLinks(user);
+    const activity = user && metadata && activityButton(user);
+    const followers = social?.querySelector(".ldt-uc-followers strong");
+    followers?.setAttribute("aria-live", "polite");
+    const footer = createFooter(card2, user?.topic_post_count?.[routeTopic()]);
+    const removeBio = bio && attachBio(bio);
+    function sync2() {
+      if (level && !level.isConnected) names3.append(level);
+      if (copy && !copy.isConnected) names3.querySelector(".username")?.after(copy);
+      if (social && !social.isConnected) names3.append(social);
+      if (activity && !activity.isConnected) metadata.after(activity);
+      if (followers) {
+        const { initialFollowers, wasFollowed } = profile2;
+        const delta = user.total_followers === initialFollowers && typeof wasFollowed === "boolean" ? Number(user.is_followed) - Number(wasFollowed) : 0;
+        const value = Math.max(0, user.total_followers + delta).toLocaleString();
+        if (followers.textContent !== value) {
+          followers.textContent = value;
+          pulseNode(followers);
+        }
+      }
+      footer.sync();
+    }
+    function remove() {
+      removeBio?.();
+      footer.remove();
+      for (const node of [level, copy, social, activity]) node?.remove();
+    }
+    return { names: names3, metadata, bio, profile: profile2, sync: sync2, remove };
+  }
+  function initializeUserCardCover({ settingsStore, notify: notify2 }) {
+    let card2, close, view, unsubscribe, style;
+    function render(next, profile2) {
+      if (card2 !== next) {
+        if (card2) delete card2.dataset.ldtCover;
+        close.remove();
+        card2 = next;
+      }
+      const names3 = card2?.querySelector(".card-content .first-row .names");
+      const metadata = card2?.querySelector(".metadata-row .metadata");
+      const bio = card2?.querySelector(".second-row .bio");
+      if (view && (view.names !== names3 || view.metadata !== metadata || view.bio !== bio || view.profile !== profile2)) {
+        view.remove();
+        view = null;
+      }
+      if (!card2) return;
+      if (!close.isConnected) card2.prepend(close);
+      const image2 = card2.style.backgroundImage;
+      const hasImage = image2 && image2 !== "none" && !card2.classList.contains("no-bg") && !card2.querySelector(".profile-hidden, .inactive-user");
+      const cover = !names3 ? "loading" : hasImage ? "image" : "plain";
+      if (names3 && card2.dataset.ldtCover === "loading") {
+        const content = card2.querySelector(".card-content");
+        content.scrollTop = 0;
+        animateSurface(content, [{ opacity: 0.4 }, { opacity: 1 }], { duration: 150 });
+      }
+      if (card2.dataset.ldtCover !== cover) card2.dataset.ldtCover = cover;
+      if (!names3) return;
+      view ??= decorate2(card2, names3, metadata, bio, profile2, notify2);
+      view.sync();
+    }
+    function stop() {
+      if (!unsubscribe) return;
+      unsubscribe();
+      unsubscribe = null;
+      render(null);
+      close = null;
+      style.remove();
+      style = null;
+    }
+    function apply() {
+      if (!settingsStore.value.userCardCover) return stop();
+      if (unsubscribe) return;
+      close = owned3("button", "close");
+      close.type = "button";
+      close.setAttribute("aria-label", "关闭用户卡片");
+      close.append(uiIcon("close"));
+      close.addEventListener("click", closeUserCard);
+      style = el("style", "", cover_default);
+      style.id = "ld-tweaks-user-card-cover";
+      document.head.append(style);
+      unsubscribe = subscribeUserCard(render);
+    }
+    const off = settingsStore.subscribe(apply);
+    apply();
+    return {
+      beforeOpenSettings() {
+        if (card2) closeUserCard();
+      },
+      destroy() {
+        off();
+        stop();
       }
     };
   }
@@ -24440,14 +25748,14 @@ ${body}
     const personName = element7("div", "person-name");
     personName.append(element7("h2", "", identity.name), element7("span", "handle", "@" + identity.username));
     const headerActions = element7("div", "header-actions");
-    const profile = externalLink("profile-link", "完整动态", `/u/${encodeURIComponent(identity.username)}/activity/replies`);
-    profile.title = "在新标签页打开用户完整动态";
-    profile.append(historyIcon("arrow"));
+    const profile2 = externalLink("profile-link", "完整动态", `/u/${encodeURIComponent(identity.username)}/activity/replies`);
+    profile2.title = "在新标签页打开用户完整动态";
+    profile2.append(historyIcon("arrow"));
     const close = button2("icon-button", "", () => onClose(true));
     close.setAttribute("aria-label", "关闭历史回帖");
     close.title = "关闭 · Esc";
     close.append(historyIcon("close"));
-    headerActions.append(profile, close);
+    headerActions.append(profile2, close);
     header.append(personName, headerActions);
     const dock = element7("div", "dock");
     const tabs = element7("div", "tabs");
@@ -24466,11 +25774,14 @@ ${body}
     filterInput.placeholder = "筛选已加载回帖…";
     filterInput.setAttribute("aria-label", "筛选已加载回帖");
     const count = element7("span", "count", "");
-    const filterClear = button2("filter-clear", "", () => {
+    function clearFilter() {
+      if (!filterInput.value) return false;
       filterInput.value = "";
       applyFilter();
       filterInput.focus({ preventScroll: true });
-    });
+      return true;
+    }
+    const filterClear = button2("filter-clear", "", clearFilter);
     filterClear.setAttribute("aria-label", "清除筛选");
     filterClear.hidden = true;
     filterClear.append(historyIcon("close"));
@@ -24499,17 +25810,6 @@ ${body}
     panel.append(header, dock, scroll, footer);
     shadow.append(panel);
     host.addEventListener("click", (event) => event.stopPropagation());
-    host.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (filterInput.value) {
-        filterInput.value = "";
-        applyFilter();
-        return;
-      }
-      onClose(true);
-    });
     const states = {};
     const tabButtons = [];
     const tabBadges = /* @__PURE__ */ new Map();
@@ -24823,33 +26123,34 @@ ${body}
     function applyFilter(animateFlip = true) {
       const query = filterInput.value.trim().toLocaleLowerCase();
       filterClear.hidden = !filterInput.value;
+      kbdHint.lastChild.textContent = filterInput.value ? " 清空筛选" : " 关闭";
       filterWrap.dataset.active = query ? "true" : "false";
       const cards = [...list.querySelectorAll(".reply")];
       const nextHidden = /* @__PURE__ */ new Map();
       let visibleCount = 0;
       let visibilityChanged = false;
       const newlyShown = [];
-      for (const card of cards) {
-        const matched = !query || card.dataset.searchText.includes(query);
+      for (const card2 of cards) {
+        const matched = !query || card2.dataset.searchText.includes(query);
         const willHide = !matched;
-        nextHidden.set(card, willHide);
-        if (card.hidden !== willHide) {
+        nextHidden.set(card2, willHide);
+        if (card2.hidden !== willHide) {
           visibilityChanged = true;
-          if (!willHide) newlyShown.push(card);
+          if (!willHide) newlyShown.push(card2);
         }
         if (matched) visibleCount++;
       }
       const applyChanges = () => {
-        for (const card of cards) {
-          card.hidden = nextHidden.get(card);
-          if (!card.hidden) card._applyHighlight?.(query);
+        for (const card2 of cards) {
+          card2.hidden = nextHidden.get(card2);
+          if (!card2.hidden) card2._applyHighlight?.(query);
         }
       };
       if (animateFlip && visibilityChanged && cards.length > 0 && !reducedMotion()) {
-        const stayedVisible = cards.filter((card) => !card.hidden && !nextHidden.get(card));
+        const stayedVisible = cards.filter((card2) => !card2.hidden && !nextHidden.get(card2));
         flipNodes(stayedVisible, applyChanges, { preset: "fluid" });
-        for (const card of newlyShown.slice(0, 6)) {
-          springSurface(card, { x: 0, y: 0, scale: 1, opacity: 1 }, {
+        for (const card2 of rowsForReveal(scroll, newlyShown)) {
+          springSurface(card2, { x: 0, y: 0, scale: 1, opacity: 1 }, {
             from: { x: 0, y: 8, scale: 0.985, opacity: 0 },
             preset: "fluid"
           });
@@ -24858,7 +26159,7 @@ ${body}
         applyChanges();
       }
       list.dataset.hasItems = visibleCount > 0 ? "true" : "false";
-      sync(visibleCount, !!query);
+      sync2(visibleCount, !!query);
     }
     filterInput.addEventListener("input", () => applyFilter(true));
     function skeleton() {
@@ -24892,7 +26193,7 @@ ${body}
         status.textContent = state.scope === "topic" ? "最新在前 · 点楼层平滑定位，右上 ↗ 新开" : "最新在前 · 点击标题新标签页打开";
       }
     }
-    function sync(filteredCount, filtering) {
+    function sync2(filteredCount, filtering) {
       const state = current;
       scroll.setAttribute("aria-busy", String(state.loading));
       if (filtering && state.items.length) {
@@ -24972,7 +26273,7 @@ ${body}
         const cards = additions.map((item) => cardFor(item, state));
         list.append(...cards);
         applyFilter(false);
-        staggerReveal(cards.filter((card) => !card.hidden).slice(0, 6), 1);
+        staggerReveal(rowsForReveal(scroll, cards));
       } catch (error) {
         if (controller.signal.aborted || disposed || current !== state) return;
         state.error = error.message;
@@ -24986,12 +26287,12 @@ ${body}
       }
     }
     function cardFor(item, state) {
-      let card = state.cards.get(item.id);
-      if (!card) {
-        card = postCard(item, state);
-        state.cards.set(item.id, card);
+      let card2 = state.cards.get(item.id);
+      if (!card2) {
+        card2 = postCard(item, state);
+        state.cards.set(item.id, card2);
       }
-      return card;
+      return card2;
     }
     let lastTabIndex = -1;
     function clearPillSync() {
@@ -25038,6 +26339,7 @@ ${body}
           if (exitAnim) {
             tabAnimations.push(exitAnim);
             exitAnim.finished?.then(() => {
+              exitAnim.cancel();
               if (outgoingStage === ghost) {
                 ghost.remove();
                 outgoingStage = null;
@@ -25051,13 +26353,13 @@ ${body}
             outgoingStage = null;
           }
         }
+        const visibleChildren = rowsForReveal(scroll, list.children);
         const stageAnim = springSurface(stage, { x: 0, y: 0, scale: 1, opacity: 1 }, {
           from: { x: direction * 34, y: 0, scale: 0.992, opacity: 0 },
           preset: "fluid",
           reset: true
         });
         if (stageAnim) tabAnimations.push(stageAnim);
-        const visibleChildren = [...list.children].filter((node) => !node.hidden).slice(0, 6);
         for (const [index, child] of visibleChildren.entries()) {
           const childAnim = springSurface(child, { x: 0, y: 0, scale: 1, opacity: 1 }, {
             from: { x: direction * 12, y: 0, scale: 1, opacity: 1 },
@@ -25166,6 +26468,7 @@ ${body}
     }
     return {
       host,
+      clearFilter,
       isOpen: () => panelState === "open",
       open,
       close: closePanel,
@@ -25203,8 +26506,8 @@ ${body}
   }
 
   // src/features/user-history/positioning.js
-  function historyPosition(card, viewport) {
-    const margin = 12, gap = 12;
+  function historyPosition(card2, viewport) {
+    const margin = 12, gap2 = 12;
     const leftEdge = (viewport.left || 0) + margin;
     const topEdge = (viewport.top || 0) + margin;
     const rightEdge = (viewport.left || 0) + viewport.width - margin;
@@ -25213,21 +26516,21 @@ ${body}
     const height = Math.min(720, viewport.height - margin * 2);
     const clamp4 = (value, min, max) => Math.max(min, Math.min(max, value));
     let left, top, placement;
-    if (rightEdge - card.right >= width + gap) {
-      left = card.right + gap;
-      top = clamp4(card.top, topEdge, bottomEdge - height);
+    if (rightEdge - card2.right >= width + gap2) {
+      left = card2.right + gap2;
+      top = clamp4(card2.top, topEdge, bottomEdge - height);
       placement = "right";
-    } else if (card.left - leftEdge >= width + gap) {
-      left = card.left - gap - width;
-      top = clamp4(card.top, topEdge, bottomEdge - height);
+    } else if (card2.left - leftEdge >= width + gap2) {
+      left = card2.left - gap2 - width;
+      top = clamp4(card2.top, topEdge, bottomEdge - height);
       placement = "left";
     } else {
-      left = clamp4(card.left, leftEdge, rightEdge - width);
-      const below = bottomEdge - card.bottom - gap;
-      const above = card.top - gap - topEdge;
+      left = clamp4(card2.left, leftEdge, rightEdge - width);
+      const below = bottomEdge - card2.bottom - gap2;
+      const above = card2.top - gap2 - topEdge;
       if (viewport.width >= 600 && Math.max(below, above) >= 420) {
         const available = Math.min(height, Math.max(below, above));
-        top = below >= above ? card.bottom + gap : card.top - gap - available;
+        top = below >= above ? card2.bottom + gap2 : card2.top - gap2 - available;
         return { left, top, width, height: available, placement: below >= above ? "below" : "above" };
       }
       top = bottomEdge - height;
@@ -25235,12 +26538,12 @@ ${body}
     }
     return { left, top, width, height, placement };
   }
-  function followUserCard(card, host, onPlacementChange) {
-    let frame = 0;
+  function followUserCard(card2, host, onPlacementChange) {
+    let frame2 = 0;
     const viewport = window.visualViewport;
     function position() {
-      frame = 0;
-      const box = historyPosition(card.getBoundingClientRect(), {
+      frame2 = 0;
+      const box = historyPosition(card2.getBoundingClientRect(), {
         left: viewport?.offsetLeft || 0,
         top: viewport?.offsetTop || 0,
         width: viewport?.width || document.documentElement.clientWidth,
@@ -25255,27 +26558,27 @@ ${body}
         onPlacementChange?.(box.placement);
       }
     }
-    function schedule(event) {
+    function schedule2(event) {
       if (event?.target instanceof Node && host.contains(event.target)) return;
-      if (!frame) frame = requestAnimationFrame(position);
+      if (!frame2) frame2 = requestAnimationFrame(position);
     }
-    const resize = new ResizeObserver(schedule);
-    resize.observe(card);
-    const mutation = new MutationObserver(schedule);
-    mutation.observe(card, { attributes: true, attributeFilter: ["style", "class"] });
-    window.addEventListener("resize", schedule);
-    document.addEventListener("scroll", schedule, { capture: true, passive: true });
-    viewport?.addEventListener("resize", schedule);
-    viewport?.addEventListener("scroll", schedule);
+    const resize = new ResizeObserver(schedule2);
+    resize.observe(card2);
+    const mutation = new MutationObserver(schedule2);
+    mutation.observe(card2, { attributes: true, attributeFilter: ["style", "class"] });
+    window.addEventListener("resize", schedule2);
+    document.addEventListener("scroll", schedule2, { capture: true, passive: true });
+    viewport?.addEventListener("resize", schedule2);
+    viewport?.addEventListener("scroll", schedule2);
     position();
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame2);
       resize.disconnect();
       mutation.disconnect();
-      window.removeEventListener("resize", schedule);
-      document.removeEventListener("scroll", schedule, true);
-      viewport?.removeEventListener("resize", schedule);
-      viewport?.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule2);
+      document.removeEventListener("scroll", schedule2, true);
+      viewport?.removeEventListener("resize", schedule2);
+      viewport?.removeEventListener("scroll", schedule2);
     };
   }
 
@@ -25286,7 +26589,7 @@ ${body}
   function initializeUserHistory({ settingsStore }) {
     const style = element7("style", "", entry_default);
     style.id = "ld-tweaks-user-history-style";
-    let enabled2 = false, observer3, frame = 0, active = null, panel = null, stopPositioning, unsubTheme = null;
+    let unsubCard, active = null, panel = null, stopPositioning, unsubTheme;
     let escapeHeld = false;
     function resolveTheme() {
       const pref = settingsStore.value.theme;
@@ -25368,27 +26671,23 @@ ${body}
       syncTriggerPlacement(panel.host.dataset.placement);
       panel.open({ focus: true });
     }
-    function syncCard() {
-      frame = 0;
-      if (!enabled2) return;
-      bindCardObserver();
-      const card = document.querySelector(userCardSelector);
-      const identity = userCardDetails(card);
+    function syncCard(card2 = document.querySelector(userCardSelector)) {
+      const identity = userCardDetails(card2);
       const topic = routeTopic();
       if (!identity || !topic) {
         removeEntry();
         return;
       }
-      if (active && (active.card !== card || active.username !== identity.username || active.topic !== topic || !active.entry.isConnected || panel && !panel.host.isConnected)) {
+      if (active && (active.card !== card2 || active.username !== identity.username || active.topic !== topic || !active.entry.isConnected || panel && !panel.host.isConnected)) {
         removeEntry();
       }
       if (!active) {
         const entry = element7(identity.controls ? "li" : "div");
         entry.dataset.ldTweaksHistoryEntry = "";
-        const button3 = element7("button", "ld-tweaks-history-trigger");
-        button3.type = "button";
-        button3.setAttribute("aria-expanded", "false");
-        button3.setAttribute("aria-controls", "ld-tweaks-user-history");
+        const button4 = element7("button", "ld-tweaks-history-trigger");
+        button4.type = "button";
+        button4.setAttribute("aria-expanded", "false");
+        button4.setAttribute("aria-controls", "ld-tweaks-user-history");
         const badge = element7("span", "ld-tweaks-history-trigger__badge");
         badge.setAttribute("aria-hidden", "true");
         const dot = element7("span", "ld-tweaks-history-trigger__dot");
@@ -25397,117 +26696,667 @@ ${body}
         const dir = element7("span", "ld-tweaks-history-trigger__dir");
         dir.setAttribute("aria-hidden", "true");
         dir.append(historyIcon("dir"));
-        button3.append(badge, label, dir);
-        button3.addEventListener("click", togglePanel);
-        entry.append(button3);
-        active = { card, username: identity.username, topic, entry, button: button3 };
-        (identity.controls || identity.names).append(entry);
+        button4.append(badge, label, dir);
+        button4.addEventListener("click", togglePanel);
+        entry.append(button4);
+        active = { card: card2, username: identity.username, topic, entry, button: button4 };
+        (card2.querySelector(".ldt-uc-footer") || identity.controls || identity.names).append(entry);
       }
       syncTheme();
     }
-    function recordTouchesCard(record) {
-      const target = record.target;
-      if (target === document.documentElement) return !!(active || panel);
-      if (active && (target === active.card || active.card.contains(target))) return true;
-      if (target?.nodeType === 1) {
-        if (target.id === "user-card" || target.classList?.contains("user-card") || target.matches?.(userCardSelector) || target.closest?.(userCardSelector)) return true;
-      }
-      for (const node of record.addedNodes) {
-        if (node.nodeType !== 1) continue;
-        if (node.id === "user-card" || node.classList?.contains("user-card") || node.matches?.(userCardSelector) || node.childElementCount && node.querySelector(userCardSelector)) return true;
-      }
-      if (active) {
-        for (const node of record.removedNodes) {
-          if (node === active.card || node.contains?.(active.card)) return true;
-        }
-      }
-      return false;
-    }
-    function schedule(records) {
-      if (Array.isArray(records)) {
-        if (records.every((record) => record.target === active?.entry || active?.entry.contains(record.target) || record.target === panel?.host || panel?.host.contains(record.target))) return;
-        if (!records.some(recordTouchesCard)) return;
-      }
-      if (!frame) frame = requestAnimationFrame(syncCard);
-    }
     function escape(event) {
-      if (event.key !== "Escape") return;
-      if (event.type === "keydown" && panel?.isOpen()) {
-        escapeHeld = true;
+      if (event.key !== "Escape" || event.isComposing) return;
+      if (event.type === "keydown" && (escapeHeld || panel?.isOpen())) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        closePanel(true, true);
+        if (!escapeHeld && !panel.clearFilter()) closePanel(true, true);
+        escapeHeld = true;
       } else if (event.type === "keyup" && escapeHeld) {
         escapeHeld = false;
         event.preventDefault();
         event.stopImmediatePropagation();
       }
     }
-    const cardAttrs = ["class", "style", "hidden", "inert", "href"];
-    const ancestorAttrs = ["class", "style", "hidden", "inert"];
-    let observedCard = null;
-    function bindCardObserver() {
-      if (!observer3 || !enabled2) return;
-      const card = document.getElementById("user-card");
-      if (card?.isConnected) {
-        if (observedCard === card) return;
-        observer3.disconnect();
-        observedCard = card;
-        observer3.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: cardAttrs });
-        for (let node = card.parentElement; node && node.nodeType === 1; node = node.parentElement) {
-          observer3.observe(node, { attributes: true, attributeFilter: ancestorAttrs, childList: true });
-        }
-        observer3.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
-        return;
-      }
-      if (observedCard !== void 0) {
-        observer3.disconnect();
-        observedCard = void 0;
-        observer3.observe(document.body, { childList: true, subtree: true });
-        observer3.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
-      }
+    function stop() {
+      if (!unsubCard) return;
+      unsubCard();
+      unsubCard = null;
+      document.removeEventListener("keydown", escape, true);
+      document.removeEventListener("keyup", escape, true);
+      unsubTheme();
+      unsubTheme = null;
+      escapeHeld = false;
+      removeEntry();
+      style.remove();
     }
     function applySettings() {
-      const next = settingsStore.value.userReplyHistory;
-      if (next !== enabled2) {
-        enabled2 = next;
-        if (enabled2) {
-          document.head.append(style);
-          observer3 = new MutationObserver((records) => {
-            if (observedCard && !observedCard.isConnected) {
-              observedCard = null;
-              bindCardObserver();
-            }
-            schedule(records);
-          });
-          observedCard = null;
-          bindCardObserver();
-          document.addEventListener("keydown", escape, true);
-          document.addEventListener("keyup", escape, true);
-          window.addEventListener("popstate", schedule);
-          unsubTheme = subscribeForumTheme(syncTheme);
-          syncCard();
-        } else {
-          observer3?.disconnect();
-          observer3 = null;
-          observedCard = null;
-          cancelAnimationFrame(frame);
-          frame = 0;
-          document.removeEventListener("keydown", escape, true);
-          document.removeEventListener("keyup", escape, true);
-          window.removeEventListener("popstate", schedule);
-          unsubTheme?.();
-          unsubTheme = null;
-          escapeHeld = false;
-          removeEntry();
-          style.remove();
-        }
+      if (!settingsStore.value.userReplyHistory) return stop();
+      if (!unsubCard) {
+        document.head.append(style);
+        unsubCard = subscribeUserCard(syncCard);
+        document.addEventListener("keydown", escape, true);
+        document.addEventListener("keyup", escape, true);
+        unsubTheme = subscribeForumTheme(syncTheme);
       }
       syncTheme();
     }
-    settingsStore.subscribe(applySettings);
+    const off = settingsStore.subscribe(applySettings);
     applySettings();
-    return { beforeOpenSettings: () => closePanel(false, false) };
+    return {
+      beforeOpenSettings: () => closePanel(false, false),
+      destroy() {
+        off();
+        stop();
+      }
+    };
+  }
+
+  // src/platform/chat-avatar.js
+  function imageUrl(value) {
+    if (typeof value !== "string" || !value.trim()) return "";
+    try {
+      const url = new URL(value, location.origin);
+      if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
+    } catch {
+    }
+    return "";
+  }
+  function chatAvatar(raw, large = false) {
+    const template = typeof raw.avatar_template === "string" && raw.avatar_template ? raw.avatar_template : typeof raw.avatarTemplate === "string" ? raw.avatarTemplate : "";
+    const forum = template.startsWith("/user_avatar/");
+    const size = large ? "120" : forum ? "96" : "64";
+    const animated = imageUrl(raw.animated_avatar || raw.animatedAvatar);
+    const fallback = template ? imageUrl(template.replaceAll("{size}", size)) : imageUrl(raw.avatar_url) || animated && imageUrl(raw.avatarFallback) || imageUrl(raw.avatar);
+    let native = "";
+    if (forum && typeof window !== "undefined") {
+      try {
+        native = imageUrl(pageModule("discourse/lib/avatar-utils")?.avatarUrl?.(template, large ? 62 : 48));
+      } catch {
+      }
+    }
+    const result = { avatar: native || fallback };
+    if (template) result.avatarTemplate = template;
+    if (animated) result.animatedAvatar = animated;
+    if (animated && !reducedMotion()) {
+      const motionUrl = new URL(animated);
+      const ext = motionUrl.pathname.match(/\.(gif|webp)$/i)?.[1];
+      const route = forum && result.avatar ? new URL(result.avatar) : null;
+      if (ext && route && /\.png$/i.test(route.pathname)) {
+        route.pathname = route.pathname.slice(0, -3) + ext.toLowerCase();
+        result.avatar = route.href;
+      } else {
+        result.avatar = animated;
+      }
+    }
+    if (fallback && result.avatar !== fallback) result.avatarFallback = fallback;
+    return result;
+  }
+
+  // src/platform/user-menu.js
+  var selector3 = ".user-menu.revamped.menu-panel";
+  function watchUserMenu(mount3) {
+    let menu, dispose;
+    function sync2() {
+      const next = document.querySelector(selector3);
+      if (next === menu) return;
+      dispose?.();
+      menu = next;
+      dispose = menu && mount3(menu);
+    }
+    const off = subscribePostMutations({
+      onRecords(records) {
+        if (menu?.isConnected) return;
+        if (menu || records.some((record) => record.addedNodes.length && (record.target.closest?.(".d-header, .user-menu-dropdown-wrapper") || [...record.addedNodes].some((node) => node.matches?.(".d-header-wrap, .d-header, .user-menu-dropdown-wrapper, " + selector3))))) sync2();
+      }
+    });
+    sync2();
+    return () => {
+      off();
+      dispose?.();
+    };
+  }
+  function closeUserMenu() {
+    document.getElementById("toggle-current-user")?.click();
+  }
+  function createMenuBackground() {
+    const controller = new AbortController();
+    const events2 = currentOwner()?.lookup?.("service:app-events");
+    let cached2;
+    function remember({ user }) {
+      if (user?.id && user.id === currentUser()?.id) {
+        cached2 = { id: user.id, url: user.card_background_upload_url };
+      }
+    }
+    events2?.on("user-card:after-show", remember);
+    async function request2(user) {
+      const response = await fetch(`/u/${encodeURIComponent(user.username)}/card.json`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
+      });
+      if (!response.ok) return "";
+      const { user: card2 } = await response.json();
+      return card2?.id === user.id ? card2.card_background_upload_url : "";
+    }
+    async function load(user) {
+      const owner = currentOwner();
+      if (owner?.lookup?.("service:site-settings")?.allow_profile_backgrounds === false) return "";
+      let path = user.card_background_upload_url;
+      if (path === void 0 && user.id) {
+        const profile2 = owner?.lookup?.("controller:user")?.model;
+        if (profile2?.id === user.id) cached2 = { id: user.id, url: profile2.card_background_upload_url };
+        if (cached2?.id !== user.id) cached2 = { id: user.id, url: request2(user).catch(() => "") };
+        path = await cached2.url;
+      }
+      if (!path) return "";
+      return imageUrl(pageModule("discourse/lib/get-url")?.getURLWithCDN?.(path) || path);
+    }
+    return {
+      load,
+      destroy() {
+        controller.abort();
+        events2?.off("user-card:after-show", remember);
+      }
+    };
+  }
+  function menuItems(tab, links) {
+    const session = currentOwner()?.lookup?.("service:session");
+    if (!session || !links.length) return [];
+    const key = {
+      "all-notifications": "recent-notifications",
+      "assign-list": "user-menu-assigns-tab",
+      messages: "user-menu-messages-tab",
+      bookmarks: "user-menu-bookmarks-tab",
+      "review-queue": "pending-reviewables"
+    }[tab];
+    const keys = key ? ["user-menu-items:" + key] : Object.keys(session).filter((k) => k.startsWith("user-menu-items:recent-notifications-type-"));
+    const matches = keys.map((name) => session[name]).filter((items) => items?.length === links.length && links.every((link, i) => {
+      const item = items[i];
+      return link.getAttribute("href") === (item.linkHref ?? null) && (key || item.className.split(" ").every((name) => link.parentElement.classList.contains(name)));
+    }));
+    return matches.length === 1 ? matches[0] : [];
+  }
+  function markNotificationRead(notification) {
+    const ajax = pageModule("discourse/lib/ajax")?.ajax;
+    const id2 = notification?.id;
+    if (!ajax || !Number.isSafeInteger(id2) || id2 <= 0 || notification.read) return null;
+    return async () => {
+      await ajax("/notifications/mark-read", { type: "PUT", data: { id: id2 } });
+      notification.read = true;
+    };
+  }
+  function bookmarkPost(post) {
+    const api = currentOwner()?.lookup?.("service:bookmark-api");
+    if (!api?.create || !post.postId || post.retained) return null;
+    return async () => {
+      const data = {
+        bookmarkable_type: "Post",
+        bookmarkable_id: post.postId,
+        auto_delete_preference: currentUser()?.user_option?.bookmark_auto_delete_preference
+      };
+      const saved = await api.create({ saveData: data });
+      if (!saved?.id) return false;
+      post.bookmarked = true;
+      const model = postModelFor(post.topic, post.floor);
+      if (model?.id === post.postId) {
+        const record = { ...data, id: saved.id, post_number: post.floor };
+        model.createBookmark?.(record);
+        topicController(post.topic)?.model?.afterPostBookmarked?.(model, record);
+      }
+      return true;
+    };
+  }
+
+  // ldt-asset-ref:assets/user-menu-coast.webp
+  var user_menu_coast_default = readAsset("assets/user-menu-coast.webp");
+
+  // src/features/user-menu-coast/identity.js
+  function button3(name, label, click) {
+    const node = el("button", "ldt-um-" + name);
+    node.type = "button";
+    node.title = label;
+    node.setAttribute("aria-label", label);
+    node.addEventListener("click", click);
+    return node;
+  }
+  function paperPlane() {
+    const path = createSvgIcon(
+      "M-9 54C17 25 86 20 85 53C84 77 46 65 67 47C83 34 109 59 157 29",
+      { viewBox: "0 0 200 83", strokeWidth: 1.5 }
+    );
+    path.firstChild.setAttribute("stroke-dasharray", "3 5");
+    const plane = createSvgIcon(
+      ["M143 19 191 7 168 43 161 29Z", "M161 29 191 7 158 25 158 39Z", "M158 39 161 29 164 35Z"],
+      { viewBox: "0 0 200 83", strokeWidth: 0 }
+    );
+    const fly = button3("flight", "放飞纸飞机", () => {
+      animateSurface(plane, [
+        { transform: "none", opacity: 1 },
+        { transform: "translate(34%, -33%) rotate(-12deg)", opacity: 0, offset: 0.32 },
+        { transform: "translate(-96%, 47%) rotate(16deg)", opacity: 0, offset: 0.34 },
+        { transform: "translate(-45%, 23%) rotate(10deg)", opacity: 1, offset: 0.62 },
+        { transform: "none", opacity: 1 }
+      ], { duration: 1040, easing: "ease-in-out" });
+    });
+    fly.append(path, plane);
+    return fly;
+  }
+  async function showCover(cover, user, background) {
+    function showCoast() {
+      cover.style.backgroundImage = 'url("' + user_menu_coast_default + '")';
+      cover.prepend(paperPlane());
+    }
+    const url = await background.load(user);
+    if (!cover.isConnected) return;
+    if (!url) return showCoast();
+    const photo = el("img", "ldt-um-photo");
+    photo.alt = "";
+    photo.onerror = showCoast;
+    photo.onload = () => {
+      if (!cover.isConnected) return;
+      cover.prepend(photo);
+      animateSurface(photo, [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+    };
+    photo.src = url;
+  }
+  function createIdentity(user, showProfile, background) {
+    const header = el("div", "ldt-um-header");
+    const cover = el("div", "ldt-um-cover");
+    const quiet = button3("quiet", "免打扰", () => showProfile(".do-not-disturb"));
+    const preferences = el("a", "ldt-um-prefs");
+    preferences.href = "/u/" + encodeURIComponent(user.username) + "/preferences";
+    preferences.title = "偏好设置";
+    preferences.setAttribute("aria-label", preferences.title);
+    preferences.append(uiIcon("settings"));
+    cover.append(quiet, preferences);
+    showCover(cover, user, background);
+    const info = el("div", "ldt-um-info");
+    const portrait = button3("portrait", "个人中心", () => showProfile());
+    const url = chatAvatar(user, true).avatar || document.querySelector("#toggle-current-user img.avatar")?.src;
+    if (url) {
+      const avatar = el("img");
+      avatar.alt = "";
+      avatar.src = url;
+      portrait.append(avatar);
+    } else portrait.append(user.username[0]);
+    const bio = el("div", "ldt-um-bio");
+    const name = el("div", "ldt-um-name");
+    const showName = user.name && user.name !== user.username;
+    name.append(el("strong", "", showName ? user.name : user.username));
+    name.title = showName ? user.name + " @" + user.username : user.username;
+    if (Number.isInteger(user.trust_level)) name.append(el("span", "", "Lv." + user.trust_level));
+    if (showName) name.append(el("small", "", "@" + user.username));
+    const canSetStatus = currentOwner()?.lookup?.("service:site-settings")?.enable_user_status;
+    const status = canSetStatus ? button3("status", "设置个人状态", () => showProfile(".set-user-status")) : el("span", "ldt-um-status");
+    const text2 = el("span");
+    status.append(text2);
+    if (canSetStatus) status.append(uiIcon("pencil"));
+    bio.append(name, status);
+    info.append(portrait, bio);
+    header.append(cover, info);
+    function sync2() {
+      const paused = Date.parse(user.do_not_disturb_until) > Date.now();
+      const hidden = user.user_option?.hide_presence;
+      const presence = paused ? "免打扰" : hidden ? "离线显示" : "在线";
+      portrait.dataset.presence = paused ? "paused" : hidden ? "hidden" : "online";
+      portrait.title = "个人中心 · " + presence;
+      text2.textContent = paused ? presence : user.status?.description || (canSetStatus ? "设置个人状态" : presence);
+      if (quiet.getAttribute("aria-pressed") === String(paused)) return;
+      quiet.setAttribute("aria-pressed", String(paused));
+      quiet.title = paused ? "关闭免打扰" : "开启免打扰";
+      quiet.setAttribute("aria-label", quiet.title);
+      quiet.replaceChildren(paused ? uiIcon("moon") : uiIcon("bell"));
+    }
+    return { header, sync: sync2 };
+  }
+
+  // src/features/user-menu-coast/preview.js
+  function action(label, icon, run) {
+    const button4 = el("button", "ldt-um-action");
+    button4.type = "button";
+    button4.title = label;
+    button4.setAttribute("aria-label", label);
+    button4.append(icon);
+    button4.addEventListener("click", run);
+    return button4;
+  }
+  function saveButton(label, done, icon, save2, notify2) {
+    const button4 = action(label, icon, async () => {
+      if (button4.hasAttribute("aria-disabled")) return;
+      button4.setAttribute("aria-disabled", "true");
+      try {
+        if (await save2() === false) {
+          button4.removeAttribute("aria-disabled");
+          return;
+        }
+      } catch {
+        button4.removeAttribute("aria-disabled");
+        if (button4.isConnected) notify2(label + "失败，请稍后重试");
+        return;
+      }
+      if (!button4.isConnected) return;
+      button4.replaceChildren(uiIcon("check"), done);
+      button4.title = done;
+      button4.setAttribute("aria-label", done);
+    });
+    button4.append(label);
+    return button4;
+  }
+  function createMenuPreview(contents2, notify2) {
+    const fetcher = createPreviewFetcher();
+    let current;
+    function close(focus = true) {
+      if (!current) return;
+      const { sheet, trigger, controller } = current;
+      current = null;
+      controller.abort();
+      contents2.inert = false;
+      if (focus) {
+        const target = trigger.isConnected ? trigger : contents2.querySelector(".user-menu-tab.active");
+        target?.focus({ preventScroll: true });
+      }
+      sheet.remove();
+    }
+    async function open(trigger, link, target, notification) {
+      const controller = new AbortController();
+      const sheet = el("section", "ldt-um-sheet");
+      const head = el("div", "ldt-um-head");
+      const back = action("返回通知", uiIcon("arrow"), () => close());
+      const message = link.closest(".message, .private-message");
+      const label = message ? "私信速览" : "原帖速览";
+      sheet.setAttribute("aria-label", label);
+      head.append(back, el("strong", "", label), action("收起头像菜单", uiIcon("close"), closeUserMenu));
+      const body = el("div", "ldt-um-article");
+      body.tabIndex = 0;
+      const title = el("h2", "", link.querySelector(".item-description")?.textContent || label);
+      const status = el("div", "ldt-um-note", "正在加载…");
+      status.setAttribute("role", "status");
+      body.append(title, status);
+      const footer = el("div", "ldt-um-tail");
+      const read2 = markNotificationRead(notification);
+      if (read2) footer.append(saveButton("标为已读", "已读", uiIcon("check"), read2, notify2));
+      const go = el("a", "ldt-um-go", message ? "查看私信" : "查看原帖");
+      go.href = link.href;
+      go.append(uiIcon("external"));
+      go.addEventListener("click", (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !link.isConnected || link.href !== go.href) return;
+        event.preventDefault();
+        link.click();
+      });
+      footer.append(go);
+      sheet.append(head, body, footer);
+      current = { controller, sheet, trigger };
+      contents2.after(sheet);
+      back.focus({ preventScroll: true });
+      contents2.inert = true;
+      springSurface(sheet, {}, { from: { x: 46, opacity: 0, scale: 0.96 }, preset: "fluid" });
+      try {
+        const post = await fetcher.load({ ...target, floor: Number(target.floor), sameTopic: target.topic === routeTopic() }, controller.signal);
+        if (controller.signal.aborted) return;
+        const byline = el("div", "ldt-um-byline");
+        if (post.avatar) {
+          const avatar = el("img");
+          avatar.src = post.avatar;
+          avatar.alt = "";
+          byline.append(avatar);
+        }
+        byline.append(el("strong", "", post.name || post.username), "#" + post.floor);
+        if (post.createdAt) byline.append(el("time", "", formatCompactExact(post.createdAt)));
+        if (post.topicTitle) title.textContent = post.topicTitle;
+        const content = el("div", "ldt-um-cooked");
+        content.append(cleanCookedTemplate(post.cookedHtml).content);
+        body.replaceChildren(byline, title, content);
+        const bookmark = bookmarkPost(post);
+        if (post.bookmarked) footer.prepend(el("span", "ldt-um-note", "已收藏"));
+        else if (bookmark) {
+          const icon = createSvgIcon("M6 21V5q0-2 2-2h8q2 0 2 2v16l-6-4Z");
+          footer.prepend(saveButton("收藏", "已收藏", icon, bookmark, notify2));
+        }
+      } catch {
+        if (!controller.signal.aborted) status.textContent = "暂时无法速览，请打开原文查看。";
+      }
+    }
+    return {
+      open,
+      close,
+      get visible() {
+        return Boolean(current);
+      },
+      destroy() {
+        close(false);
+        fetcher.clear();
+      }
+    };
+  }
+
+  // ldt-asset-ref:src/features/user-menu-coast/menu.css
+  var menu_default = readAsset("src/features/user-menu-coast/menu.css");
+
+  // src/features/user-menu-coast/index.js
+  var labels = {
+    "all-notifications": "全部",
+    replies: "回复",
+    mentions: "提及",
+    likes: "点赞",
+    messages: "私信",
+    bookmarks: "书签",
+    "review-queue": "审核",
+    "other-notifications": "其他",
+    profile: "个人中心",
+    "chat-notifications": "聊天",
+    "assign-list": "指定"
+  };
+  var rowExtras = ".ldt-um-eye, .ldt-um-time, .ldt-um-kind, .ldt-um-avatar";
+  function enhanceRow(link, item, preview) {
+    const row = link.parentElement;
+    const target = postPermalink(link.getAttribute("href"));
+    if (target) {
+      const eye = el("button", "ldt-um-eye");
+      eye.type = "button";
+      eye.title = "速览第 " + target.floor + " 楼";
+      eye.setAttribute("aria-label", eye.title);
+      eye.append(uiIcon("eye"));
+      eye.addEventListener("click", () => preview.open(eye, link, target, item?.notification));
+      row.append(eye);
+    }
+    const label = link.querySelector(".item-label");
+    if (label && link.title && !row.classList.contains("bookmark")) {
+      label.after(el("span", "ldt-um-kind", link.title));
+    }
+    const date = Date.parse(item?.notification?.created_at || item?.message?.bumped_at || item?.bookmark?.created_at || item?.reviewable?.created_at);
+    if (Number.isFinite(date)) {
+      const time = el("time", "ldt-um-time", formatRelativeAge(date).replace(/ \d+ (?:分钟|小时|天)前$/, "前"));
+      time.title = formatExactFull(date);
+      time.dateTime = new Date(date).toISOString();
+      link.append(time);
+    }
+    if (!link.querySelector(".icon-avatar") && item?.avatarTemplate) {
+      const url = chatAvatar({ avatar_template: item.avatarTemplate }).avatar;
+      if (url) {
+        const avatar = el("img", "ldt-um-avatar");
+        avatar.alt = "";
+        avatar.src = url;
+        link.prepend(avatar);
+      }
+    }
+  }
+  function mountMenu(menu, notify2, background) {
+    const user = currentUser();
+    const contents2 = menu.querySelector(".panel-body-contents");
+    const nav = contents2?.querySelector(".menu-tabs-container");
+    const top = nav?.querySelector(".top-tabs");
+    const profile2 = nav?.querySelector("#user-menu-button-profile");
+    if (!user?.username || !top || !profile2) return;
+    const orientation = nav.getAttribute("aria-orientation");
+    nav.setAttribute("aria-orientation", "horizontal");
+    menu.dataset.ldtCoast = "";
+    const pill = el("span", "ldt-um-pill");
+    pill.setAttribute("aria-hidden", "true");
+    top.prepend(pill);
+    const preview = createMenuPreview(contents2, notify2);
+    const identity = createIdentity(user, showProfile, background);
+    contents2.prepend(identity.header);
+    const rowItems = /* @__PURE__ */ new WeakMap();
+    let pending, previousTab, active, list;
+    let reveals = [];
+    const activeTab = () => nav.querySelector(".user-menu-tab.active");
+    const place = () => positionMagneticPill(pill, top.querySelector(".user-menu-tab.active"), { horizontal: true });
+    const resize = new ResizeObserver(place);
+    resize.observe(top);
+    function showProfile(selector4) {
+      if (profile2 === activeTab()) {
+        if (selector4) contents2.querySelector(selector4 + " button")?.click();
+        else profile2.click();
+        return;
+      }
+      pending = selector4;
+      profile2.click();
+    }
+    function cancelReveals() {
+      for (const animation of reveals) animation.cancel();
+      reveals = [];
+    }
+    function sync2() {
+      observer4.disconnect();
+      identity.sync();
+      const tab = activeTab();
+      const tabId = menu.dataset.tabId;
+      const panel = contents2.querySelector(".quick-access-panel");
+      const switched = tab && tab !== active;
+      if (switched) {
+        if (tab === profile2) previousTab = active;
+        active = tab;
+        preview.close(false);
+      }
+      for (const button4 of nav.querySelectorAll(".user-menu-tab")) {
+        const id2 = button4.id.slice("user-menu-button-".length);
+        if (labels[id2]) button4.dataset.ldtLabel = labels[id2];
+      }
+      const all2 = top.querySelector("#user-menu-button-all-notifications");
+      if (all2) {
+        const count = user.all_unread_notifications_count;
+        if (count > 0) all2.dataset.ldtUnread = count > 99 ? "99+" : count;
+        else delete all2.dataset.ldtUnread;
+      }
+      place();
+      const next = panel?.querySelector(":scope > ul");
+      if (next && tab !== profile2) {
+        const links = [...next.querySelectorAll(":scope > li > a:first-child")];
+        const items = menuItems(tabId, links);
+        for (const [i, link] of links.entries()) {
+          const href = link.getAttribute("href") || "";
+          const item = items[i];
+          if (link.dataset.ldtRow === href && rowItems.get(link) === item) continue;
+          link.parentElement.querySelectorAll(rowExtras).forEach((node) => node.remove());
+          link.dataset.ldtRow = href;
+          rowItems.set(link, item);
+          enhanceRow(link, item, preview);
+        }
+      }
+      if (switched || next !== list) {
+        cancelReveals();
+        list = next;
+        if (list) {
+          const scroller = panel.querySelector(":scope > .panel-body-bottom") ? list : panel;
+          scroller.scrollTop = 0;
+          reveals = staggerReveal(rowsForReveal(scroller, list.children));
+        }
+      }
+      observer4.observe(contents2, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "href", "class"] });
+      observer4.observe(menu, { attributes: true, attributeFilter: ["data-tab-id"] });
+      if (pending && tab === profile2 && list) {
+        const selector4 = pending;
+        pending = null;
+        list.querySelector(selector4 + " button")?.click();
+      }
+    }
+    function keydown(event) {
+      if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (preview.visible && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.stopPropagation();
+        return;
+      }
+      const tab = event.target.closest(".user-menu-tab");
+      if (event.key === "Escape") {
+        if (preview.visible) preview.close();
+        else if (active === profile2 && previousTab?.isConnected) {
+          previousTab.focus({ preventScroll: true });
+          previousTab.click();
+        } else {
+          closeUserMenu();
+          document.getElementById("toggle-current-user")?.focus({ preventScroll: true });
+        }
+      } else if (tab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+        const tabs = [...nav.querySelectorAll(".user-menu-tab")];
+        const step = event.key === "ArrowLeft" ? -1 : 1;
+        const target = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1) : tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+        target.focus({ preventScroll: true });
+        if (target !== active) target.click();
+      } else if (tab && (event.key === " " || event.key === "Enter" && top.contains(tab) && !event.shiftKey)) {
+        if (tab !== activeTab() || tab === profile2) tab.click();
+      } else return;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    const observer4 = new MutationObserver(sync2);
+    const controller = new AbortController();
+    const { signal } = controller;
+    menu.addEventListener("keydown", keydown, { capture: true, signal });
+    top.addEventListener("click", (event) => {
+      if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (event.target.closest(".user-menu-tab")) event.preventDefault();
+    }, { signal });
+    sync2();
+    const entrance = menu.classList.contains("drop-down") && springSurface(menu, {}, { from: { y: -8, scale: 0.9, opacity: 0 }, preset: "pop" });
+    return () => {
+      controller.abort();
+      observer4.disconnect();
+      resize.disconnect();
+      preview.destroy();
+      if (entrance) entrance.cancel();
+      cancelReveals();
+      identity.header.remove();
+      pill.remove();
+      menu.querySelectorAll(rowExtras).forEach((node) => node.remove());
+      for (const node of menu.querySelectorAll("[data-ldt-label], [data-ldt-unread], [data-ldt-row]")) {
+        delete node.dataset.ldtLabel;
+        delete node.dataset.ldtUnread;
+        delete node.dataset.ldtRow;
+      }
+      if (orientation === null) nav.removeAttribute("aria-orientation");
+      else nav.setAttribute("aria-orientation", orientation);
+      delete menu.dataset.ldtCoast;
+    };
+  }
+  function initializeUserMenuCoast({ settingsStore, notify: notify2 }) {
+    let stop;
+    function apply() {
+      if (!settingsStore.value.userMenuCoast) {
+        stop?.();
+        stop = null;
+      } else if (!stop) {
+        const style = el("style", "", menu_default);
+        style.id = "ld-tweaks-user-menu-coast";
+        document.head.append(style);
+        const background = createMenuBackground();
+        const off2 = watchUserMenu((menu) => mountMenu(menu, notify2, background));
+        stop = () => {
+          off2();
+          background.destroy();
+          style.remove();
+        };
+      }
+    }
+    const off = settingsStore.subscribe(apply);
+    apply();
+    return {
+      beforeOpenSettings() {
+        if (document.querySelector("[data-ldt-coast]")) closeUserMenu();
+      },
+      destroy() {
+        off();
+        stop?.();
+      }
+    };
   }
 
   // src/features/user-styles/decorations.js
@@ -25519,18 +27368,18 @@ ${body}
     image2.className = "badge-image";
     return image2;
   }
-  function token(kind, profile, tag = "span") {
+  function token(kind, profile2, tag = "span") {
     const node = document.createElement(tag);
     node.dataset.ldtOwned = "";
     node.dataset.ldtToken = kind;
-    node.dataset.ldtStyle = profile.preset;
+    node.dataset.ldtStyle = profile2.preset;
     return node;
   }
-  function createUserParts(profile, { nativeShield = false, nativeBadges = [], nativeTitles = [], surface = "post" } = {}) {
+  function createUserParts(profile2, { nativeShield = false, nativeBadges = [], nativeTitles = [], surface = "post" } = {}) {
     const parts = {};
     const isProfile = surface === "card" || surface === "profile";
-    if (profile.shield && !nativeShield) {
-      const shield = token("shield", profile);
+    if (profile2.shield && !nativeShield) {
+      const shield = token("shield", profile2);
       shield.className = "svg-icon-title";
       shield.title = "此用户是版主";
       shield.setAttribute("role", "img");
@@ -25538,21 +27387,21 @@ ${body}
       shield.append(forumIcon("shield-halved"));
       parts.shield = shield;
     }
-    if (profile.title && !nativeTitles.includes(profile.title)) {
-      const title = token("title", profile, isProfile ? "div" : "span");
+    if (profile2.title && !nativeTitles.includes(profile2.title)) {
+      const title = token("title", profile2, isProfile ? "div" : "span");
       title.className = isProfile ? "names__secondary user-title" : "user-title";
-      if (!isProfile) title.dataset.ldtTitleGlow = String(profile.titleGlow);
+      if (!isProfile) title.dataset.ldtTitleGlow = String(profile2.titleGlow);
       title.dataset.ldtSurface = surface;
-      title.textContent = profile.title;
+      title.textContent = profile2.title;
       parts.title = title;
     }
     if (isProfile) return parts;
-    const medals = token("medals", profile);
+    const medals = token("medals", profile2);
     medals.dataset.ldtDecoration = "";
     medals.className = "poster-icon-container";
-    for (const badge of profile.medals) {
+    for (const badge of profile2.medals) {
       if (nativeBadges.includes(badge.id)) continue;
-      const item = token("medal", profile);
+      const item = token("medal", profile2);
       item.dataset.badgeId = badge.id;
       item.className = "poster-icon badge-type-" + { 1: "gold", 2: "silver", 3: "bronze" }[badge.type];
       item.title = badge.name;
@@ -25566,26 +27415,26 @@ ${body}
     if (medals.childElementCount) parts.medals = medals;
     return parts;
   }
-  function createUserDecoration(profile) {
+  function createUserDecoration(profile2) {
     const decoration = document.createElement("span");
     decoration.className = "ldt-preview-decoration";
-    decoration.append(...Object.values(createUserParts(profile)));
+    decoration.append(...Object.values(createUserParts(profile2)));
     return decoration;
   }
-  function createAvatarFlair(profile) {
-    const flair = token("flair", profile);
+  function createAvatarFlair(profile2) {
+    const flair = token("flair", profile2);
     flair.className = "avatar-flair rounded";
-    flair.title = profile.badge;
+    flair.title = profile2.badge;
     flair.setAttribute("role", "img");
     flair.setAttribute("aria-label", flair.title);
-    flair.append(forumIcon(availableFlairIcon(profile.badgeIcon)));
+    flair.append(forumIcon(availableFlairIcon(profile2.badgeIcon)));
     return flair;
   }
-  function createAvatarHalo(profile, motion) {
-    const halo = token("halo", profile);
-    halo.dataset.ldtAvatarShape = profile.avatarShape || "preset";
+  function createAvatarHalo(profile2, motion) {
+    const halo = token("halo", profile2);
+    halo.dataset.ldtAvatarShape = profile2.avatarShape || "preset";
     halo.setAttribute("aria-hidden", "true");
-    if (motion && profile.preset !== "mono") halo.dataset.ldtMotion = "true";
+    if (motion && profile2.preset !== "mono") halo.dataset.ldtMotion = "true";
     return halo;
   }
   function createChatPresence() {
@@ -25601,7 +27450,7 @@ ${body}
   function createAvatarHaloLayout() {
     const records = /* @__PURE__ */ new Map();
     const dirty = /* @__PURE__ */ new Set();
-    let observer3;
+    let observer4;
     function visibleInClip(image2, avatar, clip) {
       const bounds = clip.rect;
       if (!clip.width || !clip.height || !bounds.width || !bounds.height || getComputedStyle(image2).visibility !== "visible") return false;
@@ -25667,13 +27516,13 @@ ${body}
       records.delete(image2);
       dirty.delete(image2);
       for (const node of record.observed) {
-        if (![...records.values()].some((other) => other.observed.has(node))) observer3?.unobserve(node);
+        if (![...records.values()].some((other) => other.observed.has(node))) observer4?.unobserve(node);
       }
       if (record.clip && ![...records.values()].some((other) => other.clip === record.clip)) record.clip.removeEventListener("scroll", refreshElement);
       image2.removeEventListener("load", refreshElement);
       if (!records.size) {
-        observer3?.disconnect();
-        observer3 = null;
+        observer4?.disconnect();
+        observer4 = null;
         window.removeEventListener("resize", refreshWindow);
       }
     }
@@ -25682,14 +27531,14 @@ ${body}
       if (previous?.host !== host || previous.halo !== halo || previous.clip !== clip) {
         remove(image2);
         if (!records.size) {
-          if (typeof ResizeObserver === "function") observer3 = new ResizeObserver((entries) => {
+          if (typeof ResizeObserver === "function") observer4 = new ResizeObserver((entries) => {
             refresh(entries?.length ? entries.map((entry) => entry.target) : void 0);
           });
           window.addEventListener("resize", refreshWindow);
         }
         const observed = new Set([image2, host, clip].filter(Boolean));
         for (const node of observed) {
-          if (![...records.values()].some((other) => other.observed.has(node))) observer3?.observe(node);
+          if (![...records.values()].some((other) => other.observed.has(node))) observer4?.observe(node);
         }
         if (clip && ![...records.values()].some((other) => other.clip === clip)) clip.addEventListener("scroll", refreshElement, { passive: true });
         records.set(image2, { image: image2, host, halo, clip, observed });
@@ -25715,7 +27564,7 @@ ${body}
     const marked = /* @__PURE__ */ new Set(), decorations = /* @__PURE__ */ new Map(), flairs = /* @__PURE__ */ new Map(), halos = /* @__PURE__ */ new Map(), pending = /* @__PURE__ */ new Set();
     const presence = /* @__PURE__ */ new Map(), sidebarGlowHosts = /* @__PURE__ */ new Set(), animatedNodes = /* @__PURE__ */ new Set();
     const haloLayout = createAvatarHaloLayout();
-    let observer3, animationVisibility = null, frame = 0, style;
+    let observer4, animationVisibility = null, frame2 = 0, style;
     function ensureAnimationObserver() {
       if (animationVisibility || typeof IntersectionObserver !== "function") return animationVisibility;
       animationVisibility = new IntersectionObserver((entries) => {
@@ -25819,42 +27668,42 @@ ${body}
     function avatarGlow(target, settings) {
       return !target.compact && (target.surface !== "chat" || settings.userStyleChatGlow);
     }
-    function reconcileHalo(image2, target, profile, motion) {
-      const signature = JSON.stringify([profile.preset, profile.avatarShape, motion]);
+    function reconcileHalo(image2, target, profile2, motion) {
+      const signature = JSON.stringify([profile2.preset, profile2.avatarShape, motion]);
       let record = halos.get(image2);
       if (record?.signature !== signature || record.host !== target.haloHost) {
         clearHalo(image2);
-        record = { host: target.haloHost, element: createAvatarHalo(profile, motion), signature };
+        record = { host: target.haloHost, element: createAvatarHalo(profile2, motion), signature };
         halos.set(image2, record);
         haloHostCounts.set(record.host, (haloHostCounts.get(record.host) || 0) + 1);
       }
       record.host.setAttribute("data-ldt-halo-host", "");
       image2.setAttribute("data-ldt-has-halo", "");
       if (record.element.parentNode !== record.host) record.host.append(record.element);
-      trackAnimated(record.element, !!(motion && profile.preset !== "mono"));
+      trackAnimated(record.element, !!(motion && profile2.preset !== "mono"));
       if (target.measureHalo) haloLayout.track(image2, record.host, record.element, target.haloClip);
       else haloLayout.remove(image2);
     }
-    function mark(node, target, profile, settings) {
+    function mark(node, target, profile2, settings) {
       node.setAttribute("data-ldt-user", target.username.toLowerCase());
-      node.setAttribute("data-ldt-style", profile.preset);
+      node.setAttribute("data-ldt-style", profile2.preset);
       node.setAttribute("data-ldt-part", target.part);
-      if (target.part === "avatar") node.dataset.ldtAvatarShape = profile.avatarShape;
+      if (target.part === "avatar") node.dataset.ldtAvatarShape = profile2.avatarShape;
       else node.removeAttribute("data-ldt-avatar-shape");
-      node.toggleAttribute("data-ldt-hidden-title", target.part === "title" && !!profile.title && node.textContent.trim() !== profile.title);
-      const hasTitleGlow = target.part === "title" && !!profile.title && node.textContent.trim() === profile.title && target.surface !== "card" && target.surface !== "profile";
+      node.toggleAttribute("data-ldt-hidden-title", target.part === "title" && !!profile2.title && node.textContent.trim() !== profile2.title);
+      const hasTitleGlow = target.part === "title" && !!profile2.title && node.textContent.trim() === profile2.title && target.surface !== "card" && target.surface !== "profile";
       if (hasTitleGlow) {
-        node.dataset.ldtTitleGlow = String(profile.titleGlow);
+        node.dataset.ldtTitleGlow = String(profile2.titleGlow);
       } else node.removeAttribute("data-ldt-title-glow");
       node.toggleAttribute("data-ldt-compact", !!target.compact);
       if (target.surface) node.dataset.ldtSurface = target.surface;
       else node.removeAttribute("data-ldt-surface");
       if (target.part === "avatar" && target.surface === "chat") node.dataset.ldtChatGlow = String(settings.userStyleChatGlow);
       else node.removeAttribute("data-ldt-chat-glow");
-      const hasMotion = target.part === "avatar" && avatarGlow(target, settings) && settings.userStyleMotion && profile.preset !== "mono";
+      const hasMotion = target.part === "avatar" && avatarGlow(target, settings) && settings.userStyleMotion && profile2.preset !== "mono";
       if (hasMotion) node.setAttribute("data-ldt-motion", "true");
       else node.removeAttribute("data-ldt-motion");
-      trackAnimated(node, !!(hasTitleGlow && profile.titleGlow));
+      trackAnimated(node, !!(hasTitleGlow && profile2.titleGlow));
       marked.add(node);
     }
     function reconcileAll(roots) {
@@ -25884,17 +27733,17 @@ ${body}
         if (!image2.isConnected || inRoots(image2) && (!marks.has(image2) || !userStyleFor(settings, marks.get(image2).username) || marks.get(image2).presenceHost !== record.host)) clearPresence(image2);
       }
       for (const [node, target] of marks) {
-        const profile = userStyleFor(settings, target.username);
-        if (!profile) continue;
-        mark(node, target, profile, settings);
-        if (target.part === "avatar" && avatarGlow(target, settings) && target.haloHost) reconcileHalo(node, target, profile, settings.userStyleMotion);
+        const profile2 = userStyleFor(settings, target.username);
+        if (!profile2) continue;
+        mark(node, target, profile2, settings);
+        if (target.part === "avatar" && avatarGlow(target, settings) && target.haloHost) reconcileHalo(node, target, profile2, settings.userStyleMotion);
         if (target.part === "avatar" && target.presenceHost) reconcilePresence(node, target.presenceHost);
-        if (target.part !== "avatar" || target.compact || !profile.badge || !target.flairHost) continue;
+        if (target.part !== "avatar" || target.compact || !profile2.badge || !target.flairHost) continue;
         let record = flairs.get(node);
-        const signature = JSON.stringify([profile.badge, availableFlairIcon(profile.badgeIcon), profile.preset]);
+        const signature = JSON.stringify([profile2.badge, availableFlairIcon(profile2.badgeIcon), profile2.preset]);
         if (record?.signature !== signature) {
           clearFlair(node);
-          record = { element: createAvatarFlair(profile), host: target.flairHost, hidden: /* @__PURE__ */ new Set(), signature };
+          record = { element: createAvatarFlair(profile2), host: target.flairHost, hidden: /* @__PURE__ */ new Set(), signature };
           flairs.set(node, record);
         }
         for (const native of record.host.querySelectorAll(".avatar-flair:not([data-ldt-owned])")) {
@@ -25908,18 +27757,18 @@ ${body}
         if (!key.isConnected || (inRoots(key) || inRoots(record.anchor)) && (!slots.has(key) || !userStyleFor(settings, slots.get(key).username))) clearDecoration(key);
       }
       for (const [key, slot] of slots) {
-        const profile = userStyleFor(settings, slot.username);
-        if (!profile) continue;
+        const profile2 = userStyleFor(settings, slot.username);
+        if (!profile2) continue;
         const details = {
           ...nativeUserStyleDetails(key),
           surface: slot.surface,
           nativeTitles: slot.titles.map((node) => node.textContent.trim())
         };
-        const signature = JSON.stringify([slot.username.toLowerCase(), profile, details]);
+        const signature = JSON.stringify([slot.username.toLowerCase(), profile2, details]);
         let record = decorations.get(key);
         if (record?.signature !== signature || record.anchor !== slot.anchor || record.name !== slot.name) {
           clearDecoration(key);
-          record = { parts: createUserParts(profile, details), signature, anchor: slot.anchor, name: slot.name };
+          record = { parts: createUserParts(profile2, details), signature, anchor: slot.anchor, name: slot.name };
           decorations.set(key, record);
         }
         const { shield, title, medals } = record.parts;
@@ -25945,7 +27794,7 @@ ${body}
       syncSidebarGlow();
     }
     function observe() {
-      observer3?.observe(document.body, {
+      observer4?.observe(document.body, {
         subtree: true,
         childList: true,
         characterData: true,
@@ -25957,10 +27806,10 @@ ${body}
     const textIdentityScope = ".names, .user-profile-names, .user-main .primary-textual, .user-profile-header, .user-title, .user-title--custom, .user-custom-title, .topic-map__stats, #data-preloaded";
     let needsPrune = false;
     function flush() {
-      frame = 0;
-      if (!observer3) return;
-      enqueue(observer3.takeRecords(), false);
-      observer3.disconnect();
+      frame2 = 0;
+      if (!observer4) return;
+      enqueue(observer4.takeRecords(), false);
+      observer4.disconnect();
       const roots = [...pending].filter((node) => node.isConnected);
       const shouldPrune = needsPrune || roots.length > 0;
       pending.clear();
@@ -25981,7 +27830,7 @@ ${body}
         observe();
       }
     }
-    function enqueue(records, schedule = true) {
+    function enqueue(records, schedule2 = true) {
       for (const record of records) {
         const target = record.target;
         const el4 = target.nodeType === 1 ? target : target.parentElement;
@@ -26032,38 +27881,38 @@ ${body}
         pending.clear();
         pending.add(document.body);
       }
-      if (schedule && (pending.size || needsPrune) && !frame) frame = requestAnimationFrame(flush);
+      if (schedule2 && (pending.size || needsPrune) && !frame2) frame2 = requestAnimationFrame(flush);
     }
-    function sync() {
+    function sync2() {
       if (!getSettings().userStylesEnabled) {
         stop();
         return;
       }
-      if (!observer3) {
+      if (!observer4) {
         style = document.createElement("style");
         style.dataset.ldtUserStyles = "";
         style.textContent = css;
         document.head.append(style);
         document.addEventListener("visibilitychange", syncVisibility);
         syncVisibility();
-        observer3 = new MutationObserver(enqueue);
+        observer4 = new MutationObserver(enqueue);
       }
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame2);
       pending.clear();
       pending.add(document.body);
       flush();
     }
     function stop() {
-      observer3?.disconnect();
-      observer3 = null;
+      observer4?.disconnect();
+      observer4 = null;
       animationVisibility?.disconnect();
       animationVisibility = null;
       for (const node of animatedNodes) node.removeAttribute("data-ldt-offscreen");
       animatedNodes.clear();
       document.removeEventListener("visibilitychange", syncVisibility);
       document.documentElement.removeAttribute("data-ldt-user-styles-hidden");
-      cancelAnimationFrame(frame);
-      frame = 0;
+      cancelAnimationFrame(frame2);
+      frame2 = 0;
       pending.clear();
       for (const node of marked) unmark(node);
       for (const key of decorations.keys()) clearDecoration(key);
@@ -26075,7 +27924,7 @@ ${body}
       style?.remove();
       style = null;
     }
-    return { sync, stop };
+    return { sync: sync2, stop };
   }
 
   // ldt-asset-ref:src/features/user-styles/styles.css
@@ -26089,7 +27938,7 @@ ${body}
       isChatAppearanceEnabled: () => chatAppearance?.enabled !== false
     });
     let previous = "";
-    function sync() {
+    function sync2() {
       const settings = settingsStore.value;
       const signature = JSON.stringify([
         settings.userStylesEnabled,
@@ -26104,9 +27953,9 @@ ${body}
       previous = signature;
       controller.sync();
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    const unsubscribeAppearance = chatAppearance?.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    const unsubscribeAppearance = chatAppearance?.subscribe(sync2);
+    sync2();
     return { destroy() {
       unsubscribe();
       unsubscribeAppearance?.();
@@ -26123,7 +27972,7 @@ ${body}
     const style = document.createElement("style");
     style.id = "ld-tweaks-wide-reading-style";
     style.textContent = wide_reading_default;
-    function sync() {
+    function sync2() {
       const mode = settingsStore.value.wideReadingWidth;
       if (validModes.has(mode)) {
         document.documentElement.dataset.ldtWideReading = mode;
@@ -26133,8 +27982,8 @@ ${body}
         style.remove();
       }
     }
-    const unsubscribe = settingsStore.subscribe(sync);
-    sync();
+    const unsubscribe = settingsStore.subscribe(sync2);
+    sync2();
     return {
       destroy() {
         unsubscribe();
@@ -26162,6 +28011,9 @@ ${body}
     "src/features/copy-markdown/index.js": { initializeCopyMarkdown },
     "src/features/deleted-replies/index.js": { initializeDeletedReplies },
     "src/features/keyboard-shortcuts/index.js": { initializeKeyboardShortcuts },
+    "src/features/post-actions/actions.js": { normalizePostActions, onPostActionsChanged, postActionsFor, registerPostAction },
+    "src/features/post-actions/index.js": { initializePostActions },
+    "src/features/post-actions/popup.js": { createMorePopup },
     "src/features/post-hover-preview/index.js": { initializePostHoverPreview },
     "src/features/post-insights/index.js": { initializePostInsights },
     "src/features/post-meta-badges/index.js": { initializePostMetaBadges },
@@ -26178,7 +28030,9 @@ ${body}
     "src/features/topic-jump-back/index.js": { initializeTopicJumpBack },
     "src/features/topic-performance/index.js": { initializeTopicPerformance },
     "src/features/topic-tools/index.js": { initializeTopicTools },
+    "src/features/user-card-cover/index.js": { initializeUserCardCover },
     "src/features/user-history/index.js": { initializeUserHistory },
+    "src/features/user-menu-coast/index.js": { initializeUserMenuCoast },
     "src/features/user-styles/decorations.js": { createAvatarFlair, createAvatarHalo, createChatPresence, createUserDecoration, forumBadgeVisual },
     "src/features/user-styles/forum-badges.js": { doroDefaultBadges, loadForumBadges, referenceBadges },
     "src/features/user-styles/forum-icons.js": { defaultFlairIcon, flairIconLabel, forumFlairIcons },
@@ -26186,6 +28040,7 @@ ${body}
     "src/features/user-styles/profiles.js": { normalizeUserStyleProfiles, styledUsernames, userStyleAvatarRadius, userStyleAvatarShapes, userStyleFor, userStylePresets },
     "src/features/wide-reading/index.js": { initializeWideReading },
     "src/platform/chat-appearance.js": { chatAppearanceHeaderSelector, chatAppearanceHeaders },
+    "src/platform/chat-avatar.js": { chatAvatar },
     "src/platform/discourse-modules.js": { forumIcon, pageModule, registeredComponent },
     "src/platform/discourse.js": { boostBubbleSelector, boostContentSelector, isDiscoursePage },
     "src/platform/native-method.js": { replaceMethod },
@@ -26193,7 +28048,7 @@ ${body}
     "src/platform/reading.js": { currentOwner, currentUser },
     "src/platform/request-delay.js": { retryAfterDelay },
     "src/platform/userscript-request.js": { requestAnonymousText },
-    "src/ui/floating.js": { clampFloatingBox, el: el2, hideTopLayer, resolvePopoverOrigin, showTopLayer },
+    "src/ui/floating.js": { clampFloatingBox, el, hideTopLayer, resolvePopoverOrigin, showTopLayer, viewportBox },
     "src/ui/icons.js": { createSvgIcon, uiIcon },
     "src/ui/magnetic-pill.js": { positionMagneticPill },
     "src/ui/motion.js": { animateSurface, createSurfaceTransition, flipNodes, morphHeight, pulseNode, reducedMotion, revealSurface, springSurface, staggerReveal },
