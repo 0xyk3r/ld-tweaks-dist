@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LD Tweaks
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.167.0
+// @version      1.168.0
 // @author       0xyk3r
 // @license      MIT
 // @homepageURL  https://ld-tweaks.isdoro.com/
@@ -9,8 +9,8 @@
 // @match        https://linux.do/*
 // @run-at       document-idle
 // @noframes     
-// @require      https://update.greasyfork.org/scripts/610580/2056645/LD%20Tweaks%20Assets.js
-// @require      https://update.greasyfork.org/scripts/610949/2056646/LD%20Tweaks%20Forum.js
+// @require      https://update.greasyfork.org/scripts/610580/2056864/LD%20Tweaks%20Assets.js
+// @require      https://update.greasyfork.org/scripts/610949/2056865/LD%20Tweaks%20Forum.js
 // @grant        GM_registerMenuCommand
 // @grant        GM_notification
 // @grant        GM_openInTab
@@ -60,7 +60,7 @@ THE SOFTWARE.
 
   // ldt-asset-runtime:ldt-asset-runtime
   var REGISTRY_KEY = "__LD_TWEAKS_ASSETS__";
-  var EXPECTED_DIGEST = "ac9ce0a4221a";
+  var EXPECTED_DIGEST = "253d92b96fdf";
   var warnedDigestMismatch = false;
   function getRegistry() {
     const host2 = typeof window !== "undefined" ? window : globalThis;
@@ -92,8 +92,8 @@ THE SOFTWARE.
   if (typeof registry?.create !== "function") {
     throw new Error("LD Tweaks: 缺少功能库 LD Tweaks Forum。请检查 @require 或改用 standalone 单文件版本。");
   }
-  if (registry.digest !== "7b301a7aa07c") {
-    throw new Error("LD Tweaks: LD Tweaks Forum 指纹不一致（期望 7b301a7aa07c，实际 " + (registry.digest || "unknown") + "）。请同步更新主脚本与功能库。");
+  if (registry.digest !== "f12c3cd06455") {
+    throw new Error("LD Tweaks: LD Tweaks Forum 指纹不一致（期望 f12c3cd06455，实际 " + (registry.digest || "unknown") + "）。请同步更新主脚本与功能库。");
   }
   var forum = registry.create(readAsset);
 
@@ -211,159 +211,19 @@ THE SOFTWARE.
   // ldt-forum-ref:src/features/boost-replies/index.js
   var initializeBoostReplies = forum["src/features/boost-replies/index.js"].initializeBoostReplies;
 
-  // ldt-forum-ref:src/platform/chat-avatar.js
-  var chatAvatar = forum["src/platform/chat-avatar.js"].chatAvatar;
-
-  // src/platform/chat-presence.js
-  var MAX_ONLINE_GROUP_MEMBERS = 30;
-  function chatOwner() {
-    const page = typeof unsafeWindow === "undefined" ? window : unsafeWindow;
-    try {
-      return page.require?.("discourse/lib/get-owner").getOwnerWithFallback() || page.Discourse?.__container__;
-    } catch {
-      return page.Discourse?.__container__;
-    }
-  }
-  function positiveId(value) {
-    const id = Number(value);
-    return Number.isSafeInteger(id) && id > 0 ? id : null;
-  }
-  function isGroupChatChannel(channel) {
-    if (channel?.isDirectMessageChannel === true || channel?.chatableType === "DirectMessage") {
-      return !!channel.chatable?.group || channel.chatable?.users?.length > 1;
-    }
-    return channel?.isCategoryChannel === true || channel?.chatableType === "Category";
-  }
-  function chatUsername(value) {
-    const username = typeof value === "string" ? value.trim() : "";
-    return username.length <= 100 && !/[\s/\\?#\p{Cc}]/u.test(username) ? username : "";
-  }
-  function chatMessageIdentity(message) {
-    const user = message?.user;
-    const name2 = user?.name ?? message?.name;
-    return {
-      id: positiveId(user?.id ?? message?.user_id ?? message?.userId) || 0,
-      username: chatUsername(user?.username ?? message?.username),
-      name: typeof name2 === "string" ? name2.trim() : ""
-    };
-  }
-  function chatUser(raw) {
-    const id = positiveId(raw?.id);
-    const username = chatUsername(raw?.username);
-    if (!id || !username) return null;
-    return { id, username, name: typeof raw.name === "string" ? raw.name.trim() : "", ...chatAvatar(raw) };
-  }
-  function readTypingPresence(container, channelId) {
-    try {
-      const service = container?.lookup("service:presence");
-      if (!service || service.isDestroyed || service.isDestroying) return null;
-      const name2 = `/chat-reply/${channelId}`;
-      const state = service._presenceChannelStates?.get(name2);
-      return state?.name === name2 && state.subscribed === true && !state.isDestroyed && !state.isDestroying ? state : null;
-    } catch {
-      return null;
-    }
-  }
-  function typingUserIds(context) {
-    try {
-      const state = context.typingPresence;
-      if (!state || state.name !== `/chat-reply/${context.id}` || state.subscribed !== true || state.isDestroyed || state.isDestroying || state.countOnly || !Array.isArray(state.users)) return /* @__PURE__ */ new Set();
-      return new Set(state.users.map((user) => positiveId(user?.id)).filter((id) => id && id !== context.account.id));
-    } catch {
-      return /* @__PURE__ */ new Set();
-    }
-  }
-  function readChatContext() {
-    try {
-      const container = chatOwner();
-      const chat = container?.lookup("service:chat");
-      const state = container?.lookup("service:chat-state-manager");
-      const account = chatUser(container?.lookup("service:current-user"));
-      if (!account || !chat || chat.isDestroyed || chat.isDestroying || chat.userCanChat === false) return null;
-      if (!state || !state.isFullPageActive && !(state.isDrawerActive && state.isDrawerExpanded)) return null;
-      const channel = chat.activeChannel;
-      const id = positiveId(channel?.id);
-      if (!id) return null;
-      const direct = channel.isDirectMessageChannel === true || channel.chatableType === "DirectMessage";
-      const users = channel.chatable?.users;
-      if (!isGroupChatChannel(channel)) return null;
-      const roots = [...document.querySelectorAll(`.chat-channel[data-id="${id}"]`)];
-      const root = roots.find((node) => !node.closest("[hidden], [inert], [aria-hidden='true']") && node.getClientRects().length && node.getBoundingClientRect().width > 0);
-      const scroller = root && [...root.querySelectorAll(".chat-messages-scroller")].find((node) => node.closest(".chat-channel") === root);
-      if (!scroller || scroller.getBoundingClientRect().height < 90) return null;
-      const members = direct && Array.isArray(users) ? users.map(chatUser).filter(Boolean) : null;
-      if (members && (channel.currentUserMembership || channel.isFollowing) && !members.some((user) => user.id === account.id)) members.push(account);
-      return {
-        chat,
-        account,
-        channel,
-        id,
-        root,
-        scroller,
-        direct,
-        members,
-        membershipCount: Number(channel.membershipsCount) || 0,
-        typingPresence: readTypingPresence(container, id),
-        presence: chat.presenceChannel,
-        title: String(channel.title || "当前群聊")
-      };
-    } catch {
-      return null;
-    }
-  }
-  function isChatPresenceReady(context) {
-    const presence = context?.presence;
-    if (navigator.onLine === false || context?.chat?.isNetworkUnreliable) return false;
-    return !(!presence || presence.subscribed === false || presence.countOnly || !Array.isArray(presence.users));
-  }
-  function readOnlineMembers(context, members) {
-    const presence = context.presence;
-    if (navigator.onLine === false || context.chat.isNetworkUnreliable) return { status: "offline", users: [] };
-    if (!presence || presence.subscribed === false || presence.countOnly || !Array.isArray(presence.users)) {
-      return { status: "unavailable", users: [] };
-    }
-    const online = new Set(presence.users.map((user) => positiveId(user?.id)).filter(Boolean));
-    const typing = typingUserIds(context);
-    const seen = /* @__PURE__ */ new Set();
-    const users = members.filter((user) => {
-      if (!online.has(user.id) || seen.has(user.id)) return false;
-      seen.add(user.id);
-      return true;
-    }).map((user) => ({ ...user, typing: typing.has(user.id) }));
-    return { status: "ready", users, onlineIds: [...online] };
-  }
-  function listenToChatPresence(presence, callback) {
-    if (typeof presence?.on !== "function" || typeof presence?.off !== "function") return () => {
-    };
-    try {
-      presence.on("change", callback);
-    } catch {
-      return () => {
-      };
-    }
-    return () => {
-      try {
-        presence.off("change", callback);
-      } catch {
-      }
-    };
-  }
-  function chatPanelBounds(root, scroller) {
-    const outer = root.getBoundingClientRect();
-    const area = scroller.getBoundingClientRect();
-    let top = Math.max(outer.top, area.top);
-    for (const node of root.querySelectorAll(".chat-pinned-bar, .chat-pinned-message-bar, .chat-channel__overlays")) {
-      const rect = node.getBoundingClientRect();
-      if (rect.height && rect.bottom > top && rect.top < top + 80) top = Math.max(top, rect.bottom);
-    }
-    const available = Math.min(outer.bottom, area.bottom) - top - 24;
-    return {
-      top: Math.max(0, top - outer.top) + 12,
-      height: Math.max(0, Math.min(340, available)),
-      narrow: outer.width < 360,
-      visible: available >= 70
-    };
-  }
+  // ldt-forum-ref:src/platform/chat-presence.js
+  var MAX_ONLINE_GROUP_MEMBERS = forum["src/platform/chat-presence.js"].MAX_ONLINE_GROUP_MEMBERS;
+  var chatMessageIdentity = forum["src/platform/chat-presence.js"].chatMessageIdentity;
+  var chatOwner = forum["src/platform/chat-presence.js"].chatOwner;
+  var chatPanelBounds = forum["src/platform/chat-presence.js"].chatPanelBounds;
+  var chatUser = forum["src/platform/chat-presence.js"].chatUser;
+  var chatUsername = forum["src/platform/chat-presence.js"].chatUsername;
+  var isChatPresenceReady = forum["src/platform/chat-presence.js"].isChatPresenceReady;
+  var isGroupChatChannel = forum["src/platform/chat-presence.js"].isGroupChatChannel;
+  var listenToChatPresence = forum["src/platform/chat-presence.js"].listenToChatPresence;
+  var positiveId = forum["src/platform/chat-presence.js"].positiveId;
+  var readChatContext = forum["src/platform/chat-presence.js"].readChatContext;
+  var readOnlineMembers = forum["src/platform/chat-presence.js"].readOnlineMembers;
 
   // src/platform/chat-composer.js
   var chatComposerInputSelector = ".chat-composer__input:is(textarea, [contenteditable='true']):is([data-chat-composer-context], #channel-composer, #thread-composer, #pending-thread-composer)";
@@ -2230,21 +2090,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     } };
   }
 
-  // src/platform/image-source.js
-  function webUrl(value) {
-    if (!value) return "";
-    try {
-      const url = new URL(value, location.href);
-      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password ? url.href : "";
-    } catch {
-      return "";
-    }
-  }
-  function originalImageUrl(image2) {
-    if (!image2) return "";
-    const lightbox = image2.closest("a.lightbox[href], .lightbox-wrapper a[href]");
-    return webUrl(image2.getAttribute("data-large-src")) || webUrl(lightbox?.getAttribute("href")) || webUrl(image2.getAttribute("data-original-src")) || webUrl(image2.currentSrc) || webUrl(image2.getAttribute("src"));
-  }
+  // ldt-forum-ref:src/platform/image-source.js
+  var originalImageUrl = forum["src/platform/image-source.js"].originalImageUrl;
+  var webUrl = forum["src/platform/image-source.js"].webUrl;
 
   // src/features/chat-images/stability.js
   var stashTtlMs = 400;
@@ -3445,153 +3293,14 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     if (ownsChatMessageActions(current)) current.chat.activeMessage = null;
   }
 
-  // src/platform/image-context.js
-  function imageContextActions(imageUrl) {
-    const actions = [{ id: "copy-image", label: "复制图片", type: "image" }];
-    if (imageUrl) actions.push(
-      { id: "copy-image-url", label: "复制图片链接", type: "text", text: imageUrl },
-      { id: "open-image", label: "在新标签页打开图片", type: "open", url: imageUrl }
-    );
-    return actions;
-  }
-  function canvasPng(source) {
-    const width = source.naturalWidth || source.width, height = source.naturalHeight || source.height;
-    if (!width || !height || width * height > 32e6) throw new Error("Image unavailable or too large");
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext("2d").drawImage(source, 0, 0);
-    return new Promise((resolve, reject) => {
-      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image encoding failed")), "image/png");
-    });
-  }
-  async function imagePng(target, signal, valid) {
-    const check = () => {
-      if (signal.aborted || !valid()) throw new DOMException("Cancelled", "AbortError");
-    };
-    check();
-    if (target.image?.complete && (!target.imageUrl || target.imageUrl === webUrl(target.imageSource))) {
-      try {
-        const blob = await canvasPng(target.image);
-        check();
-        return blob;
-      } catch (error) {
-        if (error.name === "AbortError") throw error;
-      }
-    }
-    check();
-    if (!target.imageUrl || typeof createImageBitmap !== "function") throw new Error("Image unavailable");
-    const request = new AbortController();
-    const cancel = () => request.abort();
-    signal.addEventListener("abort", cancel, { once: true });
-    const timeout = setTimeout(() => request.abort(new DOMException("Image request timed out", "TimeoutError")), 15e3);
-    let file;
-    try {
-      const response = await fetch(target.imageUrl, { signal: request.signal, mode: "cors", credentials: "same-origin" });
-      if (!response.ok) throw new Error("Image request failed");
-      file = await response.blob();
-      check();
-    } finally {
-      clearTimeout(timeout);
-      signal.removeEventListener("abort", cancel);
-    }
-    if (!file.type.startsWith("image/")) throw new Error("Not an image");
-    const bitmap = await createImageBitmap(file);
-    try {
-      check();
-      const blob = await canvasPng(bitmap);
-      check();
-      return blob;
-    } finally {
-      bitmap.close();
-    }
-  }
-  function performContextAction(action, target, { signal, valid }) {
-    if (!valid() || signal.aborted) return Promise.reject(new DOMException("Cancelled", "AbortError"));
-    if (action.type === "open") {
-      if (!webUrl(action.url)) return Promise.reject(new Error("Invalid URL"));
-      window.open(action.url, "_blank", "noopener,noreferrer");
-      return Promise.resolve();
-    }
-    if (action.type === "text") {
-      if (!navigator.clipboard?.writeText) return Promise.reject(new Error("Clipboard unavailable"));
-      return navigator.clipboard.writeText(action.text);
-    }
-    if (!navigator.clipboard?.write || typeof ClipboardItem !== "function") return Promise.reject(new Error("Image clipboard unavailable"));
-    const png = imagePng(target, signal, valid);
-    png.catch(() => {
-    });
-    return navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-  }
+  // ldt-forum-ref:src/platform/chat-context.js
+  var chatContextActions = forum["src/platform/chat-context.js"].chatContextActions;
+  var readChatContextTarget = forum["src/platform/chat-context.js"].readChatContextTarget;
+  var sameChatContextTarget = forum["src/platform/chat-context.js"].sameChatContextTarget;
 
-  // src/platform/chat-context.js
-  var excluded = 'button, input, textarea, select, label, summary, [role="button"], [contenteditable]:not([contenteditable="false"]), video, audio, iframe, .spoiler, .chat-message-actions-container, .chat-message-reaction-list, .chat-message-avatar, .chat-message-info';
-  function emojiText(image2) {
-    if (!image2?.matches("img.emoji, img[data-emoji]")) return "";
-    const name2 = image2.dataset.emoji || image2.getAttribute("alt") || image2.getAttribute("title") || "";
-    const code = name2.replace(/^:+|:+$/g, "");
-    return /^[a-z0-9_+:-]+$/i.test(code) ? `:${code}:` : name2;
-  }
-  function plainText(node) {
-    const copy = node.cloneNode(true);
-    for (const image2 of copy.querySelectorAll("img")) image2.replaceWith(emojiText(image2) || image2.alt || "");
-    for (const br of copy.querySelectorAll("br")) br.replaceWith("\n");
-    for (const block2 of copy.querySelectorAll("p, div, pre, li, blockquote")) block2.append("\n");
-    return copy.textContent.trim();
-  }
-  function readChatContextTarget(current, target, selection = null) {
-    if (!target?.isConnected || target.closest(".chat-message-container") !== current.element) return null;
-    const body = target.closest(".chat-message-text");
-    if (body && !current.element.querySelector(":scope > .chat-message > .chat-message-content")?.contains(body)) return null;
-    if (!body && target.closest('a, img, pre, code, [role="link"]')) return null;
-    const image2 = body && target.closest("img");
-    const blocked = target.closest(excluded);
-    if (blocked && !(body && blocked.matches("a[href]") && !blocked.parentElement?.closest(excluded))) return null;
-    const link = body && target.closest("a[href]");
-    const ranges = selection && !selection.isCollapsed ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i)) : [];
-    return chatContentTarget(target, { image: image2, link, raw: current.message.message, row: current.element, ranges });
-  }
-  function chatContentTarget(target, { image: image2, link, raw = "", row, ranges = [] }) {
-    const parts = [];
-    for (const range of ranges) {
-      if (!row.contains(range.startContainer) || !row.contains(range.endContainer)) return null;
-      parts.push(plainText(range.cloneContents()));
-    }
-    return {
-      target,
-      image: image2,
-      link,
-      emoji: emojiText(image2),
-      imageSource: image2?.currentSrc || image2?.getAttribute("src") || "",
-      imageUrl: originalImageUrl(image2),
-      linkUrl: webUrl(link?.getAttribute("href")),
-      linkText: link ? plainText(link) : "",
-      raw: typeof raw === "string" ? raw : "",
-      selected: parts.join("\n")
-    };
-  }
-  function sameChatContextTarget(expected, current) {
-    return !!current && ["target", "image", "link", "emoji", "imageSource", "imageUrl", "linkUrl", "linkText", "raw"].every((key) => expected[key] === current[key]);
-  }
-  function chatContextActions(target) {
-    const actions = [];
-    const copy = (id, label, text) => {
-      if (text) actions.push({ id, label, type: "text", text });
-    };
-    const open = (id, label, url) => {
-      if (url) actions.push({ id, label, type: "open", url });
-    };
-    copy("copy-selection", "复制所选内容", target.selected);
-    if (target.emoji) copy("copy-emoji", "复制表情", target.emoji);
-    if (target.link && !target.image) copy("copy-link-text", "复制链接文字", target.linkText);
-    if (target.image && !target.emoji) actions.push(...imageContextActions(target.imageUrl));
-    if (target.linkUrl && (!target.image || target.linkUrl !== target.imageUrl || target.emoji)) {
-      copy("copy-link-url", "复制链接地址", target.linkUrl);
-      open("open-link", "在新标签页打开链接", target.linkUrl);
-    }
-    copy("copy-message", "复制消息原文", target.raw);
-    return actions;
-  }
+  // ldt-forum-ref:src/platform/image-context.js
+  var imageContextActions = forum["src/platform/image-context.js"].imageContextActions;
+  var performContextAction = forum["src/platform/image-context.js"].performContextAction;
 
   // src/features/chat-interactions/positioning.js
   var anchors = /* @__PURE__ */ new WeakMap();
@@ -5311,73 +5020,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // ldt-forum-ref:src/core/reply-content.js
   var excerptText = forum["src/core/reply-content.js"].excerptText;
 
-  // src/features/chat-standalone/context-menu.js
-  var editableInputTypes = /* @__PURE__ */ new Set([
-    "text",
-    "search",
-    "url",
-    "tel",
-    "email",
-    "password",
-    "number",
-    "date",
-    "time",
-    "datetime-local",
-    "month",
-    "week"
-  ]);
-  function needsNativeMenu(target) {
-    if (target.matches("input")) return editableInputTypes.has(target.type);
-    if (target.closest("textarea, audio, video, a[download], a.attachment, a.sc-upload-file")) return true;
-    return target.isContentEditable ?? !!target.closest("[contenteditable]")?.matches(
-      '[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]'
-    );
-  }
-  function contextSelection(target, event) {
-    const root = target.getRootNode();
-    const selection = root.getSelection?.() || window.getSelection();
-    if (!selection?.rangeCount) return [];
-    const ranges = [];
-    if (!selection.isCollapsed) {
-      for (let i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i));
-    } else if (root.host && selection.getComposedRanges) {
-      for (const part2 of selection.getComposedRanges({ shadowRoots: [root] })) {
-        if (part2.collapsed || !root.contains(part2.startContainer) || !root.contains(part2.endContainer)) continue;
-        const range = document.createRange();
-        range.setStart(part2.startContainer, part2.startOffset);
-        range.setEnd(part2.endContainer, part2.endOffset);
-        ranges.push(range);
-      }
-    }
-    const hit = ranges.some((range) => {
-      if (!range.intersectsNode(target)) return false;
-      if (!range.getClientRects || !event.clientX && !event.clientY) return true;
-      return Array.from(range.getClientRects()).some((rect) => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom);
-    });
-    return hit ? ranges : [];
-  }
-  function messageContentTarget(row, target, ranges = []) {
-    if (!row?.isConnected || !row.contains(target)) return null;
-    const inBody = target.closest(".sc-body-wrap") && !target.closest(".sc-spoiler-blurred");
-    const image2 = inBody ? target.closest("img") || target.closest("a.lightbox, .sc-upload-img-btn")?.querySelector("img") : null;
-    const link = inBody ? target.closest("a[href]") : null;
-    return chatContentTarget(target, { row, image: image2, link, ranges });
-  }
-  function suppressUnusedContextMenu(event) {
-    if (event.defaultPrevented || event.shiftKey || event.pointerType === "touch") return;
-    const origin = event.composedPath()[0];
-    const target = origin.nodeType === 1 ? origin : origin.parentElement;
-    if (!target) return;
-    if (!target.closest('[role="menu"], .sc-hover-bar')) {
-      if (needsNativeMenu(target) || target.closest("a[href]")) return;
-      if (target.matches("img:not(.emoji)") && target.closest(
-        ".sc-body-wrap, .cmp-uploads, .ldt-sc-lightbox, .uc-bio, .ldt-sc-ai-body"
-      )) return;
-      if (contextSelection(target, event).length) return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  }
+  // ldt-forum-ref:src/features/chat-standalone/context-menu.js
+  var contextSelection = forum["src/features/chat-standalone/context-menu.js"].contextSelection;
+  var messageContentTarget = forum["src/features/chat-standalone/context-menu.js"].messageContentTarget;
+  var needsNativeMenu = forum["src/features/chat-standalone/context-menu.js"].needsNativeMenu;
+  var suppressUnusedContextMenu = forum["src/features/chat-standalone/context-menu.js"].suppressUnusedContextMenu;
 
   // src/features/chat-search/api.js
   var pageSize = 20;
@@ -7269,1019 +6916,35 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     };
   }
 
-  // src/platform/chat-hub.js
-  function safeLookup(owner2, name2) {
-    try {
-      return owner2?.lookup?.(name2) || null;
-    } catch {
-      return null;
-    }
-  }
-  function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content || "";
-  }
-  function safeColor(raw) {
-    if (typeof raw !== "string") return "";
-    const hex = raw.trim().replace(/^#/, "");
-    return /^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(hex) ? "#" + hex : "";
-  }
-  var IMAGE_EXT_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|heic|heif|ico|jfif)$/i;
-  var VIDEO_EXT_RE = /\.(?:mp4|webm|mov|mkv|avi|m4v|ogv)$/i;
-  var AUDIO_EXT_RE = /\.(?:mp3|wav|ogg|m4a|flac|aac|opus)$/i;
-  var FILE_EXT_RE = /\.(?:pdf|zip|rar|7z|tar|gz|tgz|bz2|xz|docx?|xlsx?|pptx?|txt|md|csv|json|xml|yaml|yml|log|apk|exe|dmg|pkg|deb|rpm|iso|psd|ai|sketch|fig|epub|mobi)$/i;
-  var EMOJI_ALT_RE = /^:[a-z0-9_+-]+(?::t[2-6])?:$/i;
-  var NON_SPA_PATH_RE = /^\/(?:uploads|secure-uploads|secure-media-uploads|short-url|raw|rails\/active_storage)\//i;
-  var BINARY_PATH_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|pdf|zip|gz|tar|7z|rar|mp4|webm|mov|mp3|wav|ogg|txt|json|xml|csv|apk|exe|dmg)$/i;
-  function isInternalForumRoute(rawUrl) {
-    if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
-    const trimmed = rawUrl.trim();
-    if (trimmed.startsWith("#")) return false;
-    let url;
-    try {
-      url = new URL(trimmed, location.origin);
-    } catch {
-      return false;
-    }
-    if (url.origin !== location.origin) return false;
-    if (!["http:", "https:"].includes(url.protocol)) return false;
-    if (NON_SPA_PATH_RE.test(url.pathname) || BINARY_PATH_RE.test(url.pathname)) return false;
-    return true;
-  }
-  function navigateForumRoute(rawUrl, runtime = null) {
-    if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
-    let url;
-    try {
-      url = new URL(rawUrl.trim(), location.origin);
-    } catch {
-      return false;
-    }
-    if (!isInternalForumRoute(url.href)) {
-      if (url.protocol === "http:" || url.protocol === "https:") {
-        window.open(url.href, "_blank", "noopener,noreferrer");
-      }
-      return false;
-    }
-    let path = `${url.pathname}${url.search}${url.hash}`;
-    const owner2 = runtime?.owner || chatOwner();
-    const username = runtime?.account?.username || safeLookup(owner2, "service:current-user")?.username || "";
-    if (username && /^\/my(\/|$)/i.test(url.pathname)) {
-      path = `/u/${encodeURIComponent(username)}${url.pathname.slice(3)}${url.search}${url.hash}`;
-    }
-    const isChatRoute = /^\/chat(\/|$|\?|#)/i.test(path);
-    const router = runtime?.router || safeLookup(owner2, "service:router");
-    const state = runtime?.state || safeLookup(owner2, "service:chat-state-manager");
-    if (isChatRoute) {
-      try {
-        state?.prefersFullPage?.();
-        state?.didCloseDrawer?.();
-      } catch {
-      }
-      if (typeof router?.transitionTo === "function") {
-        try {
-          let targetPath = path;
-          if (typeof router.recognize === "function" && !router.recognize(targetPath) && /\/info\/settings(?:$|[?#])/i.test(targetPath)) {
-            const fallbackInfo = targetPath.replace(/\/info\/settings(?=$|[?#])/i, "/info");
-            if (router.recognize(fallbackInfo)) targetPath = fallbackInfo;
-          }
-          const transition = router.transitionTo(targetPath);
-          if (transition && typeof transition.catch === "function") {
-            transition.catch((err) => {
-              if (err?.name === "TransitionAborted" || transition.isAborted) return;
-              try {
-                const fallbackUrl = pageModule("discourse/lib/url")?.default;
-                if (typeof fallbackUrl?.routeTo === "function") fallbackUrl.routeTo(targetPath);
-              } catch {
-              }
-            });
-          }
-          return true;
-        } catch {
-        }
-      }
-    }
-    const discourseUrl = pageModule("discourse/lib/url")?.default;
-    if (typeof discourseUrl?.routeTo === "function") {
-      try {
-        discourseUrl.routeTo(path);
-        return true;
-      } catch {
-      }
-    }
-    if (typeof router?.transitionTo === "function") {
-      try {
-        router.transitionTo(path);
-        return true;
-      } catch {
-      }
-    }
-    window.open(url.href, "_blank", "noopener,noreferrer");
-    return false;
-  }
-  function mediaTagForName(name2) {
-    const s = String(name2 || "").trim();
-    if (!s) return "";
-    if (IMAGE_EXT_RE.test(s)) return "[图片]";
-    if (VIDEO_EXT_RE.test(s)) return "[视频]";
-    if (AUDIO_EXT_RE.test(s)) return "[音频]";
-    if (FILE_EXT_RE.test(s)) return "[附件]";
-    return "";
-  }
-  function mediaTagForUploads(uploads) {
-    if (!Array.isArray(uploads) || !uploads.length) return "";
-    let hasImage = false;
-    let hasVideo = false;
-    let hasAudio = false;
-    let hasFile = false;
-    for (const up of uploads) {
-      if (!up) continue;
-      const ext = String(up.extension || "").trim().toLowerCase();
-      const fname = String(up.original_filename || up.originalFilename || up.filename || up.url || "").trim();
-      const nameOrExt = ext ? `.${ext}` : fname;
-      if (up.isImage || Number(up.width) > 0 || IMAGE_EXT_RE.test(nameOrExt)) hasImage = true;
-      else if (up.isVideo || VIDEO_EXT_RE.test(nameOrExt)) hasVideo = true;
-      else if (up.isAudio || AUDIO_EXT_RE.test(nameOrExt)) hasAudio = true;
-      else hasFile = true;
-    }
-    if (hasImage && !hasVideo && !hasAudio && !hasFile) return "[图片]";
-    if (hasVideo && !hasImage && !hasAudio && !hasFile) return "[视频]";
-    if (hasAudio && !hasImage && !hasVideo && !hasFile) return "[音频]";
-    if (hasImage) return "[图片]";
-    if (hasVideo) return "[视频]";
-    if (hasAudio) return "[音频]";
-    return "[附件]";
-  }
-  function stripMessageHtml(raw) {
-    if (typeof raw !== "string" || !raw) return "";
-    let text = raw.replace(/!\[[^\]]*\]\((?:upload:\/\/|https?:\/\/|\/)[^)]+\)/gi, " [图片] ").replace(/\[[^\]|]+\|attachment\]\((?:upload:\/\/|https?:\/\/|\/)[^)]+\)/gi, " [附件] ");
-    if (!/[<&]/.test(text)) return text.replace(/\s+/g, " ").trim();
-    text = text.replace(/<a\b[^>]*class=["'][^"']*\battachment\b[^"']*["'][^>]*>[\s\S]*?<\/a>/gi, " [附件] ").replace(/<video\b[^>]*>[\s\S]*?<\/video>/gi, " [视频] ").replace(/<audio\b[^>]*>[\s\S]*?<\/audio>/gi, " [音频] ").replace(/<img\b[^>]*>/gi, (tag) => {
-      const altMatch = /\balt=["']([^"']*)["']/i.exec(tag);
-      const alt = altMatch ? altMatch[1].trim() : "";
-      const isEmoji = /\bclass=["'][^"']*\bemoji\b[^"']*["']/i.test(tag) || EMOJI_ALT_RE.test(alt);
-      if (isEmoji && alt) return ` ${alt} `;
-      return " [图片] ";
-    }).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim();
-    return text;
-  }
-  function formatChatMessagePreview(lm) {
-    if (!lm || typeof lm !== "object") return "";
-    const rawLmText = lm.excerpt || lm.message || lm.cooked || "";
-    let text = stripMessageHtml(rawLmText);
-    const uploads = Array.isArray(lm.uploads) ? lm.uploads : [];
-    const uploadTag = mediaTagForUploads(uploads) || (lm.hasUploads ? "[图片/附件]" : "");
-    if (text) {
-      const uploadNames = new Set(
-        uploads.flatMap((u) => [u?.original_filename, u?.originalFilename, u?.filename]).filter(Boolean).map((s) => String(s).trim().toLowerCase())
-      );
-      const trimmed = text.trim();
-      const isSingleToken = !/\s/.test(trimmed);
-      const strippedParens = trimmed.replace(/^\[([^\]]+)\]$/, "$1");
-      if (uploadNames.has(trimmed.toLowerCase()) || uploadNames.has(strippedParens.toLowerCase())) {
-        return mediaTagForName(strippedParens) || uploadTag || "[附件]";
-      }
-      if (isSingleToken && !trimmed.includes("://")) {
-        const bareTag = mediaTagForName(strippedParens);
-        if (bareTag) return bareTag;
-      }
-      const tokens = trimmed.split(/\s+/);
-      if (tokens.length > 1 && tokens.length <= 6 && tokens.every((tok) => !tok.includes("://") && Boolean(mediaTagForName(tok)))) {
-        const tags = [...new Set(tokens.map(mediaTagForName))];
-        return tags.length === 1 ? tags[0] : "[图片/附件]";
-      }
-      if (uploadTag && !/\[(图片|视频|音频|附件|图片\/附件)\]/.test(trimmed)) {
-        return `${uploadTag} ${trimmed}`;
-      }
-      return trimmed;
-    }
-    return uploadTag;
-  }
-  function parseTimestamp(value) {
-    if (!value) return 0;
-    let ms = NaN;
-    if (typeof value === "object") {
-      try {
-        ms = Date.prototype.getTime.call(value);
-      } catch {
-        ms = NaN;
-      }
-    } else if (typeof value === "number") {
-      ms = value;
-    } else if (typeof value === "string") {
-      ms = Date.parse(value);
-    }
-    return Number.isFinite(ms) ? ms : 0;
-  }
-  function formatRelativeChatTime(timestamp, now = Date.now()) {
-    if (!Number.isFinite(timestamp) || timestamp <= 0) return "";
-    const diff = now - timestamp;
-    if (diff < 6e4) return "刚刚";
-    if (diff < 36e5) return `${Math.floor(diff / 6e4)}分钟前`;
-    const date = new Date(timestamp);
-    const current = new Date(now);
-    const sameYear = date.getFullYear() === current.getFullYear();
-    const sameDay = sameYear && date.getMonth() === current.getMonth() && date.getDate() === current.getDate();
-    const hh = String(date.getHours()).padStart(2, "0");
-    const mm = String(date.getMinutes()).padStart(2, "0");
-    if (sameDay) return `${hh}:${mm}`;
-    const yesterday = new Date(current);
-    yesterday.setDate(current.getDate() - 1);
-    if (date.getFullYear() === yesterday.getFullYear() && date.getMonth() === yesterday.getMonth() && date.getDate() === yesterday.getDate()) {
-      return "昨天";
-    }
-    if (diff > 0 && diff < 6 * 864e5) {
-      return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][date.getDay()];
-    }
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day2 = String(date.getDate()).padStart(2, "0");
-    return sameYear ? `${month}/${day2}` : `${date.getFullYear()}/${month}`;
-  }
-  function isForumDarkMode() {
-    return isForumDark();
-  }
-  function readOnlineIdSet(chat, presence = null) {
-    const nativeChannel = chat?.presenceChannel;
-    const state = presence?._presenceChannelStates?.get?.("/chat/online");
-    const stateUsers = state && state.subscribed !== false && !state.countOnly && Array.isArray(state.users) ? state.users : null;
-    const nativeUsers = nativeChannel && nativeChannel.subscribed !== false && !nativeChannel.countOnly && Array.isArray(nativeChannel.users) ? nativeChannel.users : null;
-    const users = nativeUsers && (nativeUsers.length > 0 || !stateUsers) ? nativeUsers : stateUsers || nativeUsers;
-    if (!Array.isArray(users)) return /* @__PURE__ */ new Set();
-    const set = /* @__PURE__ */ new Set();
-    for (const user of users) {
-      const id = positiveId(user?.id);
-      if (id) set.add(id);
-    }
-    return set;
-  }
-  function readChannelDraft(channel, draftsManager) {
-    const direct = typeof channel?.draft?.message === "string" ? channel.draft.message.trim() : "";
-    if (direct) return direct;
-    const fromManager = draftsManager?.drafts?.[`c-${channel?.id}`]?.message;
-    return typeof fromManager === "string" ? fromManager.trim() : "";
-  }
-  function groupMembers(users) {
-    const seen = /* @__PURE__ */ new Set();
-    return users.filter((user) => {
-      if (!user.id || !user.username || seen.has(user.id)) return false;
-      seen.add(user.id);
-      return true;
-    });
-  }
-  function normalizeChatChannel(raw, { account, onlineIds = /* @__PURE__ */ new Set(), draftsManager = null, trackingMap = null, starredIds = null } = {}) {
-    const id = positiveId(raw?.id);
-    if (!id) return null;
-    const isDm = raw.isDirectMessageChannel === true || raw.chatableType === "DirectMessage" || raw.chatable_type === "DirectMessage";
-    const rawUsers = Array.isArray(raw.chatable?.users) ? raw.chatable.users.map((user) => {
-      const complete = chatUser(user);
-      if (complete || !isDm || !user) return complete;
-      return { ...chatMessageIdentity({ user }), avatar: "" };
-    }).filter(Boolean) : [];
-    const otherUsers = account ? rawUsers.filter((user) => user.id !== account.id) : rawUsers;
-    const isGroup = isDm && (Boolean(raw.chatable?.group) || otherUsers.length > 1);
-    const kind = !isDm ? "channel" : isGroup ? "group" : "dm";
-    const peerUsers = isGroup ? groupMembers(otherUsers) : otherUsers.length ? otherUsers : rawUsers.length ? rawUsers : account ? [account] : [];
-    let title;
-    let hasExplicitGroupTitle = false;
-    if (kind === "channel") {
-      title = String(raw.unicodeTitle || raw.unicode_title || raw.title || raw.escapedTitle || raw.chatable?.name || `频道 #${id}`).trim();
-    } else if (kind === "group") {
-      const explicit = [raw.unicodeTitle, raw.unicode_title, raw.title, raw.chatable?.name].find((value) => typeof value === "string" && value.trim())?.trim();
-      hasExplicitGroupTitle = Boolean(explicit);
-      title = explicit || peerUsers.map((u) => u.name || u.username).join("、") || `群聊 #${id}`;
-    } else {
-      const peer2 = peerUsers[0];
-      title = peer2 ? peer2.name || peer2.username : String(raw.unicodeTitle || raw.unicode_title || raw.title || `私聊 #${id}`).trim();
-    }
-    const peer = kind === "dm" ? peerUsers[0] : null;
-    const isSelfDm = kind === "dm" && !!peer && account && peer.id === account.id;
-    if (isSelfDm && !String(raw.title || "").includes("自己")) {
-      title = `${peer.name || peer.username}（自己）`;
-    }
-    const lm = raw.lastMessage || raw.last_message || null;
-    const lastMessageId = positiveId(lm?.id);
-    const lastCreatedAt = parseTimestamp(lm?.createdAt ?? lm?.created_at ?? raw.lastMessageSentAt ?? raw.last_message_sent_at) || parseTimestamp(raw.currentUserMembership?.lastViewedAt ?? raw.current_user_membership?.last_viewed_at);
-    const previewText = lm ? formatChatMessagePreview(lm) : "";
-    const sender = lm ? chatMessageIdentity(lm) : null;
-    const senderUsername = sender?.username || "";
-    const senderName = sender?.name || senderUsername;
-    const fallbackTracking = trackingMap?.[String(id)] || trackingMap?.[id] || null;
-    const tracking = raw.tracking || fallbackTracking || {};
-    const unreadCount = Math.max(0, Number(tracking.unreadCount ?? tracking.unread_count ?? 0) || 0);
-    const mentionCount = Math.max(0, Number(tracking.mentionCount ?? tracking.mention_count ?? 0) || 0);
-    const watchedThreadsUnreadCount = Math.max(0, Number(tracking.watchedThreadsUnreadCount ?? tracking.watched_threads_unread_count ?? 0) || 0);
-    const membership = raw.currentUserMembership || raw.current_user_membership || {};
-    const lastReadMessageId = Math.max(
-      positiveId(membership.lastReadMessageId ?? membership.last_read_message_id) || 0,
-      positiveId(tracking.lastReadMessageId ?? tracking.last_read_message_id) || 0,
-      positiveId(raw.lastReadMessageId ?? raw.last_read_message_id) || 0
-    );
-    const muted = Boolean(membership.muted);
-    const starred = typeof membership.starred === "boolean" ? membership.starred : Boolean(raw.starred || raw.isStarred || starredIds?.has(id));
-    let onlineCount = 0;
-    for (const user of peerUsers) {
-      if (onlineIds.has(user.id)) onlineCount++;
-    }
-    const online = kind === "dm" ? peer ? onlineIds.has(peer.id) : false : onlineCount > 0;
-    const searchTokens = [
-      title,
-      raw.title,
-      raw.slug,
-      raw.description,
-      raw.chatable?.name,
-      ...peerUsers.flatMap((u) => [u.username, u.name])
-    ].filter(Boolean).join(" ").toLowerCase();
-    return {
-      id,
-      kind,
-      title,
-      hasExplicitGroupTitle,
-      slug: String(raw.slug || "-"),
-      description: String(raw.description || "").trim(),
-      searchText: searchTokens,
-      categoryColor: kind === "channel" ? safeColor(raw.chatable?.color) : "",
-      readRestricted: kind === "channel" && Boolean(raw.chatable?.read_restricted),
-      emoji: kind === "channel" ? String(raw.chatable?.emoji || "").trim() : "",
-      users: peerUsers,
-      isSelfDm,
-      online,
-      onlineCount,
-      lastMessage: {
-        id: lastMessageId,
-        createdAt: lastCreatedAt,
-        text: previewText,
-        sender: sender?.id || senderName ? sender : null,
-        senderName,
-        senderUsername
-      },
-      draft: readChannelDraft(raw, draftsManager),
-      unreadCount,
-      mentionCount,
-      watchedThreadsUnreadCount,
-      lastReadMessageId,
-      muted,
-      starred,
-      membershipsCount: Math.max(0, Number(raw.membershipsCount ?? raw.memberships_count ?? 0) || 0),
-      status: String(raw.status || "open"),
-      raw
-    };
-  }
-  function readChatHubChannels(context, fallbackRows = null) {
-    const manager = context?.channelsManager;
-    const onlineIds = readOnlineIdSet(context?.chat, context?.presence);
-    const starredIds = /* @__PURE__ */ new Set();
-    for (const source of [
-      manager?.starredChannels,
-      manager?.starredPublicMessageChannels,
-      manager?.starredDirectMessageChannels,
-      context?.chat?.starredChannels
-    ]) {
-      if (source && typeof source[Symbol.iterator] === "function") {
-        for (const ch of source) {
-          const id = positiveId(ch?.id);
-          if (id) starredIds.add(id);
-        }
-      }
-    }
-    const byId = /* @__PURE__ */ new Map();
-    const collect = (list, trackingMap = null) => {
-      if (!list) return;
-      const iterable = Array.isArray(list) ? list : typeof list[Symbol.iterator] === "function" ? [...list] : [];
-      for (const item of iterable) {
-        const id = positiveId(item?.id);
-        if (!id || byId.has(id)) continue;
-        const normalized = normalizeChatChannel(item, {
-          account: context.account,
-          onlineIds,
-          draftsManager: context.draftsManager,
-          trackingMap,
-          starredIds
-        });
-        if (normalized) byId.set(normalized.id, normalized);
-      }
-    };
-    if (manager) {
-      collect(manager.allChannels);
-      collect(manager.publicMessageChannels);
-      collect(manager.publicMessageChannelsByActivity);
-      collect(manager.directMessageChannels);
-      collect(manager.starredChannels);
-      if (!byId.size && manager._cached) {
-        const cached = manager._cached instanceof Map ? [...manager._cached.values()] : Object.values(manager._cached);
-        collect(cached.filter((ch) => ch && (ch.isFollowing || ch.currentUserMembership?.following)));
-      }
-    }
-    if (!byId.size && fallbackRows) {
-      collect(fallbackRows.public_channels, fallbackRows.tracking?.channel_tracking);
-      collect(fallbackRows.direct_message_channels, fallbackRows.tracking?.channel_tracking);
-    }
-    const channels2 = [...byId.values()];
-    let totalUnread = 0;
-    let totalMentions = 0;
-    for (const ch of channels2) {
-      if (!ch.muted) totalUnread += ch.unreadCount;
-      totalMentions += ch.mentionCount;
-    }
-    return {
-      channels: channels2,
-      hasThreadedChannels: Boolean(manager?.hasThreadedChannels),
-      hasPreloadedChannels: context?.state?.hasPreloadedChannels !== false || channels2.length > 0,
-      totalUnread,
-      totalMentions,
-      onlineIds
-    };
-  }
-  async function triggerLoadChannels(context) {
-    try {
-      if (typeof context?.chat?.loadChannels === "function") {
-        await context.chat.loadChannels();
-      } else if (typeof context?.channelsManager?.loadAll === "function") {
-        await context.channelsManager.loadAll();
-      }
-    } catch {
-    }
-    const after = readChatHubChannels(context);
-    if (after.channels.length) return null;
-    try {
-      return await fetchJson("/chat/api/me/channels");
-    } catch {
-      return null;
-    }
-  }
-  function channelPath(channel, messageId2 = null, threadId = null) {
-    const id = positiveId(channel?.id);
-    if (!id) return "/chat";
-    const msg = positiveId(messageId2);
-    const thread = positiveId(threadId);
-    const slug = msg ? "-" : encodeURIComponent(channel.slug || "-");
-    if (msg && thread) return `/chat/c/${slug}/${id}/t/${thread}/${msg}`;
-    return msg ? `/chat/c/${slug}/${id}/${msg}` : `/chat/c/${slug}/${id}`;
-  }
-  async function fetchJson(url, options = {}, signal) {
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    signal?.throwIfAborted?.();
-    signal?.addEventListener("abort", abort, { once: true });
-    const timeout = setTimeout(abort, 12e3);
-    try {
-      const headers = {
-        Accept: "application/json",
-        "X-Requested-With": "XMLHttpRequest",
-        ...options.body ? { "Content-Type": "application/json" } : {},
-        ...options.method && options.method !== "GET" ? { "X-CSRF-Token": csrfToken() } : {},
-        ...options.headers || {}
-      };
-      const response = await fetch(url, {
-        credentials: "same-origin",
-        ...options,
-        headers,
-        signal: controller.signal
-      });
-      if (!response.ok) {
-        let serverMessage = "";
-        let parsed = null;
-        try {
-          const bodyText = await response.text();
-          if (bodyText) {
-            parsed = JSON.parse(bodyText);
-            serverMessage = String(parsed?.errors?.[0] || parsed?.error || "").trim();
-          }
-        } catch {
-        }
-        const message = response.status === 429 ? "请求过于频繁，请稍后重试。" : serverMessage || `请求失败（${response.status}）`;
-        const error = new Error(message);
-        error.status = response.status;
-        error.serverMessage = serverMessage;
-        if (response.status === 429) {
-          error.retryAfter = retryAfterDelay(response.headers?.get?.("retry-after"), parsed) ?? 15e3;
-        }
-        throw error;
-      }
-      const text = await response.text();
-      return text ? JSON.parse(text) : {};
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      if (controller.signal.aborted) throw new Error("请求超时，请重试。", { cause: error });
-      throw error;
-    } finally {
-      clearTimeout(timeout);
-      signal?.removeEventListener("abort", abort);
-    }
-  }
-  async function markHubChannelRead(context, channel) {
-    if (!channel?.id) return;
-    const messageId2 = channel.lastMessage?.id || void 0;
-    const api = context?.chatApi;
-    if (api && typeof api.markChannelAsRead === "function") {
-      await api.markChannelAsRead(channel.id, messageId2);
-    } else {
-      await fetchJson(`/chat/api/channels/${channel.id}/read`, {
-        method: "PUT",
-        body: JSON.stringify(messageId2 ? { message_id: messageId2 } : {})
-      });
-    }
-    if (channel.raw?.tracking) {
-      try {
-        if (messageId2 && messageId2 >= (Number(channel.raw.tracking.lastReadMessageId) || 0)) {
-          channel.raw.tracking.lastReadMessageId = messageId2;
-        }
-        channel.raw.tracking.unreadCount = 0;
-        channel.raw.tracking.mentionCount = 0;
-      } catch {
-      }
-    }
-    const membership = channel.raw?.currentUserMembership || channel.raw?.current_user_membership;
-    if (membership && messageId2) {
-      try {
-        if (messageId2 >= (Number(membership.lastReadMessageId ?? membership.last_read_message_id) || 0)) {
-          if ("lastReadMessageId" in membership || !("last_read_message_id" in membership)) {
-            membership.lastReadMessageId = messageId2;
-          }
-          if ("last_read_message_id" in membership) {
-            membership.last_read_message_id = messageId2;
-          }
-        }
-      } catch {
-      }
-    }
-  }
-  async function markAllHubChannelsRead(context, channels2) {
-    const unread = channels2.filter((ch) => ch.unreadCount > 0 || ch.mentionCount > 0);
-    if (!unread.length) return { total: 0, succeeded: 0, failed: 0 };
-    const api = context?.chatApi;
-    if (api && typeof api.markAllChannelsAsRead === "function") {
-      try {
-        await api.markAllChannelsAsRead();
-        return { total: unread.length, succeeded: unread.length, failed: 0 };
-      } catch (error) {
-        if (error?.status !== 429) return { total: unread.length, succeeded: 0, failed: unread.length };
-      }
-    }
-    let succeeded = 0, failed = 0;
-    for (let i = 0; i < unread.length; i++) {
-      try {
-        await markHubChannelRead(context, unread[i]);
-        succeeded++;
-      } catch (error) {
-        failed++;
-        if (error?.status === 429) {
-          failed += unread.length - i - 1;
-          break;
-        }
-      }
-    }
-    return { total: unread.length, succeeded, failed };
-  }
-  async function syncHubChannelStarred(context, channel, nextStarred) {
-    if (!channel?.id) return false;
-    const target = Boolean(nextStarred);
-    const membership = channel.raw?.currentUserMembership || channel.raw?.current_user_membership;
-    const current = Boolean(membership?.starred ?? channel.raw?.starred ?? channel.starred);
-    const manager = context?.channelsManager;
-    const chat = context?.chat;
-    const api = context?.chatApi;
-    let synced = false;
-    try {
-      if (channel.raw && typeof manager?.toggleStarred === "function") {
-        if (current !== target) await manager.toggleStarred(channel.raw);
-        synced = true;
-      } else if (channel.raw && typeof chat?.toggleStarred === "function") {
-        if (current !== target) await chat.toggleStarred(channel.raw);
-        synced = true;
-      } else if (typeof api?.starChannel === "function" && typeof api?.unstarChannel === "function") {
-        if (target) await api.starChannel(channel.id);
-        else await api.unstarChannel(channel.id);
-        synced = true;
-      } else if (typeof api?.starChannel === "function") {
-        await api.starChannel(channel.id, target);
-        synced = true;
-      } else if (typeof api?.updateCurrentUserChannelMembership === "function") {
-        await api.updateCurrentUserChannelMembership(channel.id, { starred: target });
-        synced = true;
-      } else if (typeof api?.updateChannelMembership === "function") {
-        await api.updateChannelMembership(channel.id, { starred: target });
-        synced = true;
-      } else {
-        try {
-          await fetchJson(`/chat/api/channels/${channel.id}/memberships/me`, {
-            method: "PUT",
-            body: JSON.stringify({ starred: target })
-          });
-          synced = true;
-        } catch {
-          if (typeof api?.updateCurrentUserChannelNotificationsSettings === "function") {
-            await api.updateCurrentUserChannelNotificationsSettings(channel.id, { starred: target });
-            synced = true;
-          }
-        }
-      }
-      if (synced && membership) {
-        try {
-          membership.starred = target;
-        } catch {
-        }
-      }
-    } catch {
-      return false;
-    }
-    return synced;
-  }
-  async function toggleHubChannelMute(context, channel) {
-    if (!channel?.id) return false;
-    const nextMuted = !channel.muted;
-    const api = context?.chatApi;
-    if (api && typeof api.updateCurrentUserChannelNotificationsSettings === "function") {
-      await api.updateCurrentUserChannelNotificationsSettings(channel.id, { muted: nextMuted });
-    } else {
-      await fetchJson(`/chat/api/channels/${channel.id}/notifications-settings/me`, {
-        method: "PUT",
-        body: JSON.stringify({ muted: nextMuted })
-      });
-    }
-    if (channel.raw?.currentUserMembership) {
-      try {
-        channel.raw.currentUserMembership.muted = nextMuted;
-      } catch {
-      }
-    }
-    return nextMuted;
-  }
-  async function unfollowHubChannel(context, channel) {
-    if (!channel?.id) return;
-    if (channel.raw && typeof context?.chat?.unfollowChannel === "function") {
-      await context.chat.unfollowChannel(channel.raw);
-    } else if (channel.raw && typeof context?.channelsManager?.unfollow === "function") {
-      await context.channelsManager.unfollow(channel.raw);
-    } else if (typeof context?.chatApi?.unfollowChannel === "function") {
-      await context.chatApi.unfollowChannel(channel.id);
-      context?.channelsManager?.remove?.(channel.raw);
-    } else {
-      await fetchJson(`/chat/api/channels/${channel.id}/memberships/me/follows`, { method: "DELETE" });
-      context?.channelsManager?.remove?.(channel.raw);
-    }
-  }
-  async function followHubChannel(context, rawChannel) {
-    const id = positiveId(rawChannel?.id);
-    if (!id) return null;
-    if (typeof context?.chat?.followChannel === "function") {
-      const followed = await context.chat.followChannel(rawChannel);
-      return followed || rawChannel;
-    }
-    if (typeof context?.channelsManager?.follow === "function") {
-      const followed = await context.channelsManager.follow(rawChannel);
-      return followed || rawChannel;
-    }
-    await fetchJson(`/chat/api/channels/${id}/memberships/me/follows`, { method: "POST" });
-    await triggerLoadChannels(context);
-    return rawChannel;
-  }
-  async function createHubDmChannel(context, usernames, groupName = "") {
-    const clean2 = [...new Set(usernames.map((u) => String(u || "").trim()).filter(Boolean))];
-    if (!clean2.length) throw new Error("请至少选择一位成员。");
-    const name2 = clean2.length > 1 ? String(groupName || "").trim() : "";
-    let channel;
-    if (typeof context?.chat?.upsertDmChannel === "function") {
-      channel = await context.chat.upsertDmChannel({ usernames: clean2 }, name2 ? { name: name2 } : void 0);
-    } else if (typeof context?.chatApi?.createDmChannel === "function") {
-      channel = await context.chatApi.createDmChannel(clean2, name2 ? { name: name2 } : void 0);
-    } else {
-      const payload = { target_usernames: clean2 };
-      if (name2) payload.name = name2;
-      const data = await fetchJson("/chat/api/direct-message-channels.json", {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      channel = data?.channel || data;
-      await triggerLoadChannels(context);
-    }
-    const id = positiveId(channel?.id);
-    if (!id) throw new Error("未能创建会话，请稍后重试。");
-    return channel;
-  }
-  function getMinChatSearchLength(siteSettings = null) {
-    let raw = siteSettings?.min_search_term_length;
-    if (!Number.isFinite(Number(raw)) || Number(raw) < 1) {
-      try {
-        const owner2 = chatOwner();
-        raw = safeLookup(owner2, "service:site-settings")?.min_search_term_length;
-      } catch {
-      }
-    }
-    const n = Math.floor(Number(raw));
-    return Number.isFinite(n) && n >= 1 && n <= 10 ? Math.max(3, n) : 3;
-  }
-  function isChatSearchTermTooShort(query, minLength = getMinChatSearchLength()) {
-    const trimmed = String(query || "").trim();
-    if (!trimmed) return false;
-    if (trimmed.startsWith("@")) return [...trimmed.slice(1)].length < 1;
-    return [...trimmed].length < minLength;
-  }
-  var HUB_SEARCH_CACHE_TTL_MS = 3e4;
-  var HUB_SEARCH_CACHE_MAX = 30;
-  var hubMessageSearchCache = /* @__PURE__ */ new Map();
-  var hubSearchSortUnsupported = false;
-  var hubMessageSearchBlockedUntil = 0;
-  function hubSearchAccountScope() {
-    try {
-      return positiveId(safeLookup(chatOwner(), "service:current-user")?.id) || 0;
-    } catch {
-      return 0;
-    }
-  }
-  async function searchHubMessages(query, signal) {
-    const trimmed = String(query || "").trim();
-    if (!trimmed) return [];
-    const minLen = getMinChatSearchLength();
-    if (isChatSearchTermTooShort(trimmed, minLen)) {
-      throw new Error(`请至少输入 ${minLen} 个字符再搜索全站聊天记录。`);
-    }
-    const now = Date.now();
-    const cacheKey2 = `${hubSearchAccountScope()}:${trimmed.toLowerCase()}`;
-    const cached = hubMessageSearchCache.get(cacheKey2);
-    if (cached && now - cached.at < HUB_SEARCH_CACHE_TTL_MS) {
-      hubMessageSearchCache.delete(cacheKey2);
-      hubMessageSearchCache.set(cacheKey2, cached);
-      return cached.hits;
-    }
-    if (now < hubMessageSearchBlockedUntil) {
-      throw new Error("请求过于频繁，请稍后重试。");
-    }
-    const handleRateLimit = (err) => {
-      if (err?.status === 429) {
-        hubMessageSearchBlockedUntil = Math.max(hubMessageSearchBlockedUntil, Date.now() + Math.max(15e3, err.retryAfter || 0));
-      }
-    };
-    const parseRows = (data2) => {
-      const rows = Array.isArray(data2?.messages) ? data2.messages : [];
-      return rows.map((row) => {
-        const id = positiveId(row?.id);
-        const channelId = positiveId(row?.chat_channel_id ?? row?.channel_id ?? row?.channel?.id);
-        if (!id || !channelId || row.deleted_at || row.hidden) return null;
-        return {
-          id,
-          channelId,
-          channelTitle: String(row.channel?.title || row.chat_channel?.title || "").trim(),
-          channelSlug: String(row.channel?.slug || row.chat_channel?.slug || "-"),
-          user: chatUser(row.user) || chatMessageIdentity(row),
-          createdAt: parseTimestamp(row.created_at),
-          text: formatChatMessagePreview(row)
-        };
-      }).filter(Boolean);
-    };
-    const remember = (hits) => {
-      hubMessageSearchCache.delete(cacheKey2);
-      hubMessageSearchCache.set(cacheKey2, { at: Date.now(), hits });
-      if (hubMessageSearchCache.size > HUB_SEARCH_CACHE_MAX) {
-        hubMessageSearchCache.delete(hubMessageSearchCache.keys().next().value);
-      }
-      return hits;
-    };
-    const handleFinal422 = (err) => {
-      const detail = String(err?.serverMessage || "").trim();
-      if (/(?:too short|minimum|至少|太短|过短)/i.test(detail)) {
-        const matchNum = /\b([1-9]\d?)\b/.exec(detail);
-        const needed = matchNum ? Number(matchNum[1]) : minLen;
-        throw new Error(`请至少输入 ${Math.max(needed, minLen)} 个字符再搜索全站聊天记录。`, { cause: err });
-      }
-      return [];
-    };
-    let data;
-    if (hubSearchSortUnsupported) {
-      try {
-        const params = new URLSearchParams({ query: trimmed, limit: "15", offset: "0" });
-        data = await fetchJson(`/chat/api/search.json?${params}`, {}, signal);
-      } catch (err) {
-        handleRateLimit(err);
-        if (err?.status === 422) return handleFinal422(err);
-        throw err;
-      }
-    } else {
-      const params = new URLSearchParams({ query: trimmed, sort: "latest", limit: "15", offset: "0" });
-      try {
-        data = await fetchJson(`/chat/api/search.json?${params}`, {}, signal);
-      } catch (err) {
-        handleRateLimit(err);
-        if (err?.status === 422) {
-          try {
-            const retryParams = new URLSearchParams({ query: trimmed, limit: "15", offset: "0" });
-            data = await fetchJson(`/chat/api/search.json?${retryParams}`, {}, signal);
-            hubSearchSortUnsupported = true;
-          } catch (retryErr) {
-            handleRateLimit(retryErr);
-            if (retryErr?.status === 422) return handleFinal422(retryErr);
-            throw retryErr;
-          }
-        } else {
-          throw err;
-        }
-      }
-    }
-    return remember(parseRows(data));
-  }
-  async function searchHubUsers(term, signal) {
-    const trimmed = String(term || "").trim();
-    const params = new URLSearchParams({
-      term: trimmed,
-      include_groups: "false",
-      include_mentionable_groups: "false",
-      limit: "10"
-    });
-    const data = await fetchJson(`/u/search/users.json?${params}`, {}, signal);
-    const rows = Array.isArray(data?.users) ? data.users : [];
-    return rows.map(chatUser).filter(Boolean);
-  }
-  function normalizeFlexibleUser(raw) {
-    if (!raw || typeof raw !== "object") return null;
-    const strict = chatUser(raw);
-    if (strict) return strict;
-    const username = chatUsername(raw.username);
-    const name2 = typeof raw.name === "string" ? raw.name.trim() : "";
-    if (!username && !name2) return null;
-    return { id: positiveId(raw.id), username, name: name2, ...chatAvatar(raw) };
-  }
-  function addUsersToMap(map, list, displayOnly = false) {
-    if (!list) return;
-    const items = Array.isArray(list) ? list : typeof list[Symbol.iterator] === "function" ? [...list] : [];
-    for (const item of items) {
-      const u = normalizeFlexibleUser(item?.user || item);
-      if (!u?.id) continue;
-      const previous = map.get(u.id);
-      map.set(u.id, {
-        id: u.id,
-        username: previous?.username || (displayOnly ? "" : u.username),
-        name: previous?.name || u.name,
-        ...pinAvatar(previous?.avatar ? previous : u)
-      });
-    }
-  }
-  function pinAvatar(user) {
-    return { avatar: user?.avatar || "", ...user?.avatarFallback ? { avatarFallback: user.avatarFallback } : {} };
-  }
-  async function fetchChannelPins(channelId, signal, knownUsers = []) {
-    const id = positiveId(channelId);
-    if (!id) return [];
-    const data = await fetchJson(`/chat/api/channels/${id}/pins`, {}, signal);
-    const usersById = /* @__PURE__ */ new Map();
-    addUsersToMap(usersById, data?.users);
-    addUsersToMap(usersById, data?.included);
-    addUsersToMap(usersById, knownUsers, true);
-    const messagesById = /* @__PURE__ */ new Map();
-    for (const src of [data?.chat_messages, data?.messages]) {
-      if (!Array.isArray(src)) continue;
-      for (const m of src) {
-        const mid = positiveId(m?.id);
-        if (mid) messagesById.set(mid, m);
-        if (m?.user) addUsersToMap(usersById, [m.user]);
-      }
-    }
-    const rows = Array.isArray(data?.pinned_messages) ? data.pinned_messages : Array.isArray(data?.pins) ? data.pins : Array.isArray(data?.messages) ? data.messages : [];
-    const pickString = (...vals) => {
-      for (const v of vals) {
-        if (typeof v === "string" && v.trim()) return v;
-      }
-      return "";
-    };
-    const resolveUser = (obj, userId, fallbackUsername, fallbackName) => {
-      const direct = normalizeFlexibleUser(obj);
-      const uid = positiveId(obj?.id) || positiveId(userId);
-      const known = uid && usersById.get(uid);
-      const username = direct?.username || chatUsername(fallbackUsername) || known?.username || "";
-      const name2 = direct?.name || typeof fallbackName === "string" && fallbackName.trim() || known?.name || "";
-      if (!uid && !username && !name2) return null;
-      return { id: uid, username, name: name2, ...pinAvatar(direct?.avatar ? direct : known) };
-    };
-    return rows.map((row) => {
-      if (!row || typeof row !== "object") return null;
-      const nestedMsg = (row.chat_message && typeof row.chat_message === "object" ? row.chat_message : null) || (row.message && typeof row.message === "object" ? row.message : null) || (row.message_object && typeof row.message_object === "object" ? row.message_object : null) || messagesById.get(positiveId(row.chat_message_id ?? row.message_id)) || null;
-      const msg = nestedMsg || row;
-      const msgId = positiveId(nestedMsg?.id) || positiveId(row.chat_message_id ?? row.message_id ?? msg?.chat_message_id ?? msg?.message_id) || positiveId(row.id);
-      if (!msgId) return null;
-      const threadId = positiveId(msg?.thread_id ?? msg?.thread?.id ?? row.thread_id);
-      const userId = positiveId(msg?.user?.id ?? msg?.user_id ?? row.user?.id ?? row.user_id);
-      const user = resolveUser(
-        msg?.user || msg?.author || row.user || row.author,
-        userId,
-        msg?.username || row.username,
-        msg?.name || row.name
-      );
-      const pinMeta = row.pin && typeof row.pin === "object" ? row.pin : row;
-      const pinnedById = positiveId(
-        pinMeta?.pinned_by?.id ?? pinMeta?.pinned_by_user?.id ?? pinMeta?.pinned_by_id ?? msg?.pinned_by?.id ?? msg?.pinned_by_id
-      );
-      const pinnedBy = resolveUser(
-        pinMeta?.pinned_by || pinMeta?.pinned_by_user || msg?.pinned_by || msg?.pinned_by_user,
-        pinnedById,
-        pinMeta?.pinned_by_username || row.pinned_by_username,
-        pinMeta?.pinned_by_name || row.pinned_by_name
-      );
-      const rawText = pickString(msg?.message, msg?.cooked, msg?.excerpt, row.excerpt, row.cooked);
-      const hasUploads = Array.isArray(msg?.uploads) && msg.uploads.length > 0 || Boolean(msg?.has_uploads);
-      const text = stripMessageHtml(rawText) || (hasUploads ? "[图片/附件]" : "");
-      const rawCanUnpin = pinMeta?.can_unpin ?? pinMeta?.canUnpin ?? msg?.can_unpin ?? msg?.canUnpin ?? row.can_unpin;
-      const canUnpin = typeof rawCanUnpin === "boolean" ? rawCanUnpin : null;
-      return {
-        id: msgId,
-        threadId,
-        userId,
-        user,
-        pinnedById,
-        pinnedBy,
-        createdAt: parseTimestamp(msg?.created_at ?? row.created_at),
-        pinnedAt: parseTimestamp(pinMeta?.pinned_at ?? msg?.pinned_at ?? row.pinned_at ?? row.created_at),
-        text,
-        hasUploads,
-        canUnpin
-      };
-    }).filter(Boolean).sort((a, b) => {
-      const timeDiff = (b.pinnedAt || b.createdAt || 0) - (a.pinnedAt || a.createdAt || 0);
-      return timeDiff !== 0 ? timeDiff : b.id - a.id;
-    });
-  }
-  function canManageChannelPin(channel, account, pin) {
-    if (!channel?.id) return false;
-    if (channel.status && channel.status !== "open") return false;
-    const raw = channel.raw;
-    const canManage = raw?.canManagePins ?? raw?.meta?.can_manage_pins ?? raw?.can_manage_pins;
-    if (pin?.canUnpin === false) return false;
-    if (typeof canManage === "boolean") return canManage;
-    const canUnpin = pin ? pin.canUnpin ?? raw?.can_unpin ?? raw?.canUnpin : null;
-    const rawFlag = canUnpin ?? raw?.can_pin ?? raw?.canPin;
-    if (typeof rawFlag === "boolean") return rawFlag;
-    const membership = raw?.currentUserMembership || raw?.current_user_membership;
-    const memberFlag = membership?.canPin ?? membership?.can_pin;
-    if (typeof memberFlag === "boolean") return memberFlag;
-    if (!account?.id) return false;
-    if (channel.kind === "dm" || channel.kind === "group") return true;
-    if (account.staff || account.admin || account.moderator) return true;
-    if (raw?.chatable?.can_edit) return true;
-    if (pin?.pinnedById && pin.pinnedById === account.id) return true;
-    return false;
-  }
-  function canPinChannelMessage(channel, account) {
-    return canManageChannelPin(channel, account, null);
-  }
-  function canUnpinChannelMessage(channel, pin = null, account = null) {
-    return canManageChannelPin(channel, account, pin || {});
-  }
-  async function setChannelMessagePinned(context, channelId, messageId2, pinned) {
-    const cid = positiveId(channelId);
-    const mid = positiveId(messageId2);
-    if (!cid || !mid) throw new Error("无效的置顶消息标识。");
-    const api = context?.chatApi;
-    const action = pinned ? "pinMessage" : "unpinMessage";
-    try {
-      if (typeof api?.[action] === "function") {
-        await api[action](cid, mid);
-        return;
-      }
-      await fetchJson(`/chat/api/channels/${cid}/messages/${mid}/pin`, { method: pinned ? "POST" : "DELETE" });
-    } catch (err) {
-      const status = Number(err?.status || err?.jqXHR?.status || 0);
-      const data = err?.responseJSON || err?.jqXHR?.responseJSON;
-      const detail = err?.serverMessage || data?.errors?.[0] || data?.error;
-      if (status === 403 || detail) {
-        const error = new Error(detail || (pinned ? "当前账号无权置顶该消息" : "当前账号无权取消置顶该消息"));
-        error.status = status;
-        throw error;
-      }
-      throw err;
-    }
-  }
-  function pinChannelMessage(context, channelId, messageId2) {
-    return setChannelMessagePinned(context, channelId, messageId2, true);
-  }
-  function unpinChannelMessage(context, channelId, messageId2) {
-    return setChannelMessagePinned(context, channelId, messageId2, false);
-  }
-  async function fetchChannelMembers(channelId, filter = "", signal) {
-    const id = positiveId(channelId);
-    if (!id) return [];
-    const params = new URLSearchParams({ limit: "50", offset: "0" });
-    if (filter && filter.trim()) params.set("username", filter.trim());
-    const data = await fetchJson(`/chat/api/channels/${id}/memberships?${params}`, {}, signal);
-    const rows = Array.isArray(data?.memberships) ? data.memberships : [];
-    return rows.map((row) => chatUser(row?.user || row)).filter(Boolean);
-  }
-  async function fetchDiscoverChannels(filter, signal) {
-    const params = new URLSearchParams({ status: "open", limit: "50", offset: "0" });
-    if (filter && filter.trim()) params.set("filter", filter.trim());
-    const data = await fetchJson(`/chat/api/channels?${params}`, {}, signal);
-    const rows = Array.isArray(data?.channels) ? data.channels : [];
-    return rows.map((row) => {
-      const id = positiveId(row?.id);
-      if (!id) return null;
-      return {
-        id,
-        title: String(row.unicode_title || row.title || row.chatable?.name || `频道 #${id}`).trim(),
-        slug: String(row.slug || "-"),
-        description: String(row.description || "").trim(),
-        categoryColor: safeColor(row.chatable?.color),
-        readRestricted: Boolean(row.chatable?.read_restricted),
-        emoji: String(row.chatable?.emoji || "").trim(),
-        membershipsCount: Math.max(0, Number(row.memberships_count ?? row.membershipsCount ?? 0) || 0),
-        following: Boolean(row.current_user_membership?.following ?? row.currentUserMembership?.following),
-        raw: row
-      };
-    }).filter(Boolean);
-  }
+  // ldt-forum-ref:src/platform/chat-hub.js
+  var canPinChannelMessage = forum["src/platform/chat-hub.js"].canPinChannelMessage;
+  var canUnpinChannelMessage = forum["src/platform/chat-hub.js"].canUnpinChannelMessage;
+  var channelPath = forum["src/platform/chat-hub.js"].channelPath;
+  var createHubDmChannel = forum["src/platform/chat-hub.js"].createHubDmChannel;
+  var fetchChannelMembers = forum["src/platform/chat-hub.js"].fetchChannelMembers;
+  var fetchChannelPins = forum["src/platform/chat-hub.js"].fetchChannelPins;
+  var fetchDiscoverChannels = forum["src/platform/chat-hub.js"].fetchDiscoverChannels;
+  var followHubChannel = forum["src/platform/chat-hub.js"].followHubChannel;
+  var formatRelativeChatTime = forum["src/platform/chat-hub.js"].formatRelativeChatTime;
+  var getMinChatSearchLength = forum["src/platform/chat-hub.js"].getMinChatSearchLength;
+  var isChatSearchTermTooShort = forum["src/platform/chat-hub.js"].isChatSearchTermTooShort;
+  var isForumDarkMode = forum["src/platform/chat-hub.js"].isForumDarkMode;
+  var isInternalForumRoute = forum["src/platform/chat-hub.js"].isInternalForumRoute;
+  var markAllHubChannelsRead = forum["src/platform/chat-hub.js"].markAllHubChannelsRead;
+  var markHubChannelRead = forum["src/platform/chat-hub.js"].markHubChannelRead;
+  var navigateForumRoute = forum["src/platform/chat-hub.js"].navigateForumRoute;
+  var normalizeChatChannel = forum["src/platform/chat-hub.js"].normalizeChatChannel;
+  var parseTimestamp = forum["src/platform/chat-hub.js"].parseTimestamp;
+  var pinChannelMessage = forum["src/platform/chat-hub.js"].pinChannelMessage;
+  var readChatHubChannels = forum["src/platform/chat-hub.js"].readChatHubChannels;
+  var searchHubMessages = forum["src/platform/chat-hub.js"].searchHubMessages;
+  var searchHubUsers = forum["src/platform/chat-hub.js"].searchHubUsers;
+  var stripMessageHtml = forum["src/platform/chat-hub.js"].stripMessageHtml;
+  var syncHubChannelStarred = forum["src/platform/chat-hub.js"].syncHubChannelStarred;
+  var toggleHubChannelMute = forum["src/platform/chat-hub.js"].toggleHubChannelMute;
+  var triggerLoadChannels = forum["src/platform/chat-hub.js"].triggerLoadChannels;
+  var unfollowHubChannel = forum["src/platform/chat-hub.js"].unfollowHubChannel;
+  var unpinChannelMessage = forum["src/platform/chat-hub.js"].unpinChannelMessage;
 
   // src/platform/chat-engine.js
   var MAX_STREAM_MESSAGES = 420;
@@ -8291,7 +6954,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   var READ_DEBOUNCE_MS = 1200;
   var READ_MIN_CHANNEL_GAP_MS = 3500;
   var READ_RATE_LIMIT_COOLDOWN_MS = 6e4;
-  function safeLookup2(owner2, name2) {
+  function safeLookup(owner2, name2) {
     try {
       return owner2?.lookup?.(name2) || null;
     } catch {
@@ -8301,7 +6964,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   function pageWindow() {
     return typeof unsafeWindow === "undefined" ? window : unsafeWindow;
   }
-  function csrfToken2(runtime = null) {
+  function csrfToken(runtime = null) {
     return runtime?.session?.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || "";
   }
   function safeUrl(raw) {
@@ -8314,7 +6977,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       return "";
     }
   }
-  async function fetchJson2(url, options = {}, signal = null) {
+  async function fetchJson(url, options = {}, signal = null) {
     const headers = {
       Accept: "application/json",
       "X-Requested-With": "XMLHttpRequest",
@@ -8322,7 +6985,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     };
     const method = (options.method || "GET").toUpperCase();
     if (method !== "GET" && method !== "HEAD") {
-      const token = csrfToken2();
+      const token = csrfToken();
       if (token) headers["X-CSRF-Token"] = token;
       if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
         headers["Content-Type"] = "application/json";
@@ -8381,18 +7044,18 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   function readChatRuntime() {
     try {
       const owner2 = chatOwner();
-      const rawUser = safeLookup2(owner2, "service:current-user");
+      const rawUser = safeLookup(owner2, "service:current-user");
       const account = chatUser(rawUser);
-      const chat = safeLookup2(owner2, "service:chat");
+      const chat = safeLookup(owner2, "service:chat");
       if (!account || !chat || chat.isDestroyed || chat.isDestroying || chat.userCanChat === false) return null;
-      const state = safeLookup2(owner2, "service:chat-state-manager");
-      const channelsManager = safeLookup2(owner2, "service:chat-channels-manager");
-      const draftsManager = safeLookup2(owner2, "service:chat-drafts-manager");
-      const chatApi2 = safeLookup2(owner2, "service:chat-api");
-      const siteSettings = safeLookup2(owner2, "service:site-settings");
-      const router = safeLookup2(owner2, "service:router");
-      const presence = safeLookup2(owner2, "service:presence");
-      const session = safeLookup2(owner2, "service:session");
+      const state = safeLookup(owner2, "service:chat-state-manager");
+      const channelsManager = safeLookup(owner2, "service:chat-channels-manager");
+      const draftsManager = safeLookup(owner2, "service:chat-drafts-manager");
+      const chatApi2 = safeLookup(owner2, "service:chat-api");
+      const siteSettings = safeLookup(owner2, "service:site-settings");
+      const router = safeLookup(owner2, "service:router");
+      const presence = safeLookup(owner2, "service:presence");
+      const session = safeLookup(owner2, "service:session");
       const userStatus = rawUser?.status && typeof rawUser.status === "object" ? {
         emoji: String(rawUser.status.emoji || "").trim(),
         description: String(rawUser.status.description || "").trim()
@@ -8582,7 +7245,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     if (fetchFromLastRead && !positiveId(targetMessageId) && !direction) params.set("fetch_from_last_read", "true");
     const tid = positiveId(threadId);
     const basePath = tid ? `/chat/api/channels/${id}/threads/${tid}/messages.json` : `/chat/api/channels/${id}/messages.json`;
-    const data = await fetchJson2(`${basePath}?${params}`, {}, signal);
+    const data = await fetchJson(`${basePath}?${params}`, {}, signal);
     const rawList = Array.isArray(data?.messages) ? data.messages : [];
     const messages = rawList.map((item) => normalizeChatMessage(item, accountId)).filter(Boolean);
     const meta = data?.meta || {};
@@ -8611,7 +7274,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       payload.upload_ids = uploadIds.map(positiveId).filter(Boolean);
     }
     if (stagedId) payload.staged_id = stagedId;
-    return fetchJson2(`/chat/${id}.json`, {
+    return fetchJson(`/chat/${id}.json`, {
       method: "POST",
       body: JSON.stringify(payload)
     });
@@ -8630,7 +7293,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const modernPayload = { message: cleanMsg };
     if (cleanUploads) modernPayload.upload_ids = cleanUploads;
     try {
-      return await fetchJson2(`/chat/api/channels/${cid}/messages/${mid}.json`, {
+      return await fetchJson(`/chat/api/channels/${cid}/messages/${mid}.json`, {
         method: "PUT",
         body: JSON.stringify(modernPayload)
       });
@@ -8638,7 +7301,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (err?.status !== 404) throw err;
       const legacyPayload = { new_message: cleanMsg };
       if (cleanUploads) legacyPayload.upload_ids = cleanUploads;
-      return fetchJson2(`/chat/${cid}/edit/${mid}.json`, {
+      return fetchJson(`/chat/${cid}/edit/${mid}.json`, {
         method: "PUT",
         body: JSON.stringify(legacyPayload)
       });
@@ -8648,20 +7311,20 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const cid = positiveId(channelId);
     const mid = positiveId(messageId2);
     if (!cid || !mid) throw new Error("无效的消息标识。");
-    return fetchJson2(`/chat/api/channels/${cid}/messages/${mid}.json`, { method: "DELETE" });
+    return fetchJson(`/chat/api/channels/${cid}/messages/${mid}.json`, { method: "DELETE" });
   }
   async function restoreChannelMessage(channelId, messageId2) {
     const cid = positiveId(channelId);
     const mid = positiveId(messageId2);
     if (!cid || !mid) throw new Error("无效的消息标识。");
-    return fetchJson2(`/chat/api/channels/${cid}/messages/${mid}/restore.json`, { method: "PUT" });
+    return fetchJson(`/chat/api/channels/${cid}/messages/${mid}/restore.json`, { method: "PUT" });
   }
   async function reactChannelMessage(channelId, messageId2, emoji, reactAction = "add") {
     const cid = positiveId(channelId);
     const mid = positiveId(messageId2);
     const cleanEmoji = String(emoji || "").replace(/^:|:$/g, "").trim();
     if (!cid || !mid || !cleanEmoji) throw new Error("无效的表情回应参数。");
-    return fetchJson2(`/chat/${cid}/react/${mid}.json`, {
+    return fetchJson(`/chat/${cid}/react/${mid}.json`, {
       method: "PUT",
       body: JSON.stringify({
         emoji: cleanEmoji,
@@ -8677,7 +7340,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (typeof runtime?.chatApi?.markChannelAsRead === "function") {
         await runtime.chatApi.markChannelAsRead(cid, mid);
       } else {
-        await fetchJson2(`/chat/api/channels/${cid}/read/${mid}.json`, { method: "PUT" });
+        await fetchJson(`/chat/api/channels/${cid}/read/${mid}.json`, { method: "PUT" });
       }
       const rawChannel = runtime?.channelsManager?.find?.(cid) || runtime?.channelsManager?.allChannels?.find?.((c) => positiveId(c?.id) === cid);
       const membership = rawChannel?.currentUserMembership || rawChannel?.current_user_membership || null;
@@ -8790,7 +7453,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
     });
     try {
-      const token = csrfToken2();
+      const token = csrfToken();
       const body = new URLSearchParams({
         stream: "true",
         request_id: requestId,
@@ -8891,7 +7554,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     form.append("synchronous", "true");
     form.append("type", "chat_composer");
     form.append("file", file, file.name || `upload-${Date.now()}.png`);
-    const data = await fetchJson2("/uploads.json", { method: "POST", body: form }, signal);
+    const data = await fetchJson("/uploads.json", { method: "POST", body: form }, signal);
     const normalized = normalizeChatUpload(data);
     if (!normalized?.id) throw new Error("服务器未返回有效的上传结果。");
     return normalized;
@@ -8899,7 +7562,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   async function fetchChannelThreads(channelId, signal = null) {
     const cid = positiveId(channelId);
     if (!cid) return [];
-    const data = await fetchJson2(`/chat/api/channels/${cid}/threads.json`, {}, signal);
+    const data = await fetchJson(`/chat/api/channels/${cid}/threads.json`, {}, signal);
     const list = Array.isArray(data?.threads) ? data.threads : [];
     return list.map((t) => ({
       ...normalizeChatThread(t),
@@ -10234,453 +8897,10 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // ldt-forum-ref:src/core/cooked-content.js
   var cleanCooked = forum["src/core/cooked-content.js"].cleanCooked;
 
-  // src/features/chat-standalone/lightbox.js
-  var registeredLightboxCss = [];
-  function setLightboxCss(css) {
-    if (Array.isArray(css)) registeredLightboxCss = css.filter((part2) => typeof part2 === "string" && part2);
-    else if (typeof css === "string") registeredLightboxCss = css ? [css] : [];
-  }
-  var SVG_NS = "http://www.w3.org/2000/svg";
-  var MIN_ZOOM = 0.5;
-  var MAX_ZOOM = 4;
-  var LB_ICON_PATHS = {
-    close: "m7 7 10 10 M17 7 7 17",
-    prev: "M15 6l-6 6 6 6",
-    zoomIn: "M12 5v14 M5 12h14",
-    zoomOut: "M5 12h14",
-    copy: "M9 9h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z M5 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1",
-    check: "m5 12.5 4.5 4.5L19 7",
-    star: "m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z",
-    external: "M14 4h6v6 M10 14 20 4 M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"
-  };
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== void 0) node.textContent = text;
-    return node;
-  }
-  function lbIcon(name2) {
-    const svg = document.createElementNS(SVG_NS, "svg");
-    for (const [k, v] of Object.entries({
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "1.85",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "aria-hidden": "true"
-    })) {
-      svg.setAttribute(k, v);
-    }
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", LB_ICON_PATHS[name2] || LB_ICON_PATHS.close);
-    svg.append(path);
-    return svg;
-  }
-  var activeClose = null;
-  function closeActiveLightbox(immediate = true) {
-    activeClose?.(immediate);
-  }
-  function deepActiveElement(doc = document) {
-    let active = doc.activeElement;
-    while (active?.shadowRoot?.activeElement) {
-      active = active.shadowRoot.activeElement;
-    }
-    return active;
-  }
-  function openImageLightbox(src, {
-    alt = "",
-    filename = "",
-    items = null,
-    index = 0,
-    onFavorite = null
-  } = {}) {
-    const normalizedItems = Array.isArray(items) && items.length ? items.filter((item) => item?.src).map((item) => ({
-      src: item.src,
-      alt: item.alt || "",
-      filename: item.filename || ""
-    })) : src ? [{ src, alt, filename }] : [];
-    if (!normalizedItems.length) return null;
-    closeActiveLightbox(true);
-    const previouslyFocused = deepActiveElement();
-    let currentIndex = Math.max(0, Math.min(Number(index) || 0, normalizedItems.length - 1));
-    let zoom = 1;
-    let panX = 0;
-    let panY = 0;
-    let closed = false;
-    let copyTimer = 0;
-    const copyAbort = new AbortController();
-    const host2 = el("div", "ldt-sc-lightbox");
-    host2.dataset.ldtOwned = "chat-standalone-lightbox";
-    const supportsPopover = typeof host2.showPopover === "function";
-    if (supportsPopover) host2.setAttribute("popover", "manual");
-    host2.addEventListener("contextmenu", suppressUnusedContextMenu);
-    host2.addEventListener("click", (event) => {
-      const origin = event.composedPath?.()[0] || event.target;
-      if (origin === host2) close(false);
-    });
-    const shadow = host2.attachShadow({ mode: "open" });
-    applyShadowStyles(shadow, registeredLightboxCss);
-    const root = el("div", "lb-root ldt-sc-lightbox");
-    root.setAttribute("role", "dialog");
-    root.setAttribute("aria-modal", "true");
-    root.tabIndex = -1;
-    const head = el("div", "lb-head");
-    const meta = el("div", "lb-meta");
-    const counter = el("span", "lb-counter");
-    const caption = el("span", "lb-caption");
-    const closeBtn = el("button", "lb-close");
-    closeBtn.type = "button";
-    closeBtn.title = "关闭预览 (Esc)";
-    closeBtn.setAttribute("aria-label", "关闭预览");
-    closeBtn.append(lbIcon("close"));
-    head.append(meta, closeBtn);
-    const stage = el("div", "lb-stage");
-    const img = el("img", "lb-img");
-    img.draggable = false;
-    const prevBtn = el("button", "lb-nav is-prev");
-    prevBtn.type = "button";
-    prevBtn.title = "上一张 (←)";
-    prevBtn.setAttribute("aria-label", "上一张图片");
-    prevBtn.append(lbIcon("prev"));
-    const nextBtn = el("button", "lb-nav is-next");
-    nextBtn.type = "button";
-    nextBtn.title = "下一张 (→)";
-    nextBtn.setAttribute("aria-label", "下一张图片");
-    nextBtn.append(lbIcon("prev"));
-    stage.append(prevBtn, img, nextBtn);
-    const foot = el("div", "lb-foot");
-    const bar = el("div", "lb-bar");
-    const zoomOutBtn = el("button", "lb-btn is-icon");
-    zoomOutBtn.type = "button";
-    zoomOutBtn.title = "缩小 (-)";
-    zoomOutBtn.setAttribute("aria-label", "缩小图片");
-    zoomOutBtn.append(lbIcon("zoomOut"));
-    const zoomValBtn = el("button", "lb-btn is-zoom-val", "100%");
-    zoomValBtn.type = "button";
-    zoomValBtn.title = "重置缩放 (0)";
-    zoomValBtn.setAttribute("aria-label", "重置缩放比例");
-    const zoomInBtn = el("button", "lb-btn is-icon");
-    zoomInBtn.type = "button";
-    zoomInBtn.title = "放大 (+)";
-    zoomInBtn.setAttribute("aria-label", "放大图片");
-    zoomInBtn.append(lbIcon("zoomIn"));
-    const sep = el("span", "lb-sep");
-    sep.setAttribute("aria-hidden", "true");
-    const copyBtn = el("button", "lb-btn");
-    copyBtn.type = "button";
-    copyBtn.dataset.action = "copy-image";
-    copyBtn.append(lbIcon("copy"), el("span", "", "复制图片"));
-    let favBtn = null;
-    if (typeof onFavorite === "function") {
-      favBtn = el("button", "lb-btn is-accent");
-      favBtn.type = "button";
-      favBtn.dataset.action = "favorite-image";
-      favBtn.append(lbIcon("star"), el("span", "", "收藏表情"));
-    }
-    const openBtn = el("button", "lb-btn");
-    openBtn.type = "button";
-    openBtn.dataset.action = "open-original";
-    openBtn.append(lbIcon("external"), el("span", "", "原图"));
-    bar.append(zoomOutBtn, zoomValBtn, zoomInBtn, sep, copyBtn);
-    if (favBtn) bar.append(favBtn);
-    bar.append(openBtn);
-    foot.append(bar);
-    root.append(head, stage, foot);
-    shadow.append(root);
-    function currentItem() {
-      return normalizedItems[currentIndex];
-    }
-    function applyTransform() {
-      if (zoom <= 1) {
-        panX = 0;
-        panY = 0;
-      }
-      img.style.transform = `translate3d(${Math.round(panX)}px, ${Math.round(panY)}px, 0) scale(${zoom})`;
-      stage.dataset.zoomed = zoom > 1 ? "on" : "off";
-      zoomValBtn.textContent = `${Math.round(zoom * 100)}%`;
-      zoomOutBtn.disabled = zoom <= MIN_ZOOM + 0.01;
-      zoomInBtn.disabled = zoom >= MAX_ZOOM - 0.01;
-    }
-    function setZoom(next) {
-      zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(next * 100) / 100));
-      applyTransform();
-    }
-    function resetActionButtons() {
-      clearTimeout(copyTimer);
-      copyTimer = 0;
-      copyBtn.disabled = false;
-      copyBtn.classList.remove("is-done");
-      copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制图片"));
-      if (favBtn) {
-        favBtn.disabled = false;
-        favBtn.classList.remove("is-done");
-        favBtn.replaceChildren(lbIcon("star"), el("span", "", "收藏表情"));
-      }
-    }
-    function renderCurrent() {
-      const item = currentItem();
-      zoom = 1;
-      panX = 0;
-      panY = 0;
-      applyTransform();
-      resetActionButtons();
-      img.src = item.src;
-      const label = item.filename || item.alt || "图片预览";
-      img.alt = label;
-      root.setAttribute("aria-label", label);
-      meta.replaceChildren();
-      const multi = normalizedItems.length > 1;
-      prevBtn.hidden = !multi;
-      nextBtn.hidden = !multi;
-      if (multi) {
-        counter.textContent = `${currentIndex + 1} / ${normalizedItems.length}`;
-        meta.append(counter);
-      }
-      const textCaption = item.filename || item.alt;
-      if (textCaption) {
-        caption.textContent = textCaption;
-        meta.append(caption);
-      }
-    }
-    function stepGallery(delta) {
-      if (normalizedItems.length < 2) return;
-      currentIndex = (currentIndex + delta + normalizedItems.length) % normalizedItems.length;
-      renderCurrent();
-    }
-    let dragging = false;
-    let movedDuringDrag = false;
-    let startX = 0;
-    let startY = 0;
-    let basePanX = 0;
-    let basePanY = 0;
-    img.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0 || zoom <= 1) return;
-      event.preventDefault();
-      dragging = true;
-      movedDuringDrag = false;
-      startX = event.clientX;
-      startY = event.clientY;
-      basePanX = panX;
-      basePanY = panY;
-      stage.dataset.panning = "on";
-      img.setPointerCapture?.(event.pointerId);
-    });
-    img.addEventListener("pointermove", (event) => {
-      if (!dragging) return;
-      const dx = event.clientX - startX;
-      const dy = event.clientY - startY;
-      if (!movedDuringDrag && Math.hypot(dx, dy) > 3) movedDuringDrag = true;
-      panX = basePanX + dx;
-      panY = basePanY + dy;
-      applyTransform();
-    });
-    const endPan = () => {
-      if (!dragging) return;
-      dragging = false;
-      stage.removeAttribute("data-panning");
-    };
-    img.addEventListener("pointerup", endPan);
-    img.addEventListener("pointercancel", endPan);
-    img.addEventListener("dblclick", (event) => {
-      event.stopPropagation();
-      setZoom(zoom > 1.05 ? 1 : 2);
-    });
-    img.addEventListener("click", (event) => {
-      event.stopPropagation();
-      if (movedDuringDrag) {
-        movedDuringDrag = false;
-        return;
-      }
-      if (zoom <= 1) setZoom(1.75);
-    });
-    stage.addEventListener("wheel", (event) => {
-      event.preventDefault();
-      const factor = event.deltaY < 0 ? 1.18 : 1 / 1.18;
-      setZoom(zoom * factor);
-    }, { passive: false });
-    stage.addEventListener("click", (event) => {
-      if (event.target === stage) close(false);
-    });
-    root.addEventListener("click", (event) => {
-      if (event.target === root) close(false);
-    });
-    prevBtn.addEventListener("click", (event) => {
-      event.stopPropagation();
-      stepGallery(-1);
-    });
-    nextBtn.addEventListener("click", (event) => {
-      event.stopPropagation();
-      stepGallery(1);
-    });
-    zoomOutBtn.addEventListener("click", () => setZoom(zoom / 1.25));
-    zoomInBtn.addEventListener("click", () => setZoom(zoom * 1.25));
-    zoomValBtn.addEventListener("click", () => setZoom(1));
-    closeBtn.addEventListener("click", () => close(false));
-    openBtn.addEventListener("click", () => {
-      const item = currentItem();
-      if (item?.src) window.open(item.src, "_blank", "noopener,noreferrer");
-    });
-    copyBtn.addEventListener("click", async () => {
-      const item = currentItem();
-      if (!item?.src) return;
-      copyBtn.disabled = true;
-      copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制中…"));
-      try {
-        await performContextAction(
-          { id: "copy-image", type: "image", label: "复制图片" },
-          { image: img, imageUrl: item.src, imageSource: img.currentSrc || item.src },
-          { signal: copyAbort.signal, valid: () => !closed && currentItem() === item }
-        );
-        if (closed || currentItem() !== item) return;
-        copyBtn.classList.add("is-done");
-        copyBtn.replaceChildren(lbIcon("check"), el("span", "", "已复制"));
-        copyTimer = setTimeout(() => {
-          if (closed) return;
-          copyBtn.disabled = false;
-          copyBtn.classList.remove("is-done");
-          copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制图片"));
-        }, 1800);
-      } catch {
-        if (closed || currentItem() !== item) return;
-        copyBtn.disabled = false;
-        copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制失败"));
-        copyTimer = setTimeout(() => {
-          if (!closed) copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制图片"));
-        }, 1800);
-      }
-    });
-    if (favBtn) {
-      favBtn.addEventListener("click", async () => {
-        const item = currentItem();
-        if (!item?.src) return;
-        favBtn.disabled = true;
-        favBtn.replaceChildren(lbIcon("star"), el("span", "", "收藏中…"));
-        try {
-          await onFavorite(item.src, item.filename || item.alt);
-          if (closed || currentItem() !== item) return;
-          favBtn.classList.add("is-done");
-          favBtn.replaceChildren(lbIcon("check"), el("span", "", "已收藏"));
-        } catch {
-          if (closed || currentItem() !== item) return;
-          favBtn.disabled = false;
-          favBtn.replaceChildren(lbIcon("star"), el("span", "", "收藏失败"));
-        }
-      });
-    }
-    function focusables() {
-      return [...shadow.querySelectorAll("button:not([hidden]):not(:disabled)")];
-    }
-    function onKey(event) {
-      if (closed) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        close(false);
-        return;
-      }
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        event.stopPropagation();
-        stepGallery(-1);
-        return;
-      }
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        event.stopPropagation();
-        stepGallery(1);
-        return;
-      }
-      if (event.key === "+" || event.key === "=") {
-        event.preventDefault();
-        setZoom(zoom * 1.25);
-        return;
-      }
-      if (event.key === "-") {
-        event.preventDefault();
-        setZoom(zoom / 1.25);
-        return;
-      }
-      if (event.key === "0") {
-        event.preventDefault();
-        setZoom(1);
-        return;
-      }
-      if (event.key === "Tab") {
-        const list = focusables();
-        if (!list.length) return;
-        const cur = shadow.activeElement;
-        const idx = list.indexOf(cur);
-        event.preventDefault();
-        const next = event.shiftKey ? list[(idx <= 0 ? list.length : idx) - 1] : list[(idx + 1) % list.length];
-        next?.focus({ preventScroll: true });
-      }
-    }
-    function finishRemove() {
-      if (supportsPopover) {
-        try {
-          host2.hidePopover?.();
-        } catch {
-        }
-      }
-      host2.remove();
-      if (previouslyFocused && previouslyFocused.isConnected && typeof previouslyFocused.focus === "function") {
-        try {
-          previouslyFocused.focus({ preventScroll: true });
-        } catch {
-        }
-      }
-    }
-    function close(immediate = false) {
-      if (closed) return;
-      closed = true;
-      if (activeClose === close) activeClose = null;
-      clearTimeout(copyTimer);
-      copyAbort.abort();
-      document.removeEventListener("keydown", onKey, true);
-      if (immediate || reducedMotion() || typeof root.animate !== "function") {
-        finishRemove();
-        return;
-      }
-      const anim = animateSurface(root, [{ opacity: 1 }, { opacity: 0 }], {
-        duration: 150,
-        easing: "cubic-bezier(.4, 0, 1, 1)",
-        fill: "forwards"
-      });
-      animateSurface(img, [
-        { transform: img.style.transform || "scale(1)", opacity: 1 },
-        { transform: `${img.style.transform || "scale(1)"} scale(.95)`, opacity: 0 }
-      ], { duration: 150, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" });
-      if (!anim) {
-        finishRemove();
-        return;
-      }
-      anim.finished.then(finishRemove, finishRemove);
-    }
-    activeClose = close;
-    renderCurrent();
-    document.addEventListener("keydown", onKey, true);
-    document.body.append(host2);
-    if (supportsPopover) {
-      try {
-        host2.showPopover();
-      } catch {
-      }
-    }
-    root.focus({ preventScroll: true });
-    if (!reducedMotion() && typeof root.animate === "function") {
-      animateSurface(root, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "cubic-bezier(.22, 1, .36, 1)" });
-      animateSurface(img, [
-        { opacity: 0, transform: "scale(.94)" },
-        { opacity: 1, transform: "scale(1)" }
-      ], { duration: 240, easing: "cubic-bezier(.22, 1.15, .36, 1)" });
-      animateSurface(bar, [
-        { opacity: 0, transform: "translate3d(0, 12px, 0) scale(.96)" },
-        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
-      ], { duration: 240, easing: "cubic-bezier(.22, 1.12, .36, 1)" });
-    }
-    return { host: host2, shadow, close };
-  }
+  // ldt-forum-ref:src/features/chat-standalone/lightbox.js
+  var closeActiveLightbox = forum["src/features/chat-standalone/lightbox.js"].closeActiveLightbox;
+  var openImageLightbox = forum["src/features/chat-standalone/lightbox.js"].openImageLightbox;
+  var setLightboxCss = forum["src/features/chat-standalone/lightbox.js"].setLightboxCss;
 
   // src/features/chat-standalone/cooked.js
   var EMOJI_SHORTCODE_RE = /(?<![a-z0-9/]):([a-z0-9_+-]+(?::t[2-6])?):(?![a-z0-9/])/gi;
@@ -10916,7 +9136,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       tableHeadBg: "rgba(0, 0, 0, .065)"
     };
   }
-  function el2(tag, className, text) {
+  function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -10943,7 +9163,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
       const url = resolveUrl ? resolveUrl(name2) : "";
       if (url) {
-        const img = el2("img", emojiClass);
+        const img = el("img", emojiClass);
         img.alt = full;
         img.title = full;
         img.loading = "lazy";
@@ -11239,7 +9459,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       const code = pre.querySelector("code");
       if (!code) continue;
       pre.classList.add("sc-code-pre");
-      const btn = el2("button", "sc-code-copy", "复制");
+      const btn = el("button", "sc-code-copy", "复制");
       btn.type = "button";
       btn.addEventListener("click", async (event) => {
         event.stopPropagation();
@@ -11262,9 +9482,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     }
   }
   function renderChatMessageBody(message, callbacks = {}) {
-    const wrap = el2("div", "sc-body-wrap");
+    const wrap = el("div", "sc-body-wrap");
     if (message.deleted) {
-      wrap.append(el2("div", "sc-deleted-note", "此消息已被删除"));
+      wrap.append(el("div", "sc-deleted-note", "此消息已被删除"));
       return wrap;
     }
     const cookedHtml = typeof message.cooked === "string" && message.cooked.trim() ? cleanCookedCached(message.cooked) : "";
@@ -11279,7 +9499,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         img.setAttribute("loading", "lazy");
         img.setAttribute("decoding", "async");
       }
-      const body = el2("div", "sc-cooked cooked");
+      const body = el("div", "sc-cooked cooked");
       body.append(tpl.content);
       for (const img of body.querySelectorAll("img")) {
         const p = normalizeUrlForDedup(img.getAttribute("src") || img.src || "");
@@ -11304,7 +9524,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         wrap.append(body);
       }
     } else if (message.message) {
-      const plain = el2("div", "sc-cooked sc-plain-text");
+      const plain = el("div", "sc-cooked sc-plain-text");
       const { emojiCount, hasPlainText } = appendTextWithEmojis(plain, message.message, {
         emojiClass: "emoji",
         resolveUrl: callbacks.resolveEmojiUrl || chatEmojiUrl
@@ -11332,13 +9552,13 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       extraImageCount = images.length;
       hasOtherUploads = others.length > 0;
       if (images.length) {
-        const grid = el2("div", "sc-uploads-grid" + (images.length === 1 ? " is-single" : ""));
+        const grid = el("div", "sc-uploads-grid" + (images.length === 1 ? " is-single" : ""));
         grid.dataset.count = images.length <= 4 ? String(images.length) : "many";
         for (const up of images) {
-          const card = el2("button", "sc-upload-img-btn");
+          const card = el("button", "sc-upload-img-btn");
           card.type = "button";
           card.title = up.filename || "查看图片";
-          const img = el2("img", "sc-upload-img");
+          const img = el("img", "sc-upload-img");
           img.alt = up.filename || "";
           img.loading = "lazy";
           img.decoding = "async";
@@ -11362,39 +9582,39 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         wrap.append(grid);
       }
       if (others.length) {
-        const list = el2("div", "sc-uploads-files");
+        const list = el("div", "sc-uploads-files");
         for (const up of others) {
           if (up.isVideo && up.url) {
             hasNonFileMedia = true;
-            const video = el2("video", "sc-upload-video");
+            const video = el("video", "sc-upload-video");
             video.src = up.url;
             video.controls = true;
             video.preload = "none";
             list.append(video);
           } else if (up.isAudio && up.url) {
             hasNonFileMedia = true;
-            const audio = el2("audio", "sc-upload-audio");
+            const audio = el("audio", "sc-upload-audio");
             audio.src = up.url;
             audio.controls = true;
             audio.preload = "none";
             list.append(audio);
           } else {
             const info = classifyFileUpload(up.extension, up.filename);
-            const fileCard = el2("a", "sc-upload-file");
+            const fileCard = el("a", "sc-upload-file");
             fileCard.href = up.url || "#";
             fileCard.target = "_blank";
             fileCard.rel = "noopener noreferrer";
             fileCard.dataset.fileKind = info.kind;
             if (up.filename) fileCard.title = up.filename;
-            const badge = el2("span", "sc-file-badge");
+            const badge = el("span", "sc-file-badge");
             badge.setAttribute("aria-hidden", "true");
-            badge.append(el2("span", "sc-file-ext", info.badge));
-            const meta = el2("span", "sc-file-meta");
-            meta.append(el2("span", "sc-file-name", up.filename || "附件"));
+            badge.append(el("span", "sc-file-ext", info.badge));
+            const meta = el("span", "sc-file-meta");
+            meta.append(el("span", "sc-file-name", up.filename || "附件"));
             const sz = up.humanFilesize || formatFileSize(up.filesize);
             const subText = sz ? `${sz} · ${info.label}` : info.label;
-            meta.append(el2("span", "sc-file-size", subText));
-            const dl = el2("span", "sc-file-dl");
+            meta.append(el("span", "sc-file-size", subText));
+            const dl = el("span", "sc-file-dl");
             dl.setAttribute("aria-hidden", "true");
             dl.append(createDownloadIcon());
             fileCard.append(badge, meta, dl);
@@ -11415,7 +9635,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
 
   // ldt-forum-ref:src/ui/floating.js
   var clampFloatingBox = forum["src/ui/floating.js"].clampFloatingBox;
-  var el3 = forum["src/ui/floating.js"].el;
+  var el2 = forum["src/ui/floating.js"].el;
   var hideTopLayer = forum["src/ui/floating.js"].hideTopLayer;
   var resolvePopoverOrigin = forum["src/ui/floating.js"].resolvePopoverOrigin;
   var showTopLayer = forum["src/ui/floating.js"].showTopLayer;
@@ -11473,7 +9693,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     return { flipY: pos.flipY };
   }
   function makeAnimatedPopover(shadowRoot, className, ariaLabel) {
-    const panel = el3("section", "float-pop " + className);
+    const panel = el2("section", "float-pop " + className);
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", ariaLabel);
     panel.hidden = true;
@@ -11648,16 +9868,16 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   }
   function createPinnedMessagesPopover(shadowRoot, callbacks) {
     const pop = makeAnimatedPopover(shadowRoot, "pins-pop", "置顶消息列表");
-    const head = el3("header", "fp-head pins-head");
-    const titleWrap = el3("div", "fp-title-wrap");
-    const countBadge = el3("span", "fp-count");
+    const head = el2("header", "fp-head pins-head");
+    const titleWrap = el2("div", "fp-title-wrap");
+    const countBadge = el2("span", "fp-count");
     countBadge.hidden = true;
-    titleWrap.append(hubIcon("bookmark", "fp-head-icon"), el3("span", "fp-title", "置顶消息"), countBadge);
-    const pause = el3("button", "pins-pause");
+    titleWrap.append(hubIcon("bookmark", "fp-head-icon"), el2("span", "fp-title", "置顶消息"), countBadge);
+    const pause = el2("button", "pins-pause");
     pause.type = "button";
     pause.hidden = true;
     pause.addEventListener("click", () => ribbon?.togglePause());
-    const closeBtn = el3("button", "fp-close");
+    const closeBtn = el2("button", "fp-close");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", "关闭置顶消息浮窗");
     closeBtn.append(hubIcon("close", "fp-close-svg"));
@@ -11666,11 +9886,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       pop.close(false, true);
     });
     head.append(titleWrap, pause, closeBtn);
-    const toast = el3("div", "pins-toast");
+    const toast = el2("div", "pins-toast");
     toast.setAttribute("role", "status");
     toast.hidden = true;
-    const list = el3("div", "fp-list pins-list");
-    const marker = el3("div", "pin-bookmark");
+    const list = el2("div", "fp-list pins-list");
+    const marker = el2("div", "pin-bookmark");
     marker.setAttribute("aria-hidden", "true");
     pop.panel.append(head, toast, list);
     let abortCtrl = null;
@@ -11716,23 +9936,23 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     function renderLoadingSkeleton() {
       const frag = document.createDocumentFragment();
       for (let i = 0; i < 2; i++) {
-        const sk = el3("div", "pin-skeleton");
+        const sk = el2("div", "pin-skeleton");
         sk.setAttribute("aria-hidden", "true");
-        const top = el3("div", "pin-sk-head");
-        top.append(el3("span", "pin-sk-av"), el3("span", "pin-sk-name"), el3("span", "pin-sk-time"));
-        sk.append(top, el3("span", "pin-sk-line"), el3("span", "pin-sk-line is-short"));
+        const top = el2("div", "pin-sk-head");
+        top.append(el2("span", "pin-sk-av"), el2("span", "pin-sk-name"), el2("span", "pin-sk-time"));
+        sk.append(top, el2("span", "pin-sk-line"), el2("span", "pin-sk-line is-short"));
         frag.append(sk);
       }
       list.replaceChildren(frag);
     }
     function renderEmptyState() {
-      const wrap = el3("div", "pins-empty");
-      const badge = el3("span", "pins-empty-emblem");
+      const wrap = el2("div", "pins-empty");
+      const badge = el2("span", "pins-empty-emblem");
       badge.append(hubIcon("pin", "pins-empty-svg"));
       wrap.append(
         badge,
-        el3("div", "pins-empty-title", "当前会话暂无置顶消息"),
-        el3("div", "pins-empty-sub", "重要公告或关键记录置顶后会集中收存在这里")
+        el2("div", "pins-empty-title", "当前会话暂无置顶消息"),
+        el2("div", "pins-empty-sub", "重要公告或关键记录置顶后会集中收存在这里")
       );
       list.replaceChildren(wrap);
     }
@@ -11816,23 +10036,23 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (info) target.setAttribute("aria-description", info);
     }
     function buildPinCard(channel, pin, now) {
-      const card = el3("article", "pin-card");
+      const card = el2("article", "pin-card");
       card.dataset.pinId = String(pin.id);
-      const target = el3("button", "pin-target");
+      const target = el2("button", "pin-target");
       target.type = "button";
-      const av = el3("span", "pin-av");
+      const av = el2("span", "pin-av");
       mountAvatarImage(av, pin.user);
-      const copy = el3("span", "pin-copy");
-      const headRow = el3("span", "pin-head");
-      const who = el3("span", "pin-who");
+      const copy = el2("span", "pin-copy");
+      const headRow = el2("span", "pin-head");
+      const who = el2("span", "pin-who");
       headRow.append(who);
-      if (pin.threadId) headRow.append(el3("span", "pin-thread-tag", "话题串"));
+      if (pin.threadId) headRow.append(el2("span", "pin-thread-tag", "话题串"));
       const msgTs = pin.createdAt || pin.pinnedAt;
-      const timeEl = el3("time", "pin-time", formatRelativeChatTime(msgTs, now));
+      const timeEl = el2("time", "pin-time", formatRelativeChatTime(msgTs, now));
       const exactTime = formatExactPinTime(msgTs);
       if (exactTime) timeEl.title = exactTime;
       headRow.append(timeEl);
-      const textEl = el3("span", "pin-text");
+      const textEl = el2("span", "pin-text");
       const snippet = pin.text || pin.message;
       if (snippet) {
         appendTextWithEmojis(textEl, snippet, { emojiClass: "pin-inline-emoji", fallbackTag: "[表情]" });
@@ -11846,11 +10066,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       pinLabels.set(card, { pin, who, target });
       syncPinLabels(card);
       if (typeof callbacks.onUnpinMessage === "function" && canUnpinChannelMessage(channel, pin, callbacks.getAccount?.())) {
-        const unpinBtn = el3("button", "pin-unpin-btn");
+        const unpinBtn = el2("button", "pin-unpin-btn");
         unpinBtn.type = "button";
         unpinBtn.setAttribute("aria-label", "取消置顶此消息");
         unpinBtn.title = "取消置顶此消息";
-        const unpinLabel = el3("span", "pin-unpin-label", "取消置顶");
+        const unpinLabel = el2("span", "pin-unpin-label", "取消置顶");
         unpinBtn.append(hubIcon("pinOff", "pin-unpin-svg"), unpinLabel);
         unpinBtn.addEventListener("click", async (event) => {
           event.stopPropagation();
@@ -11923,9 +10143,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         }));
       } catch (err) {
         if (signal.aborted || !pop.open || activeChannelId !== channel.id) return;
-        const errWrap = el3("div", "pins-empty is-error");
-        errWrap.append(el3("div", "fp-empty is-error", err?.message || "加载置顶消息失败，请稍后重试"));
-        const retryBtn = el3("button", "pins-retry-btn", "重新加载");
+        const errWrap = el2("div", "pins-empty is-error");
+        errWrap.append(el2("div", "fp-empty is-error", err?.message || "加载置顶消息失败，请稍后重试"));
+        const retryBtn = el2("button", "pins-retry-btn", "重新加载");
         retryBtn.type = "button";
         retryBtn.addEventListener("click", (event) => {
           event.stopPropagation();
@@ -11977,11 +10197,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   }
   function createChannelInfoPopover(shadowRoot, callbacks) {
     const pop = makeAnimatedPopover(shadowRoot, "info-pop", "会话详情与设置");
-    const head = el3("header", "fp-head");
-    const titleWrap = el3("div", "fp-title-wrap");
-    const title = el3("span", "fp-title", "会话详情");
+    const head = el2("header", "fp-head");
+    const titleWrap = el2("div", "fp-title-wrap");
+    const title = el2("span", "fp-title", "会话详情");
     titleWrap.append(title);
-    const closeBtn = el3("button", "fp-close");
+    const closeBtn = el2("button", "fp-close");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", "关闭会话详情");
     closeBtn.append(hubIcon("close", "fp-close-svg"));
@@ -11990,20 +10210,20 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       pop.close(false, true);
     });
     head.append(titleWrap, closeBtn);
-    const tabBar = el3("div", "fp-tabs");
+    const tabBar = el2("div", "fp-tabs");
     tabBar.setAttribute("role", "tablist");
-    const tabSlider = el3("div", "fp-tab-slider");
+    const tabSlider = el2("div", "fp-tab-slider");
     tabSlider.setAttribute("aria-hidden", "true");
-    const tabInfo = el3("button", "fp-tab is-active", "概览与设置");
+    const tabInfo = el2("button", "fp-tab is-active", "概览与设置");
     tabInfo.type = "button";
     tabInfo.setAttribute("role", "tab");
     tabInfo.setAttribute("aria-selected", "true");
-    const tabMembers = el3("button", "fp-tab", "成员列表");
+    const tabMembers = el2("button", "fp-tab", "成员列表");
     tabMembers.type = "button";
     tabMembers.setAttribute("role", "tab");
     tabMembers.setAttribute("aria-selected", "false");
     tabBar.append(tabSlider, tabInfo, tabMembers);
-    const body = el3("div", "fp-body");
+    const body = el2("div", "fp-body");
     pop.panel.append(head, tabBar, body);
     let currentChannel = null;
     const memberLabels = /* @__PURE__ */ new WeakMap();
@@ -12076,34 +10296,34 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       body.replaceChildren();
       const ch = currentChannel;
       if (!ch) return;
-      const hero = el3("div", "ci-hero");
-      hero.append(el3("div", "ci-name"), el3("div", "ci-meta"));
+      const hero = el2("div", "ci-hero");
+      hero.append(el2("div", "ci-name"), el2("div", "ci-meta"));
       syncOverviewName(hero);
-      if (ch.description) hero.append(el3("div", "ci-desc", ch.description));
+      if (ch.description) hero.append(el2("div", "ci-desc", ch.description));
       body.append(hero);
-      const dock = el3("div", "ci-dock");
+      const dock = el2("div", "ci-dock");
       dock.setAttribute("role", "group");
       dock.setAttribute("aria-label", "会话快捷操作");
-      const dockPill = el3("div", "ci-dock-pill");
+      const dockPill = el2("div", "ci-dock-pill");
       dockPill.setAttribute("aria-hidden", "true");
       dock.append(dockPill);
-      const group = el3("div", "ci-controls");
-      const listPill = el3("div", "ci-list-pill");
+      const group = el2("div", "ci-controls");
+      const listPill = el2("div", "ci-list-pill");
       listPill.setAttribute("aria-hidden", "true");
       group.append(listPill);
       function makeDockBtn({ action, tone, icon, label, title: tip, active = false, onClick }) {
-        const btn = el3("button", `ci-dock-btn is-${tone}${active ? " is-on" : ""}`);
+        const btn = el2("button", `ci-dock-btn is-${tone}${active ? " is-on" : ""}`);
         btn.type = "button";
         btn.dataset.action = action;
         btn.title = tip || label;
         btn.setAttribute("aria-label", tip || label);
         btn.setAttribute("aria-pressed", String(Boolean(active)));
-        const iconBadge = el3("span", "ci-dock-icon");
+        const iconBadge = el2("span", "ci-dock-icon");
         iconBadge.append(hubDuotoneIcon(icon, "ci-dock-svg"));
-        const stateDot = el3("span", "ci-dock-dot");
+        const stateDot = el2("span", "ci-dock-dot");
         stateDot.setAttribute("aria-hidden", "true");
         iconBadge.append(stateDot);
-        const labelEl = el3("span", "ci-dock-label", label);
+        const labelEl = el2("span", "ci-dock-label", label);
         btn.append(iconBadge, labelEl);
         const activate = () => {
           positionMagneticPill(listPill, null);
@@ -12187,13 +10407,13 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       dock.addEventListener("pointerleave", () => positionMagneticPill(dockPill, null));
       body.append(dock);
       function makeActionRow({ icon, label, hint = "", danger = false, onClick }) {
-        const btn = el3("button", "ci-row" + (danger ? " is-danger" : ""));
+        const btn = el2("button", "ci-row" + (danger ? " is-danger" : ""));
         btn.type = "button";
-        const ic = el3("span", "ci-row-icon");
+        const ic = el2("span", "ci-row-icon");
         ic.append(hubIcon(icon, "pc-svg"));
-        const lb = el3("span", "ci-row-label", label);
+        const lb = el2("span", "ci-row-label", label);
         btn.append(ic, lb);
-        if (hint) btn.append(el3("span", "ci-row-hint", hint));
+        if (hint) btn.append(el2("span", "ci-row-hint", hint));
         const tone = danger ? "danger" : "";
         const activate = () => {
           positionMagneticPill(dockPill, null);
@@ -12261,7 +10481,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           callbacks.onDelete(ch);
         }
       });
-      group.append(el3("div", "pc-divider"), delBtn);
+      group.append(el2("div", "pc-divider"), delBtn);
       group.addEventListener("pointerleave", () => positionMagneticPill(listPill, null));
       body.append(group);
       if (animate && !reducedMotion() && typeof body.animate === "function") {
@@ -12291,7 +10511,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       memberPill.style.opacity = "0";
       memberPill.removeAttribute("data-placed");
       if (!users.length) {
-        listNode.append(el3("div", "fp-empty", "未找到匹配的成员"));
+        listNode.append(el2("div", "fp-empty", "未找到匹配的成员"));
         return;
       }
       const selfId = currentAccount?.id ?? null;
@@ -12305,7 +10525,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       for (const user of sorted) {
         const isSelf = selfId !== null && user.id === selfId;
         const online = isOnline(user);
-        const row = el3("a", "ci-member" + (isSelf ? " is-self" : ""));
+        const row = el2("a", "ci-member" + (isSelf ? " is-self" : ""));
         const profileHref = `/u/${encodeURIComponent(user.username)}`;
         row.href = profileHref;
         row.addEventListener("click", (event) => {
@@ -12316,22 +10536,22 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           else navigateForumRoute(profileHref);
           pop.close(true, false);
         });
-        const avWrap = el3("span", "ci-member-av-wrap");
-        const av = el3("span", "pin-av");
+        const avWrap = el2("span", "ci-member-av-wrap");
+        const av = el2("span", "pin-av");
         mountAvatarImage(av, user);
         avWrap.append(av);
-        if (online) avWrap.append(el3("span", "ci-online-dot"));
-        const meta = el3("span", "ci-member-meta");
-        const nameRow = el3("span", "ci-member-name-row");
-        const name2 = el3("span", "ci-member-name");
-        const handle = el3("span", "ci-member-handle");
+        if (online) avWrap.append(el2("span", "ci-online-dot"));
+        const meta = el2("span", "ci-member-meta");
+        const nameRow = el2("span", "ci-member-name-row");
+        const name2 = el2("span", "ci-member-name");
+        const handle = el2("span", "ci-member-handle");
         nameRow.append(name2);
-        if (isSelf) nameRow.append(el3("span", "ci-self-tag", "我"));
+        if (isSelf) nameRow.append(el2("span", "ci-self-tag", "我"));
         meta.append(nameRow, handle);
         memberLabels.set(row, { user, name: name2, handle });
         syncMemberName(row);
         row.append(avWrap, meta);
-        if (online) row.append(el3("span", "ci-online-tag", "在线"));
+        if (online) row.append(el2("span", "ci-online-tag", "在线"));
         frag.append(row);
       }
       listNode.append(frag);
@@ -12342,14 +10562,14 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       body.replaceChildren();
       const ch = currentChannel;
       if (!ch) return;
-      const searchWrap = el3("div", "ci-search");
+      const searchWrap = el2("div", "ci-search");
       searchWrap.append(hubIcon("search", "ci-search-icon"));
-      const input = el3("input", "ci-search-input");
+      const input = el2("input", "ci-search-input");
       input.type = "search";
       input.placeholder = ch.kind === "group" ? "按昵称或用户名筛选成员…" : "按用户名筛选成员…";
       searchWrap.append(input);
-      const listNode = el3("div", "fp-list ci-member-list");
-      const memberPill = el3("div", "ci-member-pill");
+      const listNode = el2("div", "fp-list ci-member-list");
+      const memberPill = el2("div", "ci-member-pill");
       memberPill.setAttribute("aria-hidden", "true");
       listNode.append(memberPill);
       let lastHoveredMember = null;
@@ -12396,7 +10616,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
       async function load(filter = "") {
         cancelFetch();
-        listNode.replaceChildren(memberPill, el3("div", "fp-empty", "正在加载成员列表…"));
+        listNode.replaceChildren(memberPill, el2("div", "fp-empty", "正在加载成员列表…"));
         memberPill.style.opacity = "0";
         abortCtrl = new AbortController();
         const { signal } = abortCtrl;
@@ -12406,7 +10626,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           renderMemberRows(listNode, memberPill, users);
         } catch (err) {
           if (signal.aborted || !pop.open) return;
-          listNode.replaceChildren(memberPill, el3("div", "fp-empty is-error", err?.message || "加载成员失败，请重试"));
+          listNode.replaceChildren(memberPill, el2("div", "fp-empty is-error", err?.message || "加载成员失败，请重试"));
         }
       }
       input.addEventListener("input", () => {
@@ -12480,7 +10700,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
 
   // src/features/chat-hub/profile-card.js
   function createProfileCard(shadowRoot, callbacks) {
-    const card = el3("section", "profile-card");
+    const card = el2("section", "profile-card");
     card.setAttribute("role", "dialog");
     card.setAttribute("aria-label", "个人信息面板");
     card.hidden = true;
@@ -12498,27 +10718,27 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       } catch {
       }
     }
-    const hero = el3("div", "pc-hero");
-    const avatarWrap = el3("div", "pc-avatar-wrap");
-    const avatarBox = el3("div", "pc-avatar");
-    const onlineRing = el3("span", "pc-online-dot");
+    const hero = el2("div", "pc-hero");
+    const avatarWrap = el2("div", "pc-avatar-wrap");
+    const avatarBox = el2("div", "pc-avatar");
+    const onlineRing = el2("span", "pc-online-dot");
     avatarWrap.append(avatarBox, onlineRing);
-    const ident = el3("div", "pc-ident");
-    const nameRow = el3("div", "pc-name-row");
-    const nameEl = el3("div", "pc-name");
-    const trustEl = el3("span", "pc-trust");
+    const ident = el2("div", "pc-ident");
+    const nameRow = el2("div", "pc-name-row");
+    const nameEl = el2("div", "pc-name");
+    const trustEl = el2("span", "pc-trust");
     trustEl.hidden = true;
     nameRow.append(nameEl, trustEl);
-    const handleEl = el3("div", "pc-handle");
-    const statusEl = el3("div", "pc-status");
+    const handleEl = el2("div", "pc-handle");
+    const statusEl = el2("div", "pc-status");
     statusEl.hidden = true;
     ident.append(nameRow, handleEl, statusEl);
     hero.append(avatarWrap, ident);
-    const stats = el3("div", "pc-stats");
+    const stats = el2("div", "pc-stats");
     function makeStat(label) {
-      const cell = el3("div", "pc-stat");
-      const val = el3("div", "pc-stat-val", "0");
-      const lab = el3("div", "pc-stat-lab", label);
+      const cell = el2("div", "pc-stat");
+      const val = el2("div", "pc-stat-val", "0");
+      const lab = el2("div", "pc-stat-lab", label);
       cell.append(val, lab);
       return { cell, val };
     }
@@ -12526,18 +10746,18 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const statPinned = makeStat("置顶");
     const statTotal = makeStat("会话");
     stats.append(statUnread.cell, statPinned.cell, statTotal.cell);
-    const dockWrap = el3("div", "pc-dock");
+    const dockWrap = el2("div", "pc-dock");
     dockWrap.setAttribute("role", "group");
     dockWrap.setAttribute("aria-label", "快捷入口");
-    const dockPill = el3("div", "pc-dock-pill");
+    const dockPill = el2("div", "pc-dock-pill");
     dockPill.setAttribute("aria-hidden", "true");
     dockWrap.append(dockPill);
-    const actionsWrap = el3("div", "pc-actions");
-    const hoverPill = el3("div", "pc-hover-pill");
+    const actionsWrap = el2("div", "pc-actions");
+    const hoverPill = el2("div", "pc-hover-pill");
     hoverPill.setAttribute("aria-hidden", "true");
-    const actionList = el3("div", "pc-action-list");
+    const actionList = el2("div", "pc-action-list");
     actionsWrap.append(hoverPill, actionList);
-    card.append(hero, stats, dockWrap, el3("div", "pc-divider"), actionsWrap);
+    card.append(hero, stats, dockWrap, el2("div", "pc-divider"), actionsWrap);
     shadowRoot.append(card);
     let isOpen = false;
     let activeAnim = null;
@@ -12566,14 +10786,14 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       activeAnim = null;
     }
     function makeDockAction({ id, tone, icon, label, title, onClick }) {
-      const btn = el3("button", `pc-action pc-dock-btn is-${tone}`);
+      const btn = el2("button", `pc-action pc-dock-btn is-${tone}`);
       btn.type = "button";
       btn.dataset.action = id;
       btn.title = title;
       btn.setAttribute("aria-label", title);
-      const iconBadge = el3("span", "pc-dock-icon");
+      const iconBadge = el2("span", "pc-dock-icon");
       iconBadge.append(hubDuotoneIcon(icon, "pc-dock-svg"));
-      const labelSpan = el3("span", "pc-dock-label", label);
+      const labelSpan = el2("span", "pc-dock-label", label);
       btn.append(iconBadge, labelSpan);
       const activate = () => {
         if (!isOpen) return;
@@ -12590,14 +10810,14 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       return btn;
     }
     function makeAction({ id, icon, label, hint = "", onClick }) {
-      const btn = el3("button", "pc-action pc-list-action");
+      const btn = el2("button", "pc-action pc-list-action");
       btn.type = "button";
       btn.dataset.action = id;
-      const ic = el3("span", "pc-action-icon");
+      const ic = el2("span", "pc-action-icon");
       ic.append(hubIcon(icon, "pc-svg"));
-      const lb = el3("span", "pc-action-label", label);
+      const lb = el2("span", "pc-action-label", label);
       btn.append(ic, lb);
-      if (hint) btn.append(el3("span", "pc-action-hint", hint));
+      if (hint) btn.append(el2("span", "pc-action-hint", hint));
       const activate = () => {
         if (!isOpen) return;
         positionMagneticPill(dockPill, null);
@@ -12641,20 +10861,20 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         if (rawEmoji) {
           const url = chatEmojiUrl(rawEmoji);
           if (url) {
-            const img = el3("img", "pc-status-emoji");
+            const img = el2("img", "pc-status-emoji");
             img.src = url;
             img.alt = `:${rawEmoji}:`;
             img.decoding = "async";
             img.addEventListener("error", () => {
-              img.replaceWith(el3("span", "", `:${rawEmoji}:`));
+              img.replaceWith(el2("span", "", `:${rawEmoji}:`));
             }, { once: true });
             statusEl.append(img);
           } else {
-            statusEl.append(el3("span", "", `:${rawEmoji}:`));
+            statusEl.append(el2("span", "", `:${rawEmoji}:`));
           }
         }
         if (account.status.description) {
-          statusEl.append(el3("span", "pc-status-text", account.status.description));
+          statusEl.append(el2("span", "pc-status-text", account.status.description));
         }
         statusEl.hidden = false;
       } else {
@@ -12887,7 +11107,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   var chrome_default = readAsset("src/features/chat-hub/chrome.css");
 
   // src/features/chat-hub/chrome.js
-  function el4(tag, className, text) {
+  function el3(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -12895,47 +11115,47 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   }
   function createHubChrome(callbacks) {
     const { describeUser = describeChatUser } = callbacks;
-    const host2 = el4("header", "ldt-hub-chrome");
+    const host2 = el3("header", "ldt-hub-chrome");
     host2.dataset.ldtOwned = "chat-hub-chrome";
     const shadow = host2.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, user_name_default, chrome_default]);
-    const bar = el4("div", "chrome-bar");
-    const mainRow = el4("div", "chrome-main");
-    const left = el4("div", "chrome-left");
-    const right = el4("div", "chrome-right");
-    const backBtn = el4("button", "win-btn is-back");
+    const bar = el3("div", "chrome-bar");
+    const mainRow = el3("div", "chrome-main");
+    const left = el3("div", "chrome-left");
+    const right = el3("div", "chrome-right");
+    const backBtn = el3("button", "win-btn is-back");
     backBtn.type = "button";
     backBtn.dataset.action = "back";
     backBtn.title = "返回消息列表";
     backBtn.setAttribute("aria-label", "返回消息列表");
     backBtn.append(hubIcon("back"));
     backBtn.hidden = true;
-    const meBtn = el4("button", "me-btn");
+    const meBtn = el3("button", "me-btn");
     meBtn.type = "button";
     meBtn.dataset.action = "profile";
     meBtn.title = "个人信息与快捷操作";
     meBtn.setAttribute("aria-label", "打开个人信息面板");
-    const meAvatar = el4("span", "me-avatar");
-    const meDot = el4("span", "me-dot");
+    const meAvatar = el3("span", "me-avatar");
+    const meDot = el3("span", "me-dot");
     meBtn.append(meAvatar, meDot);
-    const homeTitleWrap = el4("div", "title-line");
-    const homeTitle = el4("span", "chrome-title", "消息");
-    const unreadPill = el4("span", "unread-pill", "0");
+    const homeTitleWrap = el3("div", "title-line");
+    const homeTitle = el3("span", "chrome-title", "消息");
+    const unreadPill = el3("span", "unread-pill", "0");
     unreadPill.hidden = true;
     homeTitleWrap.append(homeTitle, unreadPill);
-    const chBtn = el4("button", "ch-identity");
+    const chBtn = el3("button", "ch-identity");
     chBtn.type = "button";
     chBtn.dataset.action = "info";
     chBtn.hidden = true;
-    const chAvSlot = el4("div", "ch-av");
-    const chStack = el4("div", "title-stack");
-    const chTitle = el4("span", "chrome-title");
-    const chSub = el4("span", "chrome-sub");
+    const chAvSlot = el3("div", "ch-av");
+    const chStack = el3("div", "title-stack");
+    const chTitle = el3("span", "chrome-title");
+    const chSub = el3("span", "chrome-sub");
     chStack.append(chTitle, chSub);
     chBtn.append(chAvSlot, chStack);
     left.append(backBtn, meBtn, homeTitleWrap, chBtn);
     function makeWinBtn(action, iconName, title, extraClass = "") {
-      const btn = el4("button", "win-btn" + (extraClass ? " " + extraClass : ""));
+      const btn = el3("button", "win-btn" + (extraClass ? " " + extraClass : ""));
       btn.type = "button";
       btn.dataset.action = action;
       btn.title = title;
@@ -12956,7 +11176,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const threadsBtn = makeWinBtn("threads", "thread", "查看话题串列表", "is-foldable");
     threadsBtn.setAttribute("aria-expanded", "false");
     threadsBtn.hidden = true;
-    const moreBtn = el4("button", "win-btn is-more");
+    const moreBtn = el3("button", "win-btn is-more");
     moreBtn.type = "button";
     moreBtn.dataset.action = "more";
     moreBtn.title = "更多会话操作";
@@ -12965,17 +11185,17 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     moreBtn.setAttribute("aria-expanded", "false");
     moreBtn.append(hubIcon("more"));
     moreBtn.hidden = true;
-    const toolSep = el4("span", "chrome-sep");
+    const toolSep = el3("span", "chrome-sep");
     toolSep.setAttribute("aria-hidden", "true");
     toolSep.hidden = true;
-    const enhanceBtn = el4("button", "win-btn is-enhance is-foldable");
+    const enhanceBtn = el3("button", "win-btn is-enhance is-foldable");
     enhanceBtn.type = "button";
     enhanceBtn.dataset.action = "enhance";
     enhanceBtn.setAttribute("role", "switch");
     enhanceBtn.setAttribute("aria-checked", "true");
     enhanceBtn.setAttribute("aria-label", "切换聊天增强");
     enhanceBtn.title = "聊天增强已开启 · 点击临时暂停并还原论坛原生聊天窗口";
-    enhanceBtn.append(hubIcon("zap"), el4("span", "enhance-dot"));
+    enhanceBtn.append(hubIcon("zap"), el3("span", "enhance-dot"));
     enhanceBtn.addEventListener("click", (event) => {
       event.stopPropagation();
       callbacks.onToggleEnhance();
@@ -12990,7 +11210,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     right.append(aiBtn, searchBtn, fullBtn, threadsBtn, moreBtn, toolSep, enhanceBtn, undockBtn, minBtn, expandBtn, closeBtn);
     mainRow.append(left, right);
     bar.append(mainRow);
-    const morePop = el4("div", "chrome-more-pop");
+    const morePop = el3("div", "chrome-more-pop");
     morePop.setAttribute("role", "menu");
     morePop.setAttribute("aria-label", "更多会话操作");
     morePop.hidden = true;
@@ -13104,13 +11324,13 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       closeAllPopovers("more");
       morePop.replaceChildren();
       function addMoreItem({ icon, label, active = false, ai = false, tag = "", tagOn = false, onClick }) {
-        const btn = el4("button", "chrome-more-item" + (active ? " is-active" : "") + (ai ? " is-ai" : ""));
+        const btn = el3("button", "chrome-more-item" + (active ? " is-active" : "") + (ai ? " is-ai" : ""));
         btn.type = "button";
         btn.setAttribute("role", "menuitem");
-        const ic = el4("span", "chrome-more-ico");
+        const ic = el3("span", "chrome-more-ico");
         ic.append(hubIcon(icon));
-        btn.append(ic, el4("span", "chrome-more-label", label));
-        if (tag) btn.append(el4("span", "chrome-more-tag" + (tagOn ? " is-on" : ""), tag));
+        btn.append(ic, el3("span", "chrome-more-label", label));
+        if (tag) btn.append(el3("span", "chrome-more-tag" + (tagOn ? " is-on" : ""), tag));
         btn.addEventListener("click", (event) => {
           event.stopPropagation();
           closeMoreMenu(true, false);
@@ -13143,7 +11363,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         });
       }
       if (hasChannelTools) {
-        const sep = el4("div", "chrome-more-sep");
+        const sep = el3("div", "chrome-more-sep");
         sep.setAttribute("role", "separator");
         morePop.append(sep);
       }
@@ -13263,29 +11483,29 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
     });
     function buildChannelAv(channel) {
-      const wrap = el4("div", "ch-av");
+      const wrap = el3("div", "ch-av");
       if (channel.kind === "channel" || channel.kind === "group" && !channel.users?.length) {
-        const box = el4("div", "ch-av-ch");
+        const box = el3("div", "ch-av-ch");
         if (channel.categoryColor) box.style.setProperty("--cat-color", channel.categoryColor);
         if (channel.kind === "group") box.append(hubIcon("users"));
         else if (channel.emoji && !/^:[a-z0-9_+-]+:$/i.test(channel.emoji)) box.textContent = channel.emoji;
         else box.append(hubIcon(channel.readRestricted ? "lock" : "hash"));
         wrap.append(box);
       } else if (channel.kind === "group") {
-        const grid = el4("div", "ch-av-grp");
+        const grid = el3("div", "ch-av-grp");
         for (const u of (channel.users || []).slice(0, 4)) {
-          const cell = el4("span", "ch-av-cell");
+          const cell = el3("span", "ch-av-cell");
           mountAvatarImage(cell, u);
           grid.append(cell);
         }
         wrap.append(grid);
-        if (channel.online) wrap.append(el4("span", "ch-online-dot"));
+        if (channel.online) wrap.append(el3("span", "ch-online-dot"));
       } else {
         const peer = channel.users?.[0];
-        const box = el4("div", "ch-av-dm");
+        const box = el3("div", "ch-av-dm");
         mountAvatarImage(box, peer, channel.title);
         wrap.append(box);
-        if (channel.online) wrap.append(el4("span", "ch-online-dot"));
+        if (channel.online) wrap.append(el3("span", "ch-online-dot"));
       }
       return wrap;
     }
@@ -13308,7 +11528,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (channel.kind !== "channel") {
         const wrap = chBtn.firstElementChild;
         const existingDot = wrap?.querySelector(":scope > .ch-online-dot");
-        if (channel.online && !existingDot) wrap?.append(el4("span", "ch-online-dot"));
+        if (channel.online && !existingDot) wrap?.append(el3("span", "ch-online-dot"));
         else if (!channel.online && existingDot) existingDot.remove();
       }
     }
@@ -13803,7 +12023,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
 
   // src/features/chat-hub/context-menu.js
   function createHubContextMenu(shadowRoot, callbacks) {
-    const menu2 = el3("div", "ctx-menu");
+    const menu2 = el2("div", "ctx-menu");
     menu2.setAttribute("role", "menu");
     menu2.setAttribute("aria-label", "会话操作");
     menu2.hidden = true;
@@ -13821,18 +12041,18 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       } catch {
       }
     }
-    const header = el3("div", "ctx-header");
-    const dock = el3("div", "ctx-dock");
+    const header = el2("div", "ctx-header");
+    const dock = el2("div", "ctx-dock");
     dock.setAttribute("role", "group");
     dock.setAttribute("aria-label", "快捷会话操作");
-    const dockPill = el3("div", "ctx-dock-pill");
+    const dockPill = el2("div", "ctx-dock-pill");
     dockPill.setAttribute("aria-hidden", "true");
-    const listWrap = el3("div", "ctx-list-wrap");
-    const hoverPill = el3("div", "ctx-hover-pill");
+    const listWrap = el2("div", "ctx-list-wrap");
+    const hoverPill = el2("div", "ctx-hover-pill");
     hoverPill.setAttribute("aria-hidden", "true");
-    const list = el3("div", "ctx-list");
+    const list = el2("div", "ctx-list");
     listWrap.append(hoverPill, list);
-    menu2.append(header, dock, el3("div", "ctx-divider"), listWrap);
+    menu2.append(header, dock, el2("div", "ctx-divider"), listWrap);
     shadowRoot.append(menu2);
     let isOpen = false;
     let targetChannel = null;
@@ -13868,16 +12088,16 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       return [...list.querySelectorAll(".ctx-item:not(:disabled)")];
     }
     function makeDockItem({ id, tone, icon, label, title, badge = "", active = false, onSelect }) {
-      const btn = el3("button", `ctx-item ctx-dock-btn is-${tone}${active ? " is-on" : ""}`);
+      const btn = el2("button", `ctx-item ctx-dock-btn is-${tone}${active ? " is-on" : ""}`);
       btn.type = "button";
       btn.setAttribute("role", "menuitem");
       btn.dataset.action = id;
       btn.title = title || label;
       btn.setAttribute("aria-label", title || label);
-      const iconWrap = el3("span", "ctx-dock-icon");
+      const iconWrap = el2("span", "ctx-dock-icon");
       iconWrap.append(hubDuotoneIcon(icon, "ctx-dock-svg"));
-      if (badge) iconWrap.append(el3("span", "ctx-dock-badge", badge));
-      const labelSpan = el3("span", "ctx-dock-label", label);
+      if (badge) iconWrap.append(el2("span", "ctx-dock-badge", badge));
+      const labelSpan = el2("span", "ctx-dock-label", label);
       btn.append(iconWrap, labelSpan);
       const activate = () => {
         if (!isOpen) return;
@@ -13893,15 +12113,15 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       return btn;
     }
     function makeItem({ id, icon, label, hint = "", danger = false, accent = false, onSelect }) {
-      const btn = el3("button", "ctx-item ctx-list-item" + (danger ? " is-danger" : "") + (accent ? " is-accent" : ""));
+      const btn = el2("button", "ctx-item ctx-list-item" + (danger ? " is-danger" : "") + (accent ? " is-accent" : ""));
       btn.type = "button";
       btn.setAttribute("role", "menuitem");
       btn.dataset.action = id;
-      const iconWrap = el3("span", "ctx-icon");
+      const iconWrap = el2("span", "ctx-icon");
       iconWrap.append(hubIcon(icon, "ctx-svg"));
-      const labelSpan = el3("span", "ctx-label", label);
+      const labelSpan = el2("span", "ctx-label", label);
       btn.append(iconWrap, labelSpan);
-      if (hint) btn.append(el3("span", "ctx-hint", hint));
+      if (hint) btn.append(el2("span", "ctx-hint", hint));
       const tone = danger ? "danger" : accent ? "accent" : "";
       const activate = () => {
         if (!isOpen) return;
@@ -13926,9 +12146,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       hoverPill.style.opacity = "0";
       hoverPill.removeAttribute("data-placed");
       const kindLabel = channel.kind === "channel" ? "公共频道" : channel.kind === "group" ? "多人群聊" : "个人私聊";
-      const title = el3("span", "ctx-title");
+      const title = el2("span", "ctx-title");
       syncHubTitle(title, channel, callbacks.channelHint(channel));
-      header.append(title, el3("span", "ctx-kind", kindLabel));
+      header.append(title, el2("span", "ctx-kind", kindLabel));
       const builtDock = [];
       builtDock.push(makeDockItem({
         id: "pin",
@@ -14000,7 +12220,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         }
       }));
       for (const item of builtList) list.append(item);
-      list.append(el3("div", "ctx-divider is-inner"));
+      list.append(el2("div", "ctx-divider is-inner"));
       const hideBtn = makeItem({
         id: "hide",
         icon: "eyeOff",
@@ -14246,14 +12466,14 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   }
 
   // src/features/chat-hub/sub-views.js
-  function el5(tag, className, text) {
+  function el4(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
     return node;
   }
   function makeMiniAvatar(user) {
-    const wrap = el5("span", "sub-avatar");
+    const wrap = el4("span", "sub-avatar");
     mountAvatarImage(wrap, user);
     return wrap;
   }
@@ -14269,18 +12489,18 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (remove) remove.setAttribute("aria-label", "移除 " + info.full);
       else node.setAttribute("aria-label", info.full);
     }
-    const sheet = el5("section", "sub-sheet");
+    const sheet = el4("section", "sub-sheet");
     sheet.hidden = true;
     sheet.setAttribute("aria-modal", "false");
-    const header = el5("header", "sub-header");
-    const backBtn = el5("button", "sub-back");
+    const header = el4("header", "sub-header");
+    const backBtn = el4("button", "sub-back");
     backBtn.type = "button";
     backBtn.setAttribute("aria-label", "返回消息列表");
     backBtn.append(hubIcon("back", "sub-svg"));
-    const titleNode = el5("h3", "sub-title");
-    const extraSlot = el5("div", "sub-extra");
+    const titleNode = el4("h3", "sub-title");
+    const extraSlot = el4("div", "sub-extra");
     header.append(backBtn, titleNode, extraSlot);
-    const body = el5("div", "sub-body");
+    const body = el4("div", "sub-body");
     sheet.append(header, body);
     stageNode.append(sheet);
     let mode = null;
@@ -14385,23 +12605,23 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       extraSlot.replaceChildren();
       body.replaceChildren();
       const selected = /* @__PURE__ */ new Map();
-      const chipsRow = el5("div", "dm-chips");
+      const chipsRow = el4("div", "dm-chips");
       chipsRow.hidden = true;
-      const searchWrap = el5("div", "sub-search");
+      const searchWrap = el4("div", "sub-search");
       searchWrap.append(hubIcon("search", "sub-search-icon"));
-      const input = el5("input", "sub-input");
+      const input = el4("input", "sub-input");
       input.type = "search";
       input.placeholder = "输入用户名搜索论坛成员…";
       input.setAttribute("aria-label", "搜索用户");
       searchWrap.append(input);
-      const groupNameInput = el5("input", "sub-group-name");
+      const groupNameInput = el4("input", "sub-group-name");
       groupNameInput.type = "text";
       groupNameInput.placeholder = "群聊名称（可选）";
       groupNameInput.maxLength = 60;
       groupNameInput.hidden = true;
-      const resultsList = el5("div", "sub-list");
-      const footer = el5("div", "sub-footer");
-      const startBtn = el5("button", "sub-primary-btn", "开始私聊");
+      const resultsList = el4("div", "sub-list");
+      const footer = el4("div", "sub-footer");
+      const startBtn = el4("button", "sub-primary-btn", "开始私聊");
       startBtn.type = "button";
       startBtn.disabled = true;
       footer.append(startBtn);
@@ -14410,11 +12630,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         chipsRow.replaceChildren();
         chipsRow.hidden = selected.size === 0;
         for (const user of selected.values()) {
-          const chip = el5("span", "dm-chip");
-          const name2 = el5("span", "dm-chip-name");
-          const handle = el5("span", "dm-chip-handle");
+          const chip = el4("span", "dm-chip");
+          const name2 = el4("span", "dm-chip-name");
+          const handle = el4("span", "dm-chip-handle");
           chip.append(makeMiniAvatar(user), name2, handle);
-          const rm = el5("button", "dm-chip-rm");
+          const rm = el4("button", "dm-chip-rm");
           rm.type = "button";
           userLabels.set(chip, { user, name: name2, handle, remove: rm });
           syncUserLabel(chip);
@@ -14441,23 +12661,23 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       function renderUsers(users, emptyHint) {
         resultsList.replaceChildren();
         if (!users.length) {
-          resultsList.append(el5("div", "sub-empty", emptyHint));
+          resultsList.append(el4("div", "sub-empty", emptyHint));
           return;
         }
         for (const user of users) {
           const key = user.username.toLowerCase();
-          const row = el5("button", "sub-user-row");
+          const row = el4("button", "sub-user-row");
           row.type = "button";
           row.dataset.username = key;
           row.classList.toggle("is-selected", selected.has(key));
           row.setAttribute("aria-pressed", String(selected.has(key)));
-          const meta = el5("span", "sub-user-meta");
-          const name2 = el5("span", "sub-user-name");
-          const handle = el5("span", "sub-user-handle");
+          const meta = el4("span", "sub-user-meta");
+          const name2 = el4("span", "sub-user-name");
+          const handle = el4("span", "sub-user-handle");
           meta.append(name2, handle);
           userLabels.set(row, { user, name: name2, handle });
           syncUserLabel(row);
-          const check = el5("span", "sub-check");
+          const check = el4("span", "sub-check");
           check.append(hubIcon("check", "sub-check-svg"));
           row.append(makeMiniAvatar(user), meta, check);
           row.addEventListener("click", () => {
@@ -14473,7 +12693,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         if (onlinePeers.length) {
           renderUsers(onlinePeers.slice(0, 12), "");
         } else {
-          resultsList.replaceChildren(el5("div", "sub-empty", "输入用户名即可发起一对一私聊或多人群聊"));
+          resultsList.replaceChildren(el4("div", "sub-empty", "输入用户名即可发起一对一私聊或多人群聊"));
         }
       }
       input.addEventListener("input", () => {
@@ -14483,7 +12703,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           showInitialPeers();
           return;
         }
-        resultsList.replaceChildren(el5("div", "sub-empty", "正在搜索成员…"));
+        resultsList.replaceChildren(el4("div", "sub-empty", "正在搜索成员…"));
         debounceTimer = setTimeout(async () => {
           abortCtrl = new AbortController();
           const { signal } = abortCtrl;
@@ -14493,7 +12713,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
             renderUsers(users, "未找到匹配的论坛成员");
           } catch (err) {
             if (signal.aborted || mode !== "new-dm") return;
-            resultsList.replaceChildren(el5("div", "sub-empty is-error", err?.message || "搜索成员失败，请重试"));
+            resultsList.replaceChildren(el4("div", "sub-empty is-error", err?.message || "搜索成员失败，请重试"));
           }
         }, 220);
       });
@@ -14521,18 +12741,18 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       titleNode.textContent = "发现公开频道";
       extraSlot.replaceChildren();
       body.replaceChildren();
-      const searchWrap = el5("div", "sub-search");
+      const searchWrap = el4("div", "sub-search");
       searchWrap.append(hubIcon("search", "sub-search-icon"));
-      const input = el5("input", "sub-input");
+      const input = el4("input", "sub-input");
       input.type = "search";
       input.placeholder = "筛选公开频道名称或简介…";
       input.setAttribute("aria-label", "筛选公开频道");
       searchWrap.append(input);
-      const listNode = el5("div", "sub-list");
+      const listNode = el4("div", "sub-list");
       body.append(searchWrap, listNode);
       async function load(filter = "") {
         cancelPending();
-        listNode.replaceChildren(el5("div", "sub-empty", "正在加载公开频道…"));
+        listNode.replaceChildren(el4("div", "sub-empty", "正在加载公开频道…"));
         abortCtrl = new AbortController();
         const { signal } = abortCtrl;
         try {
@@ -14540,22 +12760,22 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           if (signal.aborted || mode !== "discover") return;
           listNode.replaceChildren();
           if (!channels2.length) {
-            listNode.append(el5("div", "sub-empty", filter ? "没有符合条件的公开频道" : "暂无可加入的公开频道"));
+            listNode.append(el4("div", "sub-empty", filter ? "没有符合条件的公开频道" : "暂无可加入的公开频道"));
             return;
           }
           for (const ch of channels2) {
             const joined = ch.following || followedIds.has(ch.id);
-            const card = el5("div", "discover-card");
-            const badge = el5("span", "discover-badge");
+            const card = el4("div", "discover-card");
+            const badge = el4("span", "discover-badge");
             if (ch.categoryColor) badge.style.setProperty("--cat-color", ch.categoryColor);
             badge.append(hubIcon(ch.readRestricted ? "lock" : "hash", "discover-svg"));
-            const info = el5("div", "discover-info");
-            const head = el5("div", "discover-head");
-            head.append(el5("span", "discover-name", ch.title));
-            if (ch.membershipsCount > 0) head.append(el5("span", "discover-count", `${ch.membershipsCount} 人`));
+            const info = el4("div", "discover-info");
+            const head = el4("div", "discover-head");
+            head.append(el4("span", "discover-name", ch.title));
+            if (ch.membershipsCount > 0) head.append(el4("span", "discover-count", `${ch.membershipsCount} 人`));
             info.append(head);
-            if (ch.description) info.append(el5("div", "discover-desc", ch.description));
-            const action = el5("button", "discover-btn" + (joined ? " is-joined" : ""), joined ? "进入" : "加入");
+            if (ch.description) info.append(el4("div", "discover-desc", ch.description));
+            const action = el4("button", "discover-btn" + (joined ? " is-joined" : ""), joined ? "进入" : "加入");
             action.type = "button";
             action.addEventListener("click", async () => {
               if (action.disabled) return;
@@ -14583,7 +12803,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           }
         } catch (err) {
           if (signal.aborted || mode !== "discover") return;
-          listNode.replaceChildren(el5("div", "sub-empty is-error", err?.message || "加载频道列表失败，请重试"));
+          listNode.replaceChildren(el4("div", "sub-empty is-error", err?.message || "加载频道列表失败，请重试"));
         }
       }
       input.addEventListener("input", () => {
@@ -14601,7 +12821,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       extraSlot.replaceChildren();
       body.replaceChildren();
       if (hiddenChannels.length > 1) {
-        const restoreAll = el5("button", "sub-link-btn", "全部恢复");
+        const restoreAll = el4("button", "sub-link-btn", "全部恢复");
         restoreAll.type = "button";
         restoreAll.addEventListener("click", () => {
           callbacks.onUnhideAll();
@@ -14609,22 +12829,22 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         });
         extraSlot.append(restoreAll);
       }
-      const listNode = el5("div", "sub-list");
+      const listNode = el4("div", "sub-list");
       if (!hiddenChannels.length) {
-        listNode.append(el5("div", "sub-empty", "当前没有已隐藏的会话"));
+        listNode.append(el4("div", "sub-empty", "当前没有已隐藏的会话"));
       } else {
         for (const ch of hiddenChannels) {
-          const card = el5("div", "discover-card");
-          const badge = el5("span", "discover-badge");
+          const card = el4("div", "discover-card");
+          const badge = el4("span", "discover-badge");
           badge.append(hubIcon(ch.kind === "channel" ? "hash" : ch.kind === "group" ? "users" : "message", "discover-svg"));
-          const info = el5("div", "discover-info");
-          const name2 = el5("div", "discover-name");
+          const info = el4("div", "discover-info");
+          const name2 = el4("div", "discover-name");
           name2.dataset.channelId = String(ch.id);
           syncHubTitle(name2, ch, callbacks.channelHint(ch));
           info.append(name2);
           const kindText = ch.kind === "channel" ? "公共频道" : ch.kind === "group" ? "多人群聊" : "个人私聊";
-          info.append(el5("div", "discover-desc", kindText));
-          const restoreBtn = el5("button", "discover-btn", "恢复");
+          info.append(el4("div", "discover-desc", kindText));
+          const restoreBtn = el4("button", "discover-btn", "恢复");
           restoreBtn.setAttribute("aria-label", "恢复 " + name2.title);
           restoreBtn.type = "button";
           restoreBtn.addEventListener("click", () => {
@@ -14673,7 +12893,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   var hub_default = readAsset("src/features/chat-hub/hub.css");
 
   // src/features/chat-hub/view.js
-  function el6(tag, className, text) {
+  function el5(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -14703,7 +12923,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (emojiName) {
         const url = chatEmojiUrl(emojiName);
         if (url) {
-          const img = el6("img", "conv-inline-emoji");
+          const img = el5("img", "conv-inline-emoji");
           img.alt = full;
           img.title = full;
           img.loading = "lazy";
@@ -14717,7 +12937,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           container.append(document.createTextNode("[表情]"));
         }
       } else if (mediaLabel) {
-        container.append(el6("span", "conv-media-tag", full));
+        container.append(el5("span", "conv-media-tag", full));
       }
       lastIndex = match.index + full.length;
     }
@@ -14733,18 +12953,18 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     { id: "dm", label: "私聊" }
   ];
   function createSplitEmptyPane() {
-    const pane = el6("div", "ldt-hub-empty-pane");
+    const pane = el5("div", "ldt-hub-empty-pane");
     pane.dataset.ldtOwned = "chat-hub";
-    const icon = el6("div", "ldt-hub-empty-icon");
+    const icon = el5("div", "ldt-hub-empty-icon");
     icon.setAttribute("aria-hidden", "true");
     icon.append(hubEmptyEmblemIcon("ldt-hub-empty-svg"));
-    const title = el6("div", "ldt-hub-empty-title", "选择会话开始对话");
-    const sub = el6("div", "ldt-hub-empty-sub", "点击左侧频道、群聊或私信即可进入聊天");
-    const hint = el6("div", "ldt-hub-empty-hint");
-    const hintKey = el6("span", "ldt-hub-empty-key", "右键会话");
-    const hintSep = el6("span", "ldt-hub-empty-sep", "·");
+    const title = el5("div", "ldt-hub-empty-title", "选择会话开始对话");
+    const sub = el5("div", "ldt-hub-empty-sub", "点击左侧频道、群聊或私信即可进入聊天");
+    const hint = el5("div", "ldt-hub-empty-hint");
+    const hintKey = el5("span", "ldt-hub-empty-key", "右键会话");
+    const hintSep = el5("span", "ldt-hub-empty-sep", "·");
     hintSep.setAttribute("aria-hidden", "true");
-    const hintText = el6("span", "", "可置顶、免打扰或隐藏");
+    const hintText = el5("span", "", "可置顶、免打扰或隐藏");
     hint.append(hintKey, hintSep, hintText);
     pane.append(icon, title, sub, hint);
     return pane;
@@ -14755,32 +12975,32 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       const { full } = channel.peerInfo || describeUser(channel.users[0], channel.id);
       return channel.isSelfDm ? full + "（自己）" : full;
     }
-    const host2 = el6("aside", "ldt-chat-hub");
+    const host2 = el5("aside", "ldt-chat-hub");
     host2.dataset.ldtOwned = "chat-hub";
     host2.setAttribute("aria-label", "社交消息列表");
     const shadow = host2.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, user_name_default, hub_default]);
-    const stage = el6("div", "hub-stage");
-    const main2 = el6("div", "hub-main");
-    const splitBar = el6("div", "hub-split-bar");
-    const brand = el6("div", "hub-brand");
-    const splitMeBtn = el6("button", "hub-me-btn");
+    const stage = el5("div", "hub-stage");
+    const main2 = el5("div", "hub-main");
+    const splitBar = el5("div", "hub-split-bar");
+    const brand = el5("div", "hub-brand");
+    const splitMeBtn = el5("button", "hub-me-btn");
     splitMeBtn.type = "button";
     splitMeBtn.title = "个人信息与快捷操作";
     splitMeBtn.setAttribute("aria-label", "打开个人信息面板");
-    const splitMeAv = el6("span", "hub-me-av");
-    splitMeBtn.append(splitMeAv, el6("span", "hub-me-dot"));
+    const splitMeAv = el5("span", "hub-me-av");
+    splitMeBtn.append(splitMeAv, el5("span", "hub-me-dot"));
     splitMeBtn.addEventListener("click", (event) => {
       event.stopPropagation();
       callbacks.onToggleProfile?.(splitMeBtn);
     });
-    const brandTitle = el6("span", "hub-brand-title", "消息");
-    const brandBadge = el6("span", "hub-brand-badge");
+    const brandTitle = el5("span", "hub-brand-title", "消息");
+    const brandBadge = el5("span", "hub-brand-badge");
     brandBadge.hidden = true;
     brand.append(splitMeBtn, brandTitle, brandBadge);
-    const splitActions = el6("div", "hub-split-actions");
+    const splitActions = el5("div", "hub-split-actions");
     function makeSplitIconBtn(action, iconName, title, onClick) {
-      const btn = el6("button", "split-ico-btn");
+      const btn = el5("button", "split-ico-btn");
       btn.type = "button";
       btn.dataset.action = action;
       btn.title = title;
@@ -14810,24 +13030,24 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     splitExitBtn.setAttribute("aria-pressed", "true");
     splitActions.append(splitNewBtn, splitDiscoverBtn, splitMarkReadBtn, splitExitBtn);
     splitBar.append(brand, splitActions);
-    const deck = el6("div", "hub-deck");
-    const searchRow = el6("div", "hub-search-row");
-    const searchBox = el6("div", "hub-search-box");
+    const deck = el5("div", "hub-deck");
+    const searchRow = el5("div", "hub-search-row");
+    const searchBox = el5("div", "hub-search-box");
     searchBox.append(hubIcon("search", "hub-search-icon"));
-    const searchInput = el6("input", "hub-search-input");
+    const searchInput = el5("input", "hub-search-input");
     searchInput.type = "search";
     searchInput.placeholder = "搜索会话、群友或记录…";
     searchInput.setAttribute("aria-label", "搜索会话与聊天记录");
-    const kbd = el6("span", "hub-kbd", "/");
-    const clearBtn = el6("button", "hub-clear-btn");
+    const kbd = el5("span", "hub-kbd", "/");
+    const clearBtn = el5("button", "hub-clear-btn");
     clearBtn.type = "button";
     clearBtn.hidden = true;
     clearBtn.setAttribute("aria-label", "清空搜索");
     clearBtn.append(hubIcon("close", "hub-clear-svg"));
     searchBox.append(searchInput, kbd, clearBtn);
-    const dock = el6("div", "hub-dock");
+    const dock = el5("div", "hub-dock");
     function makeDockBtn(name2, iconName, title, onClick) {
-      const btn = el6("button", "dock-btn");
+      const btn = el5("button", "dock-btn");
       btn.type = "button";
       btn.dataset.action = name2;
       btn.title = title;
@@ -14859,22 +13079,22 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     });
     dock.append(newDmBtn, discoverBtn, threadsBtn, markReadBtn, splitBtn);
     searchRow.append(searchBox, dock);
-    const filterTrack = el6("div", "hub-filters");
+    const filterTrack = el5("div", "hub-filters");
     filterTrack.setAttribute("role", "tablist");
     filterTrack.setAttribute("aria-label", "会话分类筛选");
-    const filterSlider = el6("div", "filter-slider");
+    const filterSlider = el5("div", "filter-slider");
     filterSlider.setAttribute("aria-hidden", "true");
     filterTrack.append(filterSlider);
     const filterButtons = /* @__PURE__ */ new Map();
     let unreadBadgeNode = null;
     for (const item of filtersMeta) {
-      const btn = el6("button", "filter-pill");
+      const btn = el5("button", "filter-pill");
       btn.type = "button";
       btn.setAttribute("role", "tab");
       btn.dataset.filter = item.id;
-      btn.append(el6("span", "", item.label));
+      btn.append(el5("span", "", item.label));
       if (item.badge) {
-        unreadBadgeNode = el6("span", "filter-badge", "0");
+        unreadBadgeNode = el5("span", "filter-badge", "0");
         unreadBadgeNode.setAttribute("data-zero", "");
         btn.append(unreadBadgeNode);
       }
@@ -14886,33 +13106,33 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       filterTrack.append(btn);
     }
     deck.append(searchRow, filterTrack);
-    const scrollArea = el6("div", "hub-scroll");
-    const listNode = el6("ul", "hub-list");
+    const scrollArea = el5("div", "hub-scroll");
+    const listNode = el5("ul", "hub-list");
     listNode.setAttribute("role", "listbox");
     listNode.setAttribute("aria-label", "统一消息列表");
-    const emptyNode = el6("div", "hub-empty");
+    const emptyNode = el5("div", "hub-empty");
     emptyNode.hidden = true;
-    const emptyOrb = el6("div", "hub-empty-orb");
+    const emptyOrb = el5("div", "hub-empty-orb");
     emptyOrb.append(hubIcon("message"));
-    const emptyTitle = el6("div", "hub-empty-title");
-    const emptyDesc = el6("div", "hub-empty-desc");
+    const emptyTitle = el5("div", "hub-empty-title");
+    const emptyDesc = el5("div", "hub-empty-desc");
     emptyNode.append(emptyOrb, emptyTitle, emptyDesc);
-    const msgSearchSection = el6("div", "msg-search-section");
+    const msgSearchSection = el5("div", "msg-search-section");
     msgSearchSection.hidden = true;
-    const msgSearchHead = el6("div", "msg-search-head");
-    const msgSearchTitle = el6("span", "msg-search-title", "全站聊天记录");
-    const msgSearchStatus = el6("span", "msg-search-status");
+    const msgSearchHead = el5("div", "msg-search-head");
+    const msgSearchTitle = el5("span", "msg-search-title", "全站聊天记录");
+    const msgSearchStatus = el5("span", "msg-search-status");
     msgSearchHead.append(msgSearchTitle, msgSearchStatus);
-    const msgSearchNote = el6("div", "msg-search-note");
+    const msgSearchNote = el5("div", "msg-search-note");
     msgSearchNote.hidden = true;
-    const msgSearchList = el6("div", "msg-search-list");
+    const msgSearchList = el5("div", "msg-search-list");
     msgSearchSection.append(msgSearchHead, msgSearchNote, msgSearchList);
-    const hiddenBar = el6("div", "hub-hidden-bar");
+    const hiddenBar = el5("div", "hub-hidden-bar");
     hiddenBar.hidden = true;
-    const hiddenChip = el6("button", "hub-hidden-chip");
+    const hiddenChip = el5("button", "hub-hidden-chip");
     hiddenChip.type = "button";
     hiddenChip.append(hubIcon("eye"));
-    const hiddenChipLabel = el6("span", "");
+    const hiddenChipLabel = el5("span", "");
     hiddenChip.append(hiddenChipLabel);
     hiddenChip.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -14921,12 +13141,12 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     hiddenBar.append(hiddenChip);
     scrollArea.append(listNode, emptyNode, msgSearchSection, hiddenBar);
     main2.append(splitBar, deck, scrollArea);
-    const toast = el6("div", "hub-toast");
+    const toast = el5("div", "hub-toast");
     toast.hidden = true;
-    const toastText = el6("span", "hub-toast-text");
-    const toastUndoBtn = el6("button", "hub-toast-undo");
+    const toastText = el5("span", "hub-toast-text");
+    const toastUndoBtn = el5("button", "hub-toast-undo");
     toastUndoBtn.type = "button";
-    toastUndoBtn.append(hubIcon("undo"), el6("span", "", "撤销"));
+    toastUndoBtn.append(hubIcon("undo"), el5("span", "", "撤销"));
     toast.append(toastText, toastUndoBtn);
     stage.append(main2, toast);
     shadow.append(stage);
@@ -15003,9 +13223,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     let searchAbort = null;
     const rowCache = /* @__PURE__ */ new Map();
     const rowAnims = /* @__PURE__ */ new WeakMap();
-    const pinnedSep = el6("li", "hub-sep", "置顶会话");
+    const pinnedSep = el5("li", "hub-sep", "置顶会话");
     pinnedSep.setAttribute("role", "presentation");
-    const regularSep = el6("li", "hub-sep", "消息列表");
+    const regularSep = el5("li", "hub-sep", "消息列表");
     regularSep.setAttribute("role", "presentation");
     function collectOnlinePeers() {
       const seen = /* @__PURE__ */ new Map();
@@ -15143,9 +13363,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }, () => done());
     }
     function buildAvatar(channel) {
-      const wrap = el6("div", "conv-avatar");
+      const wrap = el5("div", "conv-avatar");
       if (channel.kind === "channel" || channel.kind === "group" && !channel.users.length) {
-        const box = el6("div", "av-channel");
+        const box = el5("div", "av-channel");
         if (channel.categoryColor) box.style.setProperty("--cat-color", channel.categoryColor);
         if (channel.kind === "group") {
           box.append(hubIcon("users"));
@@ -15157,54 +13377,54 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         wrap.append(box);
       } else if (channel.kind === "group") {
         const members = channel.users.slice(0, 4);
-        const grid = el6("div", "av-group");
+        const grid = el5("div", "av-group");
         grid.dataset.count = String(members.length);
         for (const u of members) {
-          const cell = el6("span", "av-group-cell");
+          const cell = el5("span", "av-group-cell");
           mountAvatarImage(cell, u);
           grid.append(cell);
         }
         wrap.append(grid);
-        if (channel.online) wrap.append(el6("span", "av-online-dot"));
+        if (channel.online) wrap.append(el5("span", "av-online-dot"));
       } else {
         const peer = channel.users[0];
-        const box = el6("div", "av-dm");
+        const box = el5("div", "av-dm");
         mountAvatarImage(box, peer, channel.title);
         wrap.append(box);
-        if (channel.online) wrap.append(el6("span", "av-online-dot"));
+        if (channel.online) wrap.append(el5("span", "av-online-dot"));
       }
       return wrap;
     }
     function makeRowItem(channel) {
-      const node = el6("li", "conv-row");
+      const node = el5("li", "conv-row");
       node.setAttribute("role", "option");
       node.tabIndex = 0;
       node.dataset.channelId = String(channel.id);
-      const avatarSlot = el6("div");
-      const body = el6("div", "conv-body");
-      const top = el6("div", "conv-top");
-      const titleWrap = el6("div", "conv-title-wrap");
-      const titleNode = el6("span", "conv-title");
-      const kindBadge = el6("span", "conv-kind-icon");
-      const muteMark = el6("span", "conv-mute-mark");
+      const avatarSlot = el5("div");
+      const body = el5("div", "conv-body");
+      const top = el5("div", "conv-top");
+      const titleWrap = el5("div", "conv-title-wrap");
+      const titleNode = el5("span", "conv-title");
+      const kindBadge = el5("span", "conv-kind-icon");
+      const muteMark = el5("span", "conv-mute-mark");
       muteMark.append(hubIcon("bellOff"));
       titleWrap.append(titleNode, kindBadge, muteMark);
-      const topRight = el6("div", "conv-top-right");
-      const timeNode = el6("span", "conv-time");
-      const moreBtn = el6("button", "conv-more-btn");
+      const topRight = el5("div", "conv-top-right");
+      const timeNode = el5("span", "conv-time");
+      const moreBtn = el5("button", "conv-more-btn");
       moreBtn.type = "button";
       moreBtn.title = "会话操作（右键菜单）";
       moreBtn.setAttribute("aria-label", "更多会话操作");
       moreBtn.append(hubIcon("more"));
       topRight.append(timeNode, moreBtn);
       top.append(titleWrap, topRight);
-      const bottom = el6("div", "conv-bottom");
-      const previewNode = el6("div", "conv-preview");
-      const previewText = el6("span", "conv-preview-text");
-      const senderNode = el6("span", "conv-sender");
+      const bottom = el5("div", "conv-bottom");
+      const previewNode = el5("div", "conv-preview");
+      const previewText = el5("span", "conv-preview-text");
+      const senderNode = el5("span", "conv-sender");
       senderNode.hidden = true;
       previewNode.append(senderNode, previewText);
-      const badgesNode = el6("div", "conv-badges");
+      const badgesNode = el5("div", "conv-badges");
       bottom.append(previewNode, badgesNode);
       body.append(top, bottom);
       node.append(avatarSlot, body);
@@ -15298,7 +13518,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         item.avatarSlot = fresh;
       } else if (channel.kind !== "channel") {
         const existingDot = item.avatarSlot.querySelector(":scope > .av-online-dot");
-        if (channel.online && !existingDot) item.avatarSlot.append(el6("span", "av-online-dot"));
+        if (channel.online && !existingDot) item.avatarSlot.append(el5("span", "av-online-dot"));
         else if (!channel.online && existingDot) existingDot.remove();
       }
       const timeText = formatRelativeChatTime(channel.lastMessage?.createdAt, now);
@@ -15371,7 +13591,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         item.previewKey = previewKey;
         item.previewText.replaceChildren();
         if (channel.draft) {
-          item.previewText.append(el6("span", "conv-draft-tag", "[草稿]"));
+          item.previewText.append(el5("span", "conv-draft-tag", "[草稿]"));
           appendPreviewText(item.previewText, channel.draft);
         } else if (channel.lastMessage?.text) {
           appendPreviewText(item.previewText, channel.lastMessage.text);
@@ -15381,10 +13601,10 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
       item.badgesNode.replaceChildren();
       if (channel.mentionCount > 0) {
-        item.badgesNode.append(el6("span", "conv-mention", `@${channel.mentionCount > 99 ? "99+" : channel.mentionCount}`));
+        item.badgesNode.append(el5("span", "conv-mention", `@${channel.mentionCount > 99 ? "99+" : channel.mentionCount}`));
       }
       if (channel.unreadCount > 0) {
-        const badge = el6(
+        const badge = el5(
           "span",
           "conv-unread" + (channel.muted ? " is-muted" : ""),
           channel.unreadCount > 99 ? "99+" : String(channel.unreadCount)
@@ -15458,16 +13678,16 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           const now = Date.now();
           for (const hit of hits) {
             const ch = channelById.get(hit.channelId);
-            const btn = el6("button", "msg-hit");
+            const btn = el5("button", "msg-hit");
             btn.type = "button";
-            const meta = el6("div", "msg-hit-meta");
-            const who = el6("span", "msg-hit-who");
-            const channel = el6("span", "msg-hit-ch");
+            const meta = el5("div", "msg-hit-meta");
+            const who = el5("span", "msg-hit-who");
+            const channel = el5("span", "msg-hit-ch");
             hitData.set(btn, { hit, who, channel });
             syncHitName(btn, channelById);
-            const ts = el6("span", "conv-time", formatRelativeChatTime(hit.createdAt, now));
+            const ts = el5("span", "conv-time", formatRelativeChatTime(hit.createdAt, now));
             meta.append(who, channel, ts);
-            const txt = el6("div", "msg-hit-text");
+            const txt = el5("div", "msg-hit-text");
             appendPreviewText(txt, hit.text || "[富媒体消息]");
             btn.append(meta, txt);
             btn.addEventListener("click", (event) => {
@@ -16445,7 +14665,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     } catch {
     }
   }
-  function el7(tag, className, text) {
+  function el6(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -16460,36 +14680,36 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     return { name: clean2, url };
   }
   function mountStandaloneEmojiPicker(container, { emojiCache, onSelect, onClose }) {
-    const shell = el7("div", "ep-shell");
-    const header = el7("div", "ep-header");
-    const searchWrap = el7("div", "ep-search-wrap");
+    const shell = el6("div", "ep-shell");
+    const header = el6("div", "ep-header");
+    const searchWrap = el6("div", "ep-search-wrap");
     const searchIcon = uiIcon("search", "ep-search-icon");
-    const searchInput = el7("input", "ep-search");
+    const searchInput = el6("input", "ep-search");
     searchInput.type = "search";
     searchInput.placeholder = "搜索表情名称或分类…";
-    const clearBtn = el7("button", "ep-search-clear", "×");
+    const clearBtn = el6("button", "ep-search-clear", "×");
     clearBtn.type = "button";
     clearBtn.hidden = true;
     clearBtn.title = "清空搜索";
     searchWrap.append(searchIcon, searchInput, clearBtn);
-    const closeBtn = el7("button", "ep-close", "×");
+    const closeBtn = el6("button", "ep-close", "×");
     closeBtn.type = "button";
     closeBtn.title = "关闭表情面板";
     closeBtn.addEventListener("click", () => onClose?.());
     header.append(searchWrap, closeBtn);
-    const main2 = el7("div", "ep-main");
-    const rail = el7("nav", "ep-rail");
+    const main2 = el6("div", "ep-main");
+    const rail = el6("nav", "ep-rail");
     rail.setAttribute("aria-label", "表情分类");
-    const content = el7("div", "ep-content");
-    content.append(el7("div", "ep-empty", "正在加载表情…"));
+    const content = el6("div", "ep-content");
+    content.append(el6("div", "ep-empty", "正在加载表情…"));
     main2.append(rail, content);
-    const footer = el7("div", "ep-footer");
-    const previewIcon = el7("span", "ep-preview-icon");
-    const previewMeta = el7("div", "ep-preview-meta");
-    const previewCode = el7("span", "ep-preview-code", "选择表情插入");
-    const previewCat = el7("span", "ep-preview-cat", "");
+    const footer = el6("div", "ep-footer");
+    const previewIcon = el6("span", "ep-preview-icon");
+    const previewMeta = el6("div", "ep-preview-meta");
+    const previewCode = el6("span", "ep-preview-code", "选择表情插入");
+    const previewCat = el6("span", "ep-preview-cat", "");
     previewMeta.append(previewCode, previewCat);
-    const previewHint = el7("span", "ep-preview-hint", "Shift+点击连选");
+    const previewHint = el6("span", "ep-preview-hint", "Shift+点击连选");
     footer.append(previewIcon, previewMeta, previewHint);
     shell.append(header, main2, footer);
     container.replaceChildren(shell);
@@ -16501,14 +14721,14 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const railButtons = /* @__PURE__ */ new Map();
     const previewGraphics = /* @__PURE__ */ new Map();
     const searchButtons = /* @__PURE__ */ new Map();
-    const searchSection = el7("section", "ep-section");
-    const searchHead = el7("div", "ep-section-head");
-    const searchCount = el7("span", "ep-section-count");
-    searchHead.append(el7("span", "ep-section-title", "搜索结果"), searchCount);
-    const searchGrid = el7("div", "ep-grid");
-    const searchEmpty = el7("div", "ep-empty");
+    const searchSection = el6("section", "ep-section");
+    const searchHead = el6("div", "ep-section-head");
+    const searchCount = el6("span", "ep-section-count");
+    searchHead.append(el6("span", "ep-section-title", "搜索结果"), searchCount);
+    const searchGrid = el6("div", "ep-grid");
+    const searchEmpty = el6("div", "ep-empty");
     searchSection.append(searchHead, searchGrid, searchEmpty);
-    const emptyCatalog = el7("div", "ep-empty", "暂无可用表情");
+    const emptyCatalog = el6("div", "ep-empty", "暂无可用表情");
     let activeKey = "";
     let scrollSpyRaf = 0;
     let isProgrammaticScroll = false;
@@ -16524,7 +14744,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (item.url) {
         let img = previewGraphics.get(item.url);
         if (!img) {
-          img = el7("img");
+          img = el6("img");
           img.src = item.url;
           previewIcon.append(img);
         }
@@ -16553,13 +14773,13 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
     }
     function makeEmojiButton(item, catLabel) {
-      const btn = el7("button", "ep-emoji-btn");
+      const btn = el6("button", "ep-emoji-btn");
       btn.type = "button";
       btn.dataset.emoji = item.name;
       btn.dataset.categoryLabel = catLabel;
       btn.setAttribute("aria-label", `:${item.name}:`);
       if (item.url) {
-        const img = el7("img");
+        const img = el6("img");
         img.alt = `:${item.name}:`;
         img.loading = "lazy";
         img.decoding = "async";
@@ -16623,7 +14843,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       sections2.forEach((sec, index) => {
         let rBtn = railButtons.get(sec.key);
         if (!rBtn) {
-          rBtn = el7("button", "ep-rail-btn");
+          rBtn = el6("button", "ep-rail-btn");
           rBtn.type = "button";
           rBtn.addEventListener("click", () => {
             if (searchInput.value.trim()) {
@@ -16658,28 +14878,28 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         if (sec.railUrl !== railUrl) {
           sec.railUrl = railUrl;
           if (railUrl) {
-            const img = el7("img");
+            const img = el6("img");
             img.alt = sec.label;
             img.loading = "lazy";
             img.decoding = "async";
             img.src = railUrl;
             img.addEventListener("error", () => {
-              img.replaceWith(el7("span", "ep-rail-label-fallback", fallbackIcon || sec.label.slice(0, 2)));
+              img.replaceWith(el6("span", "ep-rail-label-fallback", fallbackIcon || sec.label.slice(0, 2)));
             }, { once: true });
             rBtn.replaceChildren(img);
           } else {
-            rBtn.replaceChildren(el7("span", fallbackIcon ? "" : "ep-rail-label-fallback", fallbackIcon || sec.label.slice(0, 2)));
+            rBtn.replaceChildren(el6("span", fallbackIcon ? "" : "ep-rail-label-fallback", fallbackIcon || sec.label.slice(0, 2)));
           }
         }
         railNodes.push(rBtn);
         if (!sec.node) {
-          sec.node = el7("section", "ep-section");
+          sec.node = el6("section", "ep-section");
           sec.node.dataset.cat = sec.key;
-          const head = el7("div", "ep-section-head");
-          sec.title = el7("span", "ep-section-title");
-          sec.count = el7("span", "ep-section-count");
+          const head = el6("div", "ep-section-head");
+          sec.title = el6("span", "ep-section-title");
+          sec.count = el6("span", "ep-section-count");
           head.append(sec.title, sec.count);
-          sec.grid = el7("div", "ep-grid");
+          sec.grid = el6("div", "ep-grid");
           sec.node.append(head, sec.grid);
         }
         sec.node.style.display = "";
@@ -17983,15 +16203,15 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   var composer_default2 = readAsset("src/features/chat-standalone/composer.css");
 
   // src/features/chat-standalone/composer.js
-  function el8(tag, className, text) {
+  function el7(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
     return node;
   }
-  var SVG_NS2 = "http://www.w3.org/2000/svg";
+  var SVG_NS = "http://www.w3.org/2000/svg";
   function composerIcon(kind, className = "cmp-svg") {
-    const svg = document.createElementNS(SVG_NS2, "svg");
+    const svg = document.createElementNS(SVG_NS, "svg");
     for (const [k, v] of Object.entries({
       viewBox: "0 0 24 24",
       fill: "none",
@@ -18005,7 +16225,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       svg.setAttribute(k, v);
     }
     const add = (tag, attrs) => {
-      const n = document.createElementNS(SVG_NS2, tag);
+      const n = document.createElementNS(SVG_NS, tag);
       for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
       svg.append(n);
     };
@@ -18073,79 +16293,79 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     uploadFile = uploadChatFile,
     describeUser = describeChatUser
   }) {
-    const host2 = el8("footer", "ldt-sc-composer");
+    const host2 = el7("footer", "ldt-sc-composer");
     host2.dataset.ldtOwned = "chat-standalone-composer";
     const shadow = host2.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, composer_default2, emoji_picker_default, image_emoji_picker_default]);
-    const typingBar = el8("div", "cmp-typing");
+    const typingBar = el7("div", "cmp-typing");
     typingBar.hidden = true;
-    const typingNames = el8("span", "cmp-typing-names");
-    const typingStatus = el8("span", "cmp-typing-status");
+    const typingNames = el7("span", "cmp-typing-names");
+    const typingStatus = el7("span", "cmp-typing-status");
     typingBar.append(typingNames, typingStatus);
-    const contextBar = el8("div", "cmp-context-bar");
+    const contextBar = el7("div", "cmp-context-bar");
     contextBar.setAttribute("role", "group");
     contextBar.hidden = true;
-    const contextMain = el8("button", "cmp-context-main");
+    const contextMain = el7("button", "cmp-context-main");
     contextMain.type = "button";
-    const contextTag = el8("span", "cmp-context-tag");
-    const replyName = el8("bdi", "cmp-reply-name");
-    const replyHandle = el8("span", "cmp-reply-handle");
-    const contextText = el8("span", "cmp-context-text");
+    const contextTag = el7("span", "cmp-context-tag");
+    const replyName = el7("bdi", "cmp-reply-name");
+    const replyHandle = el7("span", "cmp-reply-handle");
+    const contextText = el7("span", "cmp-context-text");
     contextMain.append(contextTag, contextText);
     contextMain.addEventListener("click", () => {
       if (replyTarget?.id) callbacks.onJumpToMessage?.(replyTarget.id);
     });
-    const contextClose = el8("button", "cmp-context-close", "×");
+    const contextClose = el7("button", "cmp-context-close", "×");
     contextClose.type = "button";
     contextClose.title = "取消 (Esc)";
     contextClose.addEventListener("click", () => clearContext());
     contextBar.append(contextMain, contextClose);
-    const uploadsBar = el8("div", "cmp-uploads");
+    const uploadsBar = el7("div", "cmp-uploads");
     uploadsBar.hidden = true;
-    const popover = el8("div", "cmp-popover");
+    const popover = el7("div", "cmp-popover");
     popover.hidden = true;
     const popoverSupportsTopLayer = typeof popover.showPopover === "function";
     if (popoverSupportsTopLayer) popover.setAttribute("popover", "manual");
-    const popoverPanes = { mention: el8("div"), emoji: el8("div"), "image-emoji": el8("div") };
+    const popoverPanes = { mention: el7("div"), emoji: el7("div"), "image-emoji": el7("div") };
     for (const pane of Object.values(popoverPanes)) {
       pane.style.display = "none";
       popover.append(pane);
     }
-    const shell = el8("div", "cmp-shell");
-    const row = el8("div", "cmp-row");
-    const tools = el8("div", "cmp-tools");
-    const uploadBtn = el8("button", "cmp-icon-btn");
+    const shell = el7("div", "cmp-shell");
+    const row = el7("div", "cmp-row");
+    const tools = el7("div", "cmp-tools");
+    const uploadBtn = el7("button", "cmp-icon-btn");
     uploadBtn.type = "button";
     uploadBtn.dataset.action = "upload";
     uploadBtn.title = "上传图片或文件（也可直接粘贴截图或拖入）";
     uploadBtn.setAttribute("aria-label", "上传图片或文件");
     uploadBtn.append(composerIcon("attach"));
-    const emojiBtn = el8("button", "cmp-icon-btn");
+    const emojiBtn = el7("button", "cmp-icon-btn");
     emojiBtn.type = "button";
     emojiBtn.dataset.action = "emoji";
     emojiBtn.title = "插入表情";
     emojiBtn.setAttribute("aria-label", "插入表情");
     emojiBtn.append(composerIcon("emoji"));
-    const imgEmojiBtn = el8("button", "cmp-icon-btn");
+    const imgEmojiBtn = el7("button", "cmp-icon-btn");
     imgEmojiBtn.type = "button";
     imgEmojiBtn.dataset.action = "image-emoji";
     imgEmojiBtn.title = "自定义图片表情库";
     imgEmojiBtn.setAttribute("aria-label", "自定义图片表情库");
     imgEmojiBtn.append(composerIcon("imageEmoji"));
     tools.append(uploadBtn, emojiBtn, imgEmojiBtn);
-    const textarea = el8("textarea", "cmp-input");
+    const textarea = el7("textarea", "cmp-input");
     textarea.rows = 1;
     textarea.placeholder = "发消息…";
-    const clearBtn = el8("button", "cmp-clear-btn");
+    const clearBtn = el7("button", "cmp-clear-btn");
     clearBtn.type = "button";
     clearBtn.dataset.action = "clear";
     clearBtn.title = "清空当前输入与待发附件";
     clearBtn.setAttribute("aria-label", "清空输入");
     clearBtn.hidden = true;
     clearBtn.append(composerIcon("clear", "cmp-clear-svg"));
-    const sendBtn = el8("button", "cmp-send-btn", "发送");
+    const sendBtn = el7("button", "cmp-send-btn", "发送");
     sendBtn.type = "button";
-    const fileInput = el8("input", "cmp-file-input");
+    const fileInput = el7("input", "cmp-file-input");
     fileInput.type = "file";
     fileInput.multiple = true;
     row.append(tools, textarea, clearBtn, sendBtn, fileInput);
@@ -18478,30 +16698,30 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       uploadsBar.hidden = false;
       for (const item of uploads) {
         const isImgCard = Boolean(item.previewUrl);
-        const box = el8("div", "cmp-up-item" + (isImgCard ? "" : " is-file") + (item.uploading ? " is-uploading" : ""));
+        const box = el7("div", "cmp-up-item" + (isImgCard ? "" : " is-file") + (item.uploading ? " is-uploading" : ""));
         box.title = item.error ? `上传失败：${item.error}` : item.name;
         if (isImgCard) {
-          const img = el8("img");
+          const img = el7("img");
           img.src = item.previewUrl;
           img.alt = item.name;
           box.append(img);
         } else {
           const info = classifyFileUpload("", item.name);
           box.dataset.fileKind = info.kind;
-          box.append(el8("span", "cmp-up-badge", info.badge));
-          const meta = el8("span", "cmp-up-file-meta");
+          box.append(el7("span", "cmp-up-badge", info.badge));
+          const meta = el7("span", "cmp-up-file-meta");
           meta.append(
-            el8("span", "cmp-up-file-name", item.name || "附件"),
-            el8("span", "cmp-up-file-sub", item.uploading ? "正在上传…" : info.label)
+            el7("span", "cmp-up-file-name", item.name || "附件"),
+            el7("span", "cmp-up-file-sub", item.uploading ? "正在上传…" : info.label)
           );
           box.append(meta);
         }
         if (item.uploading) {
-          const spin = el8("span", "cmp-up-spinner");
+          const spin = el7("span", "cmp-up-spinner");
           spin.setAttribute("aria-hidden", "true");
           box.append(spin);
         }
-        const rm = el8("button", "cmp-up-remove", "×");
+        const rm = el7("button", "cmp-up-remove", "×");
         rm.type = "button";
         rm.title = "移除附件";
         rm.setAttribute("aria-label", `移除附件 ${item.name || ""}`);
@@ -18899,25 +17119,25 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         closePopover(true);
         return;
       }
-      const body = el8("div", "cmp-pop-body");
+      const body = el7("div", "cmp-pop-body");
       mentionItems.forEach((user, idx) => {
-        const item = el8("button", "cmp-mention-item" + (idx === mentionIndex ? " is-selected" : ""));
+        const item = el7("button", "cmp-mention-item" + (idx === mentionIndex ? " is-selected" : ""));
         item.type = "button";
         if (user.avatar) {
-          const img = el8("img", "cmp-mention-av");
+          const img = el7("img", "cmp-mention-av");
           setChatAvatar(img, user);
           img.alt = "";
           item.append(img);
         } else {
-          item.append(el8("span", "cmp-mention-av", Array.from(user.username || "?")[0]?.toUpperCase() || "?"));
+          item.append(el7("span", "cmp-mention-av", Array.from(user.username || "?")[0]?.toUpperCase() || "?"));
         }
         item.append(
-          el8("bdi", "cmp-mention-name"),
-          el8("span", "cmp-mention-handle")
+          el7("bdi", "cmp-mention-name"),
+          el7("span", "cmp-mention-handle")
         );
         updateMentionLabel(item, user);
         if (user.inChannel) {
-          item.append(el8("span", "cmp-mention-badge", "群友"));
+          item.append(el7("span", "cmp-mention-badge", "群友"));
         }
         item.addEventListener("mousedown", (event) => {
           event.preventDefault();
@@ -19725,11 +17945,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   var random = (min, max) => min + Math.random() * (max - min);
   var color = () => palette[Math.floor(Math.random() * palette.length)];
   function trails(type, count) {
-    const wrap = el3("div", type);
+    const wrap = el2("div", type);
     const matrix = type === "matrix";
     for (let i = 0; i < count; i++) {
       const glyphs2 = matrix ? Math.random().toString(36).slice(2).toUpperCase() : i % 3 ? "•" : "❄";
-      const node = el3("span", "", glyphs2);
+      const node = el2("span", "", glyphs2);
       node.style.left = (i + Math.random()) * 100 / count + "%";
       node.style.animationDuration = random(6, 15) + "s";
       node.style.animationDelay = -random(0, 15) + "s";
@@ -19739,9 +17959,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     return wrap;
   }
   function garland() {
-    const row = el3("div", "garland");
+    const row = el2("div", "garland");
     for (let i = 0; i < 60; i++) {
-      const bulb = el3("i", i % 5 ? "bulb" : "star", i % 5 ? "" : "★");
+      const bulb = el2("i", i % 5 ? "bulb" : "star", i % 5 ? "" : "★");
       bulb.style.color = palette[i % palette.length];
       bulb.style.animationDelay = -(i % 7) * 0.34 + "s";
       row.append(bulb);
@@ -19749,12 +17969,12 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     return row;
   }
   function createScene(parent, mode) {
-    const host2 = el3("div", "ldt-fx-scene");
+    const host2 = el2("div", "ldt-fx-scene");
     host2.setAttribute("aria-hidden", "true");
     host2.dataset.scene = mode;
     const shadow = host2.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, scene_default]);
-    const stage = el3("div", "stage");
+    const stage = el2("div", "stage");
     shadow.append(stage);
     parent.append(host2);
     const active = /* @__PURE__ */ new Map();
@@ -19785,7 +18005,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       const radius = Math.min(small ? 75 : 180, host2.clientWidth * 0.39);
       const hue = color();
       for (let i = 0; i < count; i++) {
-        const bit = el3("i", firework ? "spark" : "paper");
+        const bit = el2("i", firework ? "spark" : "paper");
         bit.style.color = firework && i % 4 ? hue : color();
         const angle = 2 * Math.PI * i / count;
         const speed = radius * random(0.45, 1);
@@ -19810,7 +18030,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     }
     function ambient(s) {
       if (s.fxLights) stage.append(garland());
-      if (s.fxCrt) stage.append(el3("div", "crt"));
+      if (s.fxCrt) stage.append(el2("div", "crt"));
       if (s.fxMatrix) stage.append(trails("matrix", 20));
       if (reducedMotion()) return;
       if (s.fxSnow) stage.append(trails("snow", mode === "page" ? 38 : 14));
@@ -19824,7 +18044,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     }
     function campaign(x, y) {
       if (document.hidden || reducedMotion()) return;
-      const shine = el3("span", "shine");
+      const shine = el2("span", "shine");
       play(shine, 0, y, [
         { transform: "translateX(-100%) skewX(-24deg)", opacity: 0 },
         { opacity: 0.8 },
@@ -19834,16 +18054,16 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     }
     function emoji({ x, y, text, src, username, kind = "float" }) {
       if (document.hidden || reducedMotion()) return;
-      const node = el3("span", "emoji " + kind);
-      const glyph = el3("b", text.startsWith(":") ? "shortcode" : "", text);
+      const node = el2("span", "emoji " + kind);
+      const glyph = el2("b", text.startsWith(":") ? "shortcode" : "", text);
       if (src) {
-        const img = el3("img");
+        const img = el2("img");
         img.alt = text;
         img.addEventListener("error", () => img.replaceWith(glyph), { once: true });
         img.src = src;
         node.append(img);
       } else node.append(glyph);
-      if (username) node.append(el3("small", "", username));
+      if (username) node.append(el2("small", "", username));
       if (kind === "float") {
         const height = Math.min(host2.clientHeight * 0.72, 300);
         play(
@@ -19963,9 +18183,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   var userStylePresets = forum["src/features/user-styles/profiles.js"].userStylePresets;
 
   // src/features/chat-standalone/context-icons.js
-  var SVG_NS3 = "http://www.w3.org/2000/svg";
+  var SVG_NS2 = "http://www.w3.org/2000/svg";
   function svgNode(tag, attrs = {}) {
-    const node = document.createElementNS(SVG_NS3, tag);
+    const node = document.createElementNS(SVG_NS2, tag);
     for (const [key, value] of Object.entries(attrs)) {
       node.setAttribute(key, String(value));
     }
@@ -20149,13 +18369,13 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     callbacks,
     onBeforeOpen
   }) {
-    const menu2 = el3("div", "sc-ctx-menu");
+    const menu2 = el2("div", "sc-ctx-menu");
     menu2.hidden = true;
     menu2.setAttribute("role", "menu");
     menu2.setAttribute("aria-label", "消息操作");
     const supportsPopover = typeof menu2.showPopover === "function";
     if (supportsPopover) menu2.setAttribute("popover", "manual");
-    const reactRow = el3("div", "sc-ctx-reactions");
+    const reactRow = el2("div", "sc-ctx-reactions");
     const reactionEntries = /* @__PURE__ */ new Map();
     let activeMessage = null;
     let controller = null;
@@ -20311,7 +18531,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         for (const item of quickList) {
           let entry = reactionEntries.get(item.emoji);
           if (!entry) {
-            const btn = el3("button", "sc-ctx-react-btn");
+            const btn = el2("button", "sc-ctx-react-btn");
             btn.type = "button";
             btn.append(createEmojiGraphic2(item.emoji, item.glyph));
             entry = { node: btn, item };
@@ -20363,24 +18583,24 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           });
         }
         if (dockSpecs.length) {
-          const dock = el3("div", "sc-ctx-dock");
+          const dock = el2("div", "sc-ctx-dock");
           dock.setAttribute("role", "group");
           dock.setAttribute("aria-label", "快捷操作");
           dock.dataset.cols = String(dockSpecs.length);
           dock.style.setProperty("--dock-cols", String(dockSpecs.length));
-          dockPill = el3("div", "sc-ctx-dock-pill");
+          dockPill = el2("div", "sc-ctx-dock-pill");
           dockPill.setAttribute("aria-hidden", "true");
           dock.append(dockPill);
           for (const spec of dockSpecs) {
-            const btn = el3("button", `sc-ctx-dock-btn is-${spec.action}`);
+            const btn = el2("button", `sc-ctx-dock-btn is-${spec.action}`);
             btn.type = "button";
             btn.setAttribute("role", "menuitem");
             btn.dataset.action = spec.action;
             btn.title = spec.title;
             btn.setAttribute("aria-label", spec.title);
-            const iconBadge = el3("span", "sc-ctx-dock-icon");
+            const iconBadge = el2("span", "sc-ctx-dock-icon");
             iconBadge.append(createDockActionIcon(spec.action));
-            const labelSpan = el3("span", "sc-ctx-dock-label", spec.label);
+            const labelSpan = el2("span", "sc-ctx-dock-label", spec.label);
             btn.append(iconBadge, labelSpan);
             const activateDockPill = () => {
               positionMagneticPill(listPill, null);
@@ -20401,8 +18621,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           menu2.append(dock);
         }
       }
-      const listWrap = el3("div", "sc-ctx-list");
-      listPill = el3("div", "sc-ctx-list-pill");
+      const listWrap = el2("div", "sc-ctx-list");
+      listPill = el2("div", "sc-ctx-list-pill");
       listPill.setAttribute("aria-hidden", "true");
       listWrap.append(listPill);
       let pendingSep = false;
@@ -20427,22 +18647,22 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         confirmLabel = ""
       } = {}) {
         if (pendingSep) {
-          const sep = el3("div", "sc-ctx-sep is-inner");
+          const sep = el2("div", "sc-ctx-sep is-inner");
           sep.setAttribute("role", "separator");
           listWrap.append(sep);
           pendingSep = false;
         }
         const cls = "sc-ctx-item" + (danger ? " is-danger" : "") + (accent ? " is-accent" : "");
-        const btn = el3("button", cls);
+        const btn = el2("button", cls);
         btn.type = "button";
         btn.setAttribute("role", "menuitem");
         if (action) btn.dataset.action = action;
         if (title) btn.title = title;
-        const iconWrap = el3("span", "sc-ctx-item-icon");
+        const iconWrap = el2("span", "sc-ctx-item-icon");
         iconWrap.append(createMenuItemIcon(icon));
-        const labelSpan = el3("span", "sc-ctx-item-label", label);
+        const labelSpan = el2("span", "sc-ctx-item-label", label);
         btn.append(iconWrap, labelSpan);
-        if (badge) btn.append(el3("span", "sc-ctx-item-badge", badge));
+        if (badge) btn.append(el2("span", "sc-ctx-item-badge", badge));
         const tone = danger ? "danger" : accent ? "accent" : "";
         const activateListPill = () => {
           positionMagneticPill(dockPill, null);
@@ -20566,7 +18786,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
       if (listButtons.length) {
         if (menu2.childElementCount > 0) {
-          const sep = el3("div", "sc-ctx-sep");
+          const sep = el2("div", "sc-ctx-sep");
           sep.setAttribute("role", "separator");
           menu2.append(sep);
         }
@@ -20887,23 +19107,23 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     getAccount,
     onClickUser
   }) {
-    const popover = el3("div", "sc-react-popover");
+    const popover = el2("div", "sc-react-popover");
     popover.hidden = true;
     popover.setAttribute("role", "tooltip");
     const supportsPopover = typeof popover.showPopover === "function";
     if (supportsPopover) popover.setAttribute("popover", "manual");
-    const head = el3("div", "sc-rp-head");
-    const icon = el3("span", "sc-rp-icon");
-    const title = el3("div", "sc-rp-title-wrap");
-    const name2 = el3("span", "sc-rp-name");
-    const subtitle = el3("span", "sc-rp-sub");
-    const count = el3("span", "sc-rp-count");
+    const head = el2("div", "sc-rp-head");
+    const icon = el2("span", "sc-rp-icon");
+    const title = el2("div", "sc-rp-title-wrap");
+    const name2 = el2("span", "sc-rp-name");
+    const subtitle = el2("span", "sc-rp-sub");
+    const count = el2("span", "sc-rp-count");
     title.append(name2, subtitle);
     head.append(icon, title, count);
-    const users = el3("div", "sc-rp-users");
-    const more = el3("span", "sc-rp-more");
-    const tabs = el3("div", "sc-rp-tabs");
-    const hint = el3("div", "sc-rp-hint");
+    const users = el2("div", "sc-rp-users");
+    const more = el2("span", "sc-rp-more");
+    const tabs = el2("div", "sc-rp-tabs");
+    const hint = el2("div", "sc-rp-hint");
     popover.append(head, users, tabs, hint);
     const graphics = /* @__PURE__ */ new Map();
     const userEntries = /* @__PURE__ */ new Map();
@@ -21005,7 +19225,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       activeEmoji = reaction.emoji;
       let graphic = graphics.get(reaction.emoji);
       if (!graphic) {
-        graphic = el3("span");
+        graphic = el2("span");
         graphic.append(createEmojiGraphic2(reaction.emoji));
         icon.append(graphic);
       }
@@ -21033,11 +19253,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         const key = user.id ? `id:${user.id}` : `name:${user.username || ""}`;
         let entry = userEntries.get(key);
         if (!entry) {
-          const chip = el3("button", "sc-rp-user");
+          const chip = el2("button", "sc-rp-user");
           chip.type = "button";
-          const avatar = el3("span");
-          const userName = el3("span", "sc-rp-user-name");
-          const selfTag = el3("span", "sc-rp-self-tag", "我");
+          const avatar = el2("span");
+          const userName = el2("span", "sc-rp-user-name");
+          const selfTag = el2("span", "sc-rp-self-tag", "我");
           chip.append(avatar, userName, selfTag);
           entry = { node: chip, avatar, name: userName, selfTag, user, avatarSrc: null };
           chip.addEventListener("click", (event) => {
@@ -21052,12 +19272,12 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         if (entry.avatarSrc !== avatarSrc) {
           entry.avatarSrc = avatarSrc;
           if (avatarSrc) {
-            const img = entry.avatar.querySelector("img") || el3("img");
+            const img = entry.avatar.querySelector("img") || el2("img");
             setChatAvatar(img, user.avatar ? user : account);
             img.alt = "";
             if (!img.parentNode) entry.avatar.replaceChildren(img);
           } else {
-            entry.avatar.replaceChildren(el3("span", "sc-rp-user-av", Array.from(user.username || "?")[0]?.toUpperCase() || "?"));
+            entry.avatar.replaceChildren(el2("span", "sc-rp-user-av", Array.from(user.username || "?")[0]?.toUpperCase() || "?"));
           }
         }
         if (!avatarSrc) {
@@ -21088,9 +19308,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         for (const r of msg.reactions) {
           let entry = tabEntries.get(r.emoji);
           if (!entry) {
-            const tb = el3("button", "sc-rp-tab");
+            const tb = el2("button", "sc-rp-tab");
             tb.type = "button";
-            const tabCount = el3("span");
+            const tabCount = el2("span");
             tb.append(createEmojiGraphic2(r.emoji), tabCount);
             const select = () => {
               if (activeMessage) renderContent(activeMessage, r.emoji);
@@ -21264,17 +19484,17 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const clean2 = String(name2 || "").replace(/^:|:$/g, "");
     const url = chatEmojiUrl(clean2);
     if (url) {
-      const img = el3("img");
+      const img = el2("img");
       img.alt = `:${clean2}:`;
       img.loading = "lazy";
       img.decoding = "async";
       img.src = url;
       img.addEventListener("error", () => {
-        img.replaceWith(el3("span", "", fallbackGlyph || `:${clean2}:`));
+        img.replaceWith(el2("span", "", fallbackGlyph || `:${clean2}:`));
       }, { once: true });
       return img;
     }
-    return el3("span", "", fallbackGlyph || `:${clean2}:`);
+    return el2("span", "", fallbackGlyph || `:${clean2}:`);
   }
   function shouldGroupWithPrevious(prev, curr) {
     if (!prev || !curr) return false;
@@ -21293,33 +19513,33 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   function createStandaloneMessageList(callbacks) {
     const { describeUser = describeChatUser } = callbacks;
     let renderedNameVersion = 0;
-    const host2 = el3("section", "ldt-sc-stream");
+    const host2 = el2("section", "ldt-sc-stream");
     host2.dataset.ldtOwned = "chat-standalone-stream";
     const shadow = host2.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, message_list_default]);
     const ribbon = createPinnedRibbon({ describeUser, onOpenPins: callbacks.onOpenPins });
     const pinnedBar = ribbon.bar;
-    const stageWrap = el3("div", "sc-stage-wrap");
+    const stageWrap = el2("div", "sc-stage-wrap");
     let effects = null;
     let effectsKey = "";
-    const scroller = el3("div", "sc-scroller");
-    const topStatus = el3("div", "sc-status-banner");
+    const scroller = el2("div", "sc-scroller");
+    const topStatus = el2("div", "sc-status-banner");
     topStatus.hidden = true;
-    const emptyState = el3("div", "sc-empty-state");
+    const emptyState = el2("div", "sc-empty-state");
     emptyState.hidden = true;
-    const msgList = el3("div", "sc-msg-list");
-    const bottomStatus = el3("div", "sc-status-banner");
+    const msgList = el2("div", "sc-msg-list");
+    const bottomStatus = el2("div", "sc-status-banner");
     bottomStatus.hidden = true;
     scroller.append(topStatus, emptyState, msgList, bottomStatus);
-    const jumpUnreadWrap = el3("div", "sc-jump-unread");
+    const jumpUnreadWrap = el2("div", "sc-jump-unread");
     jumpUnreadWrap.hidden = true;
-    const jumpUnreadBtn = el3("button", "sc-jump-unread-btn");
+    const jumpUnreadBtn = el2("button", "sc-jump-unread-btn");
     jumpUnreadBtn.type = "button";
-    const jumpUnreadArrow = el3("span", "sc-jump-unread-arrow", "↑");
+    const jumpUnreadArrow = el2("span", "sc-jump-unread-arrow", "↑");
     jumpUnreadArrow.setAttribute("aria-hidden", "true");
-    const jumpUnreadLabel = el3("span", "sc-jump-unread-label", "未读消息");
+    const jumpUnreadLabel = el2("span", "sc-jump-unread-label", "未读消息");
     jumpUnreadBtn.append(jumpUnreadArrow, jumpUnreadLabel);
-    const jumpUnreadCloseBtn = el3("button", "sc-jump-unread-close", "×");
+    const jumpUnreadCloseBtn = el2("button", "sc-jump-unread-close", "×");
     jumpUnreadCloseBtn.type = "button";
     jumpUnreadCloseBtn.title = "忽略并标为已读";
     jumpUnreadCloseBtn.setAttribute("aria-label", "忽略并标为已读");
@@ -21341,13 +19561,13 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       updateUnreadBanner();
       callbacks.onDismissUnread?.();
     });
-    const jumpBottomBtn = el3("button", "sc-jump-bottom");
+    const jumpBottomBtn = el2("button", "sc-jump-bottom");
     jumpBottomBtn.type = "button";
     jumpBottomBtn.hidden = true;
-    const jumpBottomArrow = el3("span", "sc-jump-bottom-arrow", "↓");
+    const jumpBottomArrow = el2("span", "sc-jump-bottom-arrow", "↓");
     jumpBottomArrow.setAttribute("aria-hidden", "true");
-    const jumpBottomLabel = el3("span", "", "回到底部");
-    const jumpBottomBadge = el3("span", "sc-jump-badge");
+    const jumpBottomLabel = el2("span", "", "回到底部");
+    const jumpBottomBadge = el2("span", "sc-jump-badge");
     jumpBottomBadge.hidden = true;
     jumpBottomBtn.append(jumpBottomArrow, jumpBottomLabel, jumpBottomBadge);
     jumpBottomBtn.addEventListener("click", () => {
@@ -21391,15 +19611,15 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     });
     const ctxMenu = contextMenu.node;
     const reactPopover = reactionPopover.node;
-    const syncWarning = el3("div", "sc-sync-warning");
+    const syncWarning = el2("div", "sc-sync-warning");
     syncWarning.hidden = true;
     syncWarning.setAttribute("role", "status");
-    const syncDot = el3("span", "sc-sync-dot");
+    const syncDot = el2("span", "sc-sync-dot");
     syncDot.setAttribute("aria-hidden", "true");
-    const retrySync = el3("button", "sc-retry-btn", "重新加载");
+    const retrySync = el2("button", "sc-retry-btn", "重新加载");
     retrySync.type = "button";
     retrySync.addEventListener("click", () => callbacks.onRetryLoad?.());
-    syncWarning.append(syncDot, el3("span", "", "消息同步失败，当前可能非最新内容"), retrySync);
+    syncWarning.append(syncDot, el2("span", "", "消息同步失败，当前可能非最新内容"), retrySync);
     shadow.append(pinnedBar, syncWarning, stageWrap, ctxMenu, reactPopover);
     let paneActive = true;
     let active = !document.hidden;
@@ -22573,17 +20793,17 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         existing?.remove();
         return;
       }
-      const reactWrap = existing || el3("div", "sc-reactions");
+      const reactWrap = existing || el2("div", "sc-reactions");
       const pills = new Map([...reactWrap.children].map((pill) => [pill.dataset.emoji, pill]));
       const nodes = [];
       for (const r of cur.reactions) {
         const emojiName = r.emoji;
         let pill = pills.get(emojiName);
         if (!pill) {
-          pill = el3("button", "sc-react-pill");
+          pill = el2("button", "sc-react-pill");
           pill.type = "button";
           pill.dataset.emoji = emojiName;
-          pill.append(createEmojiGraphic(emojiName), el3("span"));
+          pill.append(createEmojiGraphic(emojiName), el2("span"));
           pill.addEventListener("pointerenter", (event) => {
             if (event.pointerType === "touch") return;
             reactionPopover.scheduleShow(rowRef.msg, emojiName, pill);
@@ -22610,19 +20830,19 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     }
     function buildMessageAvatar(rowRef) {
       const msg = rowRef.msg;
-      const avBtn = el3("button", "sc-av-btn");
+      const avBtn = el2("button", "sc-av-btn");
       avBtn.type = "button";
       if (msg.user.avatar) {
-        const img = el3("img", "sc-av-img");
+        const img = el2("img", "sc-av-img");
         img.alt = "";
         img.loading = "lazy";
         img.decoding = "async";
         setChatAvatar(img, msg.user, () => {
-          img.replaceWith(el3("span", "sc-av-fallback", Array.from(rowRef.msg.user.username || "?")[0]?.toUpperCase() || "?"));
+          img.replaceWith(el2("span", "sc-av-fallback", Array.from(rowRef.msg.user.username || "?")[0]?.toUpperCase() || "?"));
         });
         avBtn.append(img);
       } else {
-        avBtn.append(el3("span", "sc-av-fallback", Array.from(msg.user.username || "?")[0]?.toUpperCase() || "?"));
+        avBtn.append(el2("span", "sc-av-fallback", Array.from(msg.user.username || "?")[0]?.toUpperCase() || "?"));
       }
       avBtn.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -22631,39 +20851,39 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       return avBtn;
     }
     function buildEditedTag(msg, grouped = false) {
-      const tag = el3("span", "sc-edited" + (grouped ? " is-grouped" : ""), "已编辑");
+      const tag = el2("span", "sc-edited" + (grouped ? " is-grouped" : ""), "已编辑");
       tag.title = msg.editedAt ? `已编辑于 ${formatMessageTime(msg.editedAt)}` : "该消息已被编辑";
       return tag;
     }
     function buildMessageHead(rowRef) {
       const msg = rowRef.msg;
-      const head = el3("div", "sc-msg-head");
-      const author = el3("button", "sc-author");
+      const head = el2("div", "sc-msg-head");
+      const author = el2("button", "sc-author");
       author.type = "button";
       author.addEventListener("click", (event) => {
         event.stopPropagation();
         callbacks.onClickUser?.(rowRef.msg.user, author);
       });
-      head.append(author, el3("span", "sc-time", formatMessageTime(msg.createdAt)));
+      head.append(author, el2("span", "sc-time", formatMessageTime(msg.createdAt)));
       if (msg.edited && !msg.deleted) head.append(buildEditedTag(msg));
       return head;
     }
     function buildMessageRow(msg, grouped) {
       const rowRef = { msg };
-      const row = el3("article", "sc-msg" + (msg.isByCurrentUser ? " is-own" : "") + (grouped ? " is-grouped" : "") + (msg.staged ? " is-staged" : ""));
+      const row = el2("article", "sc-msg" + (msg.isByCurrentUser ? " is-own" : "") + (grouped ? " is-grouped" : "") + (msg.staged ? " is-staged" : ""));
       if (msg.id) row.dataset.msgId = String(msg.id);
       if (msg.stagedId) row.dataset.stagedId = msg.stagedId;
-      const avCol = el3("div", "sc-av-col");
+      const avCol = el2("div", "sc-av-col");
       let avBtn = null;
       let groupedTime = null;
       if (!grouped) {
         avBtn = buildMessageAvatar(rowRef);
         avCol.append(avBtn);
       } else {
-        groupedTime = el3("span", "sc-grouped-time", formatMessageTime(msg.createdAt));
+        groupedTime = el2("span", "sc-grouped-time", formatMessageTime(msg.createdAt));
         avCol.append(groupedTime);
       }
-      const col = el3("div", "sc-msg-col");
+      const col = el2("div", "sc-msg-col");
       let head = null;
       if (!grouped) {
         head = buildMessageHead(rowRef);
@@ -22671,10 +20891,10 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
       let replyAuthor = null;
       if (msg.inReplyTo && !msg.deleted) {
-        const rep = el3("button", "sc-reply-bar");
+        const rep = el2("button", "sc-reply-bar");
         rep.type = "button";
-        replyAuthor = el3("span", "sc-reply-author");
-        const repExcerpt = el3("span", "sc-reply-excerpt");
+        replyAuthor = el2("span", "sc-reply-author");
+        const repExcerpt = el2("span", "sc-reply-excerpt");
         if (msg.inReplyTo.deleted) {
           repExcerpt.textContent = "原消息已删除";
         } else {
@@ -22687,7 +20907,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         });
         col.append(rep);
       }
-      const bubble = el3("div", "sc-bubble");
+      const bubble = el2("div", "sc-bubble");
       const bodyWrap = renderChatMessageBody(msg, {
         currentUsername: latestAccount?.username || "",
         onMentionClick: (username, anchorEl) => callbacks.onClickUser?.({ username }, anchorEl),
@@ -22707,12 +20927,12 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         col.append(groupedEdited);
       }
       if (msg.error) {
-        const errRow = el3("div", "sc-send-err");
-        errRow.append(el3("span", "", `发送失败：${msg.error}`));
-        const retryBtn = el3("button", "sc-err-act", "重试");
+        const errRow = el2("div", "sc-send-err");
+        errRow.append(el2("span", "", `发送失败：${msg.error}`));
+        const retryBtn = el2("button", "sc-err-act", "重试");
         retryBtn.type = "button";
         retryBtn.addEventListener("click", () => callbacks.onRetrySend?.(rowRef.msg));
-        const dropBtn = el3("button", "sc-err-act", "移除");
+        const dropBtn = el2("button", "sc-err-act", "移除");
         dropBtn.type = "button";
         dropBtn.addEventListener("click", () => callbacks.onDropFailed?.(rowRef.msg));
         errRow.append(retryBtn, dropBtn);
@@ -22721,14 +20941,14 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       syncRowReactions(col, rowRef);
       let threadAvatars = null;
       if (!latestStream?.threadId && msg.thread?.id && msg.thread.replyCount > 0) {
-        const tBtn = el3("button", "sc-thread-pill");
+        const tBtn = el2("button", "sc-thread-pill");
         tBtn.type = "button";
         if (msg.thread.participantUsers?.length) {
-          const avs = el3("span", "sc-thread-avatars");
+          const avs = el2("span", "sc-thread-avatars");
           threadAvatars = /* @__PURE__ */ new Map();
           for (const [index, u] of msg.thread.participantUsers.slice(0, 4).entries()) {
             if (!u.avatar) continue;
-            const a = el3("img");
+            const a = el2("img");
             setChatAvatar(a, u);
             threadAvatars.set(index, a);
             avs.append(a);
@@ -22736,8 +20956,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           if (avs.childElementCount) tBtn.append(avs);
         }
         tBtn.append(
-          el3("span", "sc-thread-count", `${msg.thread.replyCount} 条话题串回复`),
-          el3("span", "", "›")
+          el2("span", "sc-thread-count", `${msg.thread.replyCount} 条话题串回复`),
+          el2("span", "", "›")
         );
         tBtn.addEventListener("click", (event) => {
           event.stopPropagation();
@@ -22748,12 +20968,12 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       let mentionBtn = null;
       const triggerMode = latestSettings?.chatActionTrigger;
       if (msg.id && !msg.deleted && (triggerMode === "hover" || triggerMode === "both")) {
-        const hoverBar = el3("div", "sc-hover-bar");
+        const hoverBar = el2("div", "sc-hover-bar");
         hoverBar.setAttribute("role", "toolbar");
         hoverBar.setAttribute("aria-label", "消息快捷操作");
         const quick = resolveMenuQuickReactions(5);
         for (const item of quick) {
-          const b = el3("button", "sc-hover-btn is-react");
+          const b = el2("button", "sc-hover-btn is-react");
           b.type = "button";
           const tip = item.label ? `${item.label} (:${item.emoji}:)` : `:${item.emoji}:`;
           b.title = tip;
@@ -22766,9 +20986,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           hoverBar.append(b);
         }
         if (quick.length) {
-          hoverBar.append(el3("span", "sc-hover-sep"));
+          hoverBar.append(el2("span", "sc-hover-sep"));
         }
-        const replyBtn = el3("button", "sc-hover-btn is-action is-reply");
+        const replyBtn = el2("button", "sc-hover-btn is-action is-reply");
         replyBtn.type = "button";
         replyBtn.dataset.action = "reply";
         replyBtn.title = "回复消息";
@@ -22780,7 +21000,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         });
         hoverBar.append(replyBtn);
         if (msg.user?.username && callbacks.onMentionUser) {
-          mentionBtn = el3("button", "sc-hover-btn is-action is-mention");
+          mentionBtn = el2("button", "sc-hover-btn is-action is-mention");
           mentionBtn.type = "button";
           mentionBtn.dataset.action = "mention";
           mentionBtn.append(createDockActionIcon("mention"));
@@ -22791,7 +21011,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           hoverBar.append(mentionBtn);
         }
         if (latestSettings?.chatRepeatMessage) {
-          const repeatBtn = el3("button", "sc-hover-btn is-action is-repeat");
+          const repeatBtn = el2("button", "sc-hover-btn is-action is-repeat");
           repeatBtn.type = "button";
           repeatBtn.dataset.action = "repeat";
           repeatBtn.title = "复读 +1";
@@ -22803,7 +21023,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           });
           hoverBar.append(repeatBtn);
         }
-        const moreBtn = el3("button", "sc-hover-btn is-action is-more");
+        const moreBtn = el2("button", "sc-hover-btn is-action is-more");
         moreBtn.type = "button";
         moreBtn.dataset.action = "more";
         moreBtn.title = "更多操作";
@@ -22815,7 +21035,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           contextMenu.open(rowRef.msg, r.left, r.bottom + 4);
         });
         hoverBar.append(moreBtn);
-        const hoverSlot = el3("div", "sc-hover-slot");
+        const hoverSlot = el2("div", "sc-hover-slot");
         hoverSlot.append(hoverBar);
         row.append(hoverSlot);
       }
@@ -22855,7 +21075,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         const cur = rowRef.msg;
         if (nextGrouped) {
           if (!groupedTime) {
-            groupedTime = el3("span", "sc-grouped-time", formatMessageTime(cur.createdAt));
+            groupedTime = el2("span", "sc-grouped-time", formatMessageTime(cur.createdAt));
             avCol.append(groupedTime);
           }
           if (cur.edited && !cur.deleted && !groupedEdited) {
@@ -23047,8 +21267,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           seenBuckets.add(bucket);
           let sep = dateSepEntries.get(bucket);
           if (!sep) {
-            sep = el3("div", "sc-date-sep");
-            sep.append(el3("span", "", formatDateHeading(msg.createdAt)));
+            sep = el2("div", "sc-date-sep");
+            sep.append(el2("span", "", formatDateHeading(msg.createdAt)));
             dateSepEntries.set(bucket, sep);
             contentChanged = true;
           }
@@ -23060,14 +21280,14 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           const mentionHint = unreadAnchor?.mentionCount > 0 ? "（含 @提及）" : "";
           const label = count > 0 ? `以下为新消息 · ${count > 99 ? "99+" : count} 条${mentionHint}` : "以下为新消息";
           if (!unreadSepNode) {
-            unreadSepNode = el3("div", "sc-unread-sep");
+            unreadSepNode = el2("div", "sc-unread-sep");
             unreadSepNode.setAttribute("role", "separator");
             unreadSepNode.dataset.unreadSep = "1";
-            const track = el3("span", "sc-unread-sep-track");
-            const pill = el3("span", "sc-unread-sep-pill");
-            const dot = el3("span", "sc-unread-sep-dot");
+            const track = el2("span", "sc-unread-sep-track");
+            const pill = el2("span", "sc-unread-sep-pill");
+            const dot = el2("span", "sc-unread-sep-dot");
             dot.setAttribute("aria-hidden", "true");
-            unreadSepLabelNode = el3("span", "sc-unread-sep-text", label);
+            unreadSepLabelNode = el2("span", "sc-unread-sep-text", label);
             pill.append(dot, unreadSepLabelNode);
             track.append(pill);
             unreadSepNode.append(track);
@@ -23143,12 +21363,12 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         emptyState.dataset.kind = kind;
         emptyState.classList.toggle("is-error", error);
         emptyState.replaceChildren();
-        const emblem = el3("span", "sc-empty-emblem");
+        const emblem = el2("span", "sc-empty-emblem");
         emblem.append(hubIcon(icon));
-        emptyState.append(emblem, el3("div", "sc-empty-title", title));
-        if (sub) emptyState.append(el3("div", "sc-empty-sub", sub));
+        emptyState.append(emblem, el2("div", "sc-empty-title", title));
+        if (sub) emptyState.append(el2("div", "sc-empty-sub", sub));
         if (retry) {
-          const btn = el3("button", "sc-retry-btn", "重新加载");
+          const btn = el2("button", "sc-retry-btn", "重新加载");
           btn.type = "button";
           btn.addEventListener("click", () => callbacks.onRetryLoad?.());
           emptyState.append(btn);
@@ -23170,13 +21390,13 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         { own: true, w: "38%", h: "32px" }
       ];
       for (const spec of specs) {
-        const row = el3("div", "sc-sk-row" + (spec.own ? " is-own" : ""));
-        const col = el3("div", "sc-sk-col");
-        const bubble = el3("div", "sc-sk-bubble");
+        const row = el2("div", "sc-sk-row" + (spec.own ? " is-own" : ""));
+        const col = el2("div", "sc-sk-col");
+        const bubble = el2("div", "sc-sk-bubble");
         bubble.style.setProperty("--sk-w", spec.w);
         bubble.style.setProperty("--sk-h", spec.h);
-        col.append(el3("span", "sc-sk-name"), bubble);
-        row.append(el3("span", "sc-sk-av"), col);
+        col.append(el2("span", "sc-sk-name"), bubble);
+        row.append(el2("span", "sc-sk-av"), col);
         emptyState.append(row);
       }
       emptyState.hidden = false;
@@ -23746,7 +21966,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // package.json with { type: 'json' }
   var package_default = {
     name: "ld-tweaks",
-    version: "1.167.0",
+    version: "1.168.0",
     private: true,
     description: "Linux DO 上的 Discourse 体验增强用户脚本",
     author: "0xyk3r",
@@ -25317,14 +23537,14 @@ ${titleLine}${mergedBody}
     return cleanCooked(out.join(""));
   }
   function buildOverlayState({ icon, ai = false, title, sub = "", error = false, actionLabel = "", onAction = null }) {
-    const box = el3("div", "ldt-sc-ov-state" + (error ? " is-error" : ""));
-    const emblem = el3("span", "ldt-sc-ov-emblem" + (ai ? " is-ai" : ""));
+    const box = el2("div", "ldt-sc-ov-state" + (error ? " is-error" : ""));
+    const emblem = el2("span", "ldt-sc-ov-emblem" + (ai ? " is-ai" : ""));
     emblem.append(hubIcon(icon));
-    box.append(emblem, el3("div", "ldt-sc-ov-state-title", title));
-    if (sub) box.append(el3("div", "ldt-sc-ov-state-sub", sub));
+    box.append(emblem, el2("div", "ldt-sc-ov-state-title", title));
+    if (sub) box.append(el2("div", "ldt-sc-ov-state-sub", sub));
     if (actionLabel && onAction) {
-      const actions = el3("div", "ldt-sc-ai-actions");
-      const btn = el3("button", "ldt-sc-ghost-btn", actionLabel);
+      const actions = el2("div", "ldt-sc-ai-actions");
+      const btn = el2("button", "ldt-sc-ghost-btn", actionLabel);
       btn.type = "button";
       btn.addEventListener("click", onAction);
       actions.append(btn);
@@ -25333,93 +23553,93 @@ ${titleLine}${mergedBody}
     return box;
   }
   function buildThreadsSkeleton() {
-    const stack = el3("div", "ldt-sc-sk-stack");
+    const stack = el2("div", "ldt-sc-sk-stack");
     for (let i = 0; i < 3; i++) {
-      const card = el3("div", "ldt-sc-sk-card");
-      const lines = el3("div", "ldt-sc-sk-lines");
-      lines.append(el3("span", "ldt-sc-sk-line is-short"), el3("span", "ldt-sc-sk-line is-med"));
-      card.append(el3("span", "ldt-sc-sk-av"), lines);
+      const card = el2("div", "ldt-sc-sk-card");
+      const lines = el2("div", "ldt-sc-sk-lines");
+      lines.append(el2("span", "ldt-sc-sk-line is-short"), el2("span", "ldt-sc-sk-line is-med"));
+      card.append(el2("span", "ldt-sc-sk-av"), lines);
       stack.append(card);
     }
     return stack;
   }
   function buildAiSkeleton(hours) {
-    const card = el3("div", "ldt-sc-ai-sk");
-    const note = el3("div", "ldt-sc-ai-sk-note");
-    note.append(el3("span", "ldt-sc-ai-stream-dot"), el3("span", "", `正在由论坛 AI 生成最近 ${hours} 小时的会话总结…`));
+    const card = el2("div", "ldt-sc-ai-sk");
+    const note = el2("div", "ldt-sc-ai-sk-note");
+    note.append(el2("span", "ldt-sc-ai-stream-dot"), el2("span", "", `正在由论坛 AI 生成最近 ${hours} 小时的会话总结…`));
     card.append(
       note,
-      el3("span", "ldt-sc-sk-line"),
-      el3("span", "ldt-sc-sk-line is-med"),
-      el3("span", "ldt-sc-sk-line"),
-      el3("span", "ldt-sc-sk-line is-short")
+      el2("span", "ldt-sc-sk-line"),
+      el2("span", "ldt-sc-sk-line is-med"),
+      el2("span", "ldt-sc-sk-line"),
+      el2("span", "ldt-sc-sk-line is-short")
     );
     return card;
   }
   function createShellOverlays({ describeUser, callbacks, onActiveChange }) {
-    const threadsOverlay = el3("div", "ldt-sc-overlay");
+    const threadsOverlay = el2("div", "ldt-sc-overlay");
     threadsOverlay.dataset.kind = "threads";
     threadsOverlay.hidden = true;
-    const threadsHead = el3("div", "ldt-sc-ov-head");
-    const threadsBadge = el3("span", "ldt-sc-ov-badge");
+    const threadsHead = el2("div", "ldt-sc-ov-head");
+    const threadsBadge = el2("span", "ldt-sc-ov-badge");
     threadsBadge.append(hubIcon("thread"));
-    const threadsTitleWrap = el3("div", "ldt-sc-ov-title-wrap");
-    const threadsCount = el3("span", "ldt-sc-ov-count");
+    const threadsTitleWrap = el2("div", "ldt-sc-ov-title-wrap");
+    const threadsCount = el2("span", "ldt-sc-ov-count");
     threadsCount.hidden = true;
-    threadsTitleWrap.append(el3("span", "ldt-sc-ov-title", "话题串列表"), threadsCount);
-    const threadsClose = el3("button", "ldt-sc-ov-close");
+    threadsTitleWrap.append(el2("span", "ldt-sc-ov-title", "话题串列表"), threadsCount);
+    const threadsClose = el2("button", "ldt-sc-ov-close");
     threadsClose.type = "button";
     threadsClose.title = "关闭话题串列表";
     threadsClose.setAttribute("aria-label", "关闭话题串列表");
     threadsClose.append(hubIcon("close"));
     threadsHead.append(threadsBadge, threadsTitleWrap, threadsClose);
-    const threadsList = el3("div", "ldt-sc-ov-list");
+    const threadsList = el2("div", "ldt-sc-ov-list");
     threadsOverlay.append(threadsHead, threadsList);
-    const aiOverlay = el3("div", "ldt-sc-overlay");
+    const aiOverlay = el2("div", "ldt-sc-overlay");
     aiOverlay.dataset.kind = "ai";
     aiOverlay.hidden = true;
-    const aiHead = el3("div", "ldt-sc-ov-head");
-    const aiBadge = el3("span", "ldt-sc-ov-badge is-ai");
+    const aiHead = el2("div", "ldt-sc-ov-head");
+    const aiBadge = el2("span", "ldt-sc-ov-badge is-ai");
     aiBadge.append(hubIcon("aiSpark"));
-    const aiTitleWrap = el3("div", "ldt-sc-ov-title-wrap");
-    aiTitleWrap.append(el3("span", "ldt-sc-ov-title", "AI 会话总结"));
-    const aiCopyBtn = el3("button", "ldt-sc-ov-copy");
+    const aiTitleWrap = el2("div", "ldt-sc-ov-title-wrap");
+    aiTitleWrap.append(el2("span", "ldt-sc-ov-title", "AI 会话总结"));
+    const aiCopyBtn = el2("button", "ldt-sc-ov-copy");
     aiCopyBtn.type = "button";
     aiCopyBtn.title = "复制总结正文";
     aiCopyBtn.setAttribute("aria-label", "复制总结正文");
     aiCopyBtn.hidden = true;
     const aiCopyIcon = hubIcon("copy");
-    const aiCopyLabel = el3("span", "", "复制");
+    const aiCopyLabel = el2("span", "", "复制");
     aiCopyBtn.append(aiCopyIcon, aiCopyLabel);
-    const aiClose = el3("button", "ldt-sc-ov-close");
+    const aiClose = el2("button", "ldt-sc-ov-close");
     aiClose.type = "button";
     aiClose.title = "关闭 AI 总结";
     aiClose.setAttribute("aria-label", "关闭 AI 总结");
     aiClose.append(hubIcon("close"));
     aiHead.append(aiBadge, aiTitleWrap, aiCopyBtn, aiClose);
-    const aiControls = el3("div", "ldt-sc-ai-controls");
-    const aiBody = el3("div", "ldt-sc-ai-body");
+    const aiControls = el2("div", "ldt-sc-ai-controls");
+    const aiBody = el2("div", "ldt-sc-ai-body");
     aiOverlay.append(aiHead, aiControls, aiBody);
-    const exportOverlay = el3("div", "ldt-sc-overlay");
+    const exportOverlay = el2("div", "ldt-sc-overlay");
     exportOverlay.dataset.kind = "export";
     exportOverlay.hidden = true;
-    const exportHead = el3("div", "ldt-sc-ov-head");
-    const exportBadge = el3("span", "ldt-sc-ov-badge");
+    const exportHead = el2("div", "ldt-sc-ov-head");
+    const exportBadge = el2("span", "ldt-sc-ov-badge");
     exportBadge.append(hubIcon("download"));
-    const exportTitleWrap = el3("div", "ldt-sc-ov-title-wrap");
-    const exportFormatBadge = el3("span", "ldt-sc-ov-count", "MD");
+    const exportTitleWrap = el2("div", "ldt-sc-ov-title-wrap");
+    const exportFormatBadge = el2("span", "ldt-sc-ov-count", "MD");
     exportTitleWrap.append(
-      el3("span", "ldt-sc-ov-title", "导出聊天记录"),
+      el2("span", "ldt-sc-ov-title", "导出聊天记录"),
       exportFormatBadge
     );
-    const exportClose = el3("button", "ldt-sc-ov-close");
+    const exportClose = el2("button", "ldt-sc-ov-close");
     exportClose.type = "button";
     exportClose.title = "关闭导出面板";
     exportClose.setAttribute("aria-label", "关闭导出面板");
     exportClose.append(hubIcon("close"));
     exportHead.append(exportBadge, exportTitleWrap, exportClose);
-    const exportBody = el3("div", "ldt-sc-exp-body");
-    const exportFoot = el3("div", "ldt-sc-exp-foot");
+    const exportBody = el2("div", "ldt-sc-exp-body");
+    const exportFoot = el2("div", "ldt-sc-exp-foot");
     exportOverlay.append(exportHead, exportBody, exportFoot);
     let activeOverlay = null;
     let threadsAbort = null;
@@ -25517,7 +23737,7 @@ ${titleLine}${mergedBody}
       clearTimeout(aiCopyTimer);
       aiCopyTimer = 0;
       aiCopyBtn.classList.remove("is-copied");
-      aiCopyBtn.replaceChildren(hubIcon("copy"), el3("span", "", "复制"));
+      aiCopyBtn.replaceChildren(hubIcon("copy"), el2("span", "", "复制"));
     }
     function cancelExportTask() {
       exportStopEarly = false;
@@ -25579,7 +23799,7 @@ ${titleLine}${mergedBody}
         threadsList.replaceChildren();
         const now = Date.now();
         for (const th of threads) {
-          const btn = el3("button", "ldt-sc-ov-item");
+          const btn = el2("button", "ldt-sc-ov-item");
           btn.type = "button";
           const avUsers = [];
           const seenAv = /* @__PURE__ */ new Set();
@@ -25595,29 +23815,29 @@ ${titleLine}${mergedBody}
             }
             if (avUsers.length >= 2) break;
           }
-          const avs = el3("div", "ldt-sc-thread-avs");
+          const avs = el2("div", "ldt-sc-thread-avs");
           if (avUsers.length) {
             for (const u of avUsers) {
-              const av = el3("span", "ldt-sc-thread-av");
+              const av = el2("span", "ldt-sc-thread-av");
               mountAvatarImage(av, u);
               avs.append(av);
             }
           } else {
-            const av = el3("span", "ldt-sc-thread-av");
+            const av = el2("span", "ldt-sc-thread-av");
             av.append(hubIcon("thread"));
             avs.append(av);
           }
-          const body = el3("div", "ldt-sc-thread-body");
-          const meta = el3("div", "ldt-sc-ov-meta");
-          const title = el3("span", "ldt-sc-thread-name", th.title || `话题串 #${th.id}`);
+          const body = el2("div", "ldt-sc-thread-body");
+          const meta = el2("div", "ldt-sc-ov-meta");
+          const title = el2("span", "ldt-sc-thread-name", th.title || `话题串 #${th.id}`);
           if (!th.title && th.originalMessage?.user) threadAuthors.set(title, th.originalMessage.user);
           else btn.title = title.textContent;
           meta.append(title);
           const activityTs = th.lastReplyCreatedAt || th.originalMessage?.createdAt || 0;
-          if (activityTs) meta.append(el3("span", "ldt-sc-thread-time", formatRelativeChatTime(activityTs, now)));
-          meta.append(el3("span", "ldt-sc-thread-replies", `${th.replyCount || 0} 回复`));
+          if (activityTs) meta.append(el2("span", "ldt-sc-thread-time", formatRelativeChatTime(activityTs, now)));
+          meta.append(el2("span", "ldt-sc-thread-replies", `${th.replyCount || 0} 回复`));
           const preview = th.originalMessage?.excerpt || th.lastReplyExcerpt || "点击进入话题串";
-          body.append(meta, el3("div", "ldt-sc-ov-text", preview));
+          body.append(meta, el2("div", "ldt-sc-ov-text", preview));
           btn.append(avs, body, hubIcon("jump", "ldt-sc-thread-go"));
           btn.addEventListener("click", () => {
             closeOverlays(false);
@@ -25647,7 +23867,7 @@ ${titleLine}${mergedBody}
         await navigator.clipboard?.writeText?.(lastAiPlainText);
         clearTimeout(aiCopyTimer);
         aiCopyBtn.classList.add("is-copied");
-        aiCopyBtn.replaceChildren(hubIcon("check"), el3("span", "", "已复制"));
+        aiCopyBtn.replaceChildren(hubIcon("check"), el2("span", "", "已复制"));
         aiCopyTimer = setTimeout(resetAiCopyBtn, 2e3);
       } catch {
       }
@@ -25655,19 +23875,19 @@ ${titleLine}${mergedBody}
     function renderAiHtml(html, metaInfo = null, { streaming = false } = {}) {
       aiBody.replaceChildren();
       if (streaming || metaInfo?.algorithm || metaInfo?.updated_at) {
-        const meta = el3("div", "ldt-sc-ai-meta");
-        if (streaming) meta.append(el3("span", "ldt-sc-ai-stream-dot"));
+        const meta = el2("div", "ldt-sc-ai-meta");
+        if (streaming) meta.append(el2("span", "ldt-sc-ai-stream-dot"));
         const parts = [
           streaming ? "正在生成总结…" : "",
           metaInfo?.algorithm ? `模型：${metaInfo.algorithm}` : "",
           metaInfo?.updated_at ? `更新：${formatRelativeChatTime(Date.parse(metaInfo.updated_at))}` : ""
         ].filter(Boolean);
         if (parts.length) {
-          meta.append(el3("span", "", parts.join(" · ")));
+          meta.append(el2("span", "", parts.join(" · ")));
           aiBody.append(meta);
         }
       }
-      const content = el3("div", "cooked");
+      const content = el2("div", "cooked");
       content.innerHTML = formatSummaryHtml(html);
       for (const a of content.querySelectorAll("a[href]")) {
         const resolved = a.href || a.getAttribute("href") || "";
@@ -25746,9 +23966,9 @@ ${titleLine}${mergedBody}
           sub: err?.message || "请确认当前账号权限或稍后重试。",
           error: true
         });
-        const actions = el3("div", "ldt-sc-ai-actions");
+        const actions = el2("div", "ldt-sc-ai-actions");
         if (callbacks.onOpenNativeAiModal) {
-          const nativeBtn = el3("button", "ldt-sc-ghost-btn", "调用原生 AI 总结弹窗");
+          const nativeBtn = el2("button", "ldt-sc-ghost-btn", "调用原生 AI 总结弹窗");
           nativeBtn.type = "button";
           nativeBtn.addEventListener("click", () => {
             const opened = callbacks.onOpenNativeAiModal?.();
@@ -25756,7 +23976,7 @@ ${titleLine}${mergedBody}
           });
           actions.append(nativeBtn);
         }
-        const fallbackBtn = el3("button", "ldt-sc-ghost-btn", "在原版全屏聊天打开");
+        const fallbackBtn = el2("button", "ldt-sc-ghost-btn", "在原版全屏聊天打开");
         fallbackBtn.type = "button";
         fallbackBtn.addEventListener("click", () => callbacks.onOpenFullPage?.());
         actions.append(fallbackBtn);
@@ -25771,7 +23991,7 @@ ${titleLine}${mergedBody}
       aiControls.replaceChildren();
       for (const [hours, label] of AI_SINCE_OPTIONS) {
         const isActive = hours === activeAiHours;
-        const btn = el3("button", "ldt-sc-chip" + (isActive ? " is-active" : ""), label);
+        const btn = el2("button", "ldt-sc-chip" + (isActive ? " is-active" : ""), label);
         btn.type = "button";
         btn.dataset.hours = String(hours);
         btn.setAttribute("aria-pressed", String(isActive));
@@ -25902,7 +24122,7 @@ ${titleLine}${mergedBody}
       exportStartBtn = null;
       exportStopSaveBtn = null;
       if (exportRunning) {
-        const stopSave = el3("button", "ldt-sc-ghost-btn ldt-sc-exp-stop-save");
+        const stopSave = el2("button", "ldt-sc-ghost-btn ldt-sc-exp-stop-save");
         stopSave.type = "button";
         stopSave.hidden = exportProgressCount <= 0;
         stopSave.textContent = `停止并下载 (${exportProgressCount})`;
@@ -25912,7 +24132,7 @@ ${titleLine}${mergedBody}
           stopSave.disabled = true;
           stopSave.textContent = "正在打包…";
         });
-        const cancelBtn = el3("button", "ldt-sc-ghost-btn is-danger", "取消导出");
+        const cancelBtn = el2("button", "ldt-sc-ghost-btn is-danger", "取消导出");
         cancelBtn.type = "button";
         cancelBtn.addEventListener("click", () => {
           if (!exportRunning) return;
@@ -25923,13 +24143,13 @@ ${titleLine}${mergedBody}
         exportFoot.append(stopSave, cancelBtn);
         return;
       }
-      const startBtn = el3("button", "ldt-sc-exp-primary");
+      const startBtn = el2("button", "ldt-sc-exp-primary");
       startBtn.type = "button";
-      startBtn.append(hubIcon("download"), el3("span", "", "开始导出 JSON"));
+      startBtn.append(hubIcon("download"), el2("span", "", "开始导出 JSON"));
       startBtn.addEventListener("click", () => {
         void runChatExport();
       });
-      const closeFootBtn = el3("button", "ldt-sc-ghost-btn", "关闭");
+      const closeFootBtn = el2("button", "ldt-sc-ghost-btn", "关闭");
       closeFootBtn.type = "button";
       closeFootBtn.addEventListener("click", () => closeOverlays(false));
       exportStartBtn = startBtn;
@@ -25947,24 +24167,24 @@ ${titleLine}${mergedBody}
       exportStatusBox.hidden = false;
       exportStatusBox.className = `ldt-sc-exp-status is-${state.kind}`;
       if (state.kind === "progress") {
-        const headRow = el3("div", "ldt-sc-exp-st-head");
+        const headRow = el2("div", "ldt-sc-exp-st-head");
         const title = state.resuming ? `正在续导新增消息… 已获取 ${state.fetched} 条` : `正在读取聊天记录… 已获取 ${state.fetched} 条`;
         headRow.append(
-          el3("span", "ldt-sc-exp-dot"),
-          el3("span", "ldt-sc-exp-st-title", title)
+          el2("span", "ldt-sc-exp-dot"),
+          el2("span", "ldt-sc-exp-st-title", title)
         );
-        const bar = el3("div", "ldt-sc-exp-bar");
-        bar.append(el3("span", "ldt-sc-exp-bar-fill"));
+        const bar = el2("div", "ldt-sc-exp-bar");
+        bar.append(el2("span", "ldt-sc-exp-bar-fill"));
         const subParts = [`第 ${Math.max(1, state.pages)} 页`];
         const cursorTs = state.direction === "future" ? state.newestAt : state.oldestAt;
         if (cursorTs) subParts.push(`已扫描至 ${formatLocalDateTime(cursorTs)}`);
         if (state.note) subParts.push(state.note);
-        exportStatusBox.append(headRow, bar, el3("div", "ldt-sc-exp-st-sub", subParts.join(" · ")));
+        exportStatusBox.append(headRow, bar, el2("div", "ldt-sc-exp-st-sub", subParts.join(" · ")));
         return;
       }
       if (state.kind === "done") {
-        const headRow = el3("div", "ldt-sc-exp-st-head");
-        const iconWrap = el3("span", "ldt-sc-exp-st-icon");
+        const headRow = el2("div", "ldt-sc-exp-st-head");
+        const iconWrap = el2("span", "ldt-sc-exp-st-icon");
         iconWrap.append(hubIcon("check"));
         let titleText = state.partial ? `已导出已拉取的 ${state.count} 条消息` : `导出完成，共 ${state.count} 条消息`;
         if (state.merged) {
@@ -25972,41 +24192,41 @@ ${titleLine}${mergedBody}
         } else if (state.resuming) {
           titleText = state.partial ? `已导出新增的 ${state.count} 条消息（部分）` : `续导完成，共新增 ${state.count} 条消息`;
         }
-        headRow.append(iconWrap, el3("span", "ldt-sc-exp-st-title", titleText));
+        headRow.append(iconWrap, el2("span", "ldt-sc-exp-st-title", titleText));
         const detail = `${state.filename} · ${formatExportBytes(state.bytes)}`;
-        const actions = el3("div", "ldt-sc-exp-st-actions");
-        const againBtn = el3("button", "ldt-sc-ghost-btn", "重新下载");
+        const actions = el2("div", "ldt-sc-exp-st-actions");
+        const againBtn = el2("button", "ldt-sc-ghost-btn", "重新下载");
         againBtn.type = "button";
         againBtn.addEventListener("click", () => {
           if (!exportLastDownload) return;
           triggerTextDownload(exportLastDownload.content, exportLastDownload.filename, exportLastDownload.mime);
         });
         actions.append(againBtn);
-        exportStatusBox.append(headRow, el3("div", "ldt-sc-exp-st-sub", detail), actions);
+        exportStatusBox.append(headRow, el2("div", "ldt-sc-exp-st-sub", detail), actions);
         return;
       }
       if (state.kind === "empty") {
         if (state.resuming) {
           exportStatusBox.append(
-            el3("div", "ldt-sc-exp-st-title", "上次导出后暂无新增消息"),
-            el3("div", "ldt-sc-exp-st-sub", "当前已是最新进度，无需重复导出。")
+            el2("div", "ldt-sc-exp-st-title", "上次导出后暂无新增消息"),
+            el2("div", "ldt-sc-exp-st-sub", "当前已是最新进度，无需重复导出。")
           );
         } else {
           exportStatusBox.append(
-            el3("div", "ldt-sc-exp-st-title", "所选时间范围内暂无消息"),
-            el3("div", "ldt-sc-exp-st-sub", "可尝试扩大时间范围，或选择「全部记录」导出完整历史。")
+            el2("div", "ldt-sc-exp-st-title", "所选时间范围内暂无消息"),
+            el2("div", "ldt-sc-exp-st-sub", "可尝试扩大时间范围，或选择「全部记录」导出完整历史。")
           );
         }
         return;
       }
       if (state.kind === "error") {
         exportStatusBox.append(
-          el3("div", "ldt-sc-exp-st-title", "导出未完成"),
-          el3("div", "ldt-sc-exp-st-sub", state.message || "读取聊天记录失败，请稍后重试。")
+          el2("div", "ldt-sc-exp-st-title", "导出未完成"),
+          el2("div", "ldt-sc-exp-st-sub", state.message || "读取聊天记录失败，请稍后重试。")
         );
         if (state.partialCount > 0 && exportPartialMessages?.length) {
-          const actions = el3("div", "ldt-sc-exp-st-actions");
-          const savePartialBtn = el3("button", "ldt-sc-ghost-btn", `下载已获取的 ${state.partialCount} 条`);
+          const actions = el2("div", "ldt-sc-exp-st-actions");
+          const savePartialBtn = el2("button", "ldt-sc-ghost-btn", `下载已获取的 ${state.partialCount} 条`);
           savePartialBtn.type = "button";
           savePartialBtn.addEventListener("click", () => {
             if (!exportContext || !exportPartialMessages?.length) return;
@@ -26220,19 +24440,19 @@ ${titleLine}${mergedBody}
       if (!ctx?.channel) return;
       const ch = ctx.channel;
       const kindText = ch.kind === "channel" ? "公共频道" : ch.kind === "group" ? "多人群聊" : "个人私聊";
-      const targetCard = el3("div", "ldt-sc-exp-target");
-      const targetTop = el3("div", "ldt-sc-exp-target-top");
+      const targetCard = el2("div", "ldt-sc-exp-target");
+      const targetTop = el2("div", "ldt-sc-exp-target-top");
       targetTop.append(
-        el3("span", "ldt-sc-exp-target-name", ch.title || `会话 #${ch.id}`),
-        el3("span", "ldt-sc-exp-target-kind", kindText)
+        el2("span", "ldt-sc-exp-target-name", ch.title || `会话 #${ch.id}`),
+        el2("span", "ldt-sc-exp-target-kind", kindText)
       );
       targetCard.append(targetTop);
       if (ctx.thread?.id) {
-        const scopeRow = el3("div", "ldt-sc-exp-scope");
-        scopeRow.append(el3("span", "ldt-sc-exp-scope-label", "导出对象"));
-        const scopeBtns = el3("div", "ldt-sc-exp-scope-btns");
+        const scopeRow = el2("div", "ldt-sc-exp-scope");
+        scopeRow.append(el2("span", "ldt-sc-exp-scope-label", "导出对象"));
+        const scopeBtns = el2("div", "ldt-sc-exp-scope-btns");
         for (const [id, label] of [["thread", "当前话题串"], ["channel", "频道主聊天"]]) {
-          const btn = el3("button", "ldt-sc-chip ldt-sc-exp-chip" + (exportScope === id ? " is-active" : ""), label);
+          const btn = el2("button", "ldt-sc-chip ldt-sc-exp-chip" + (exportScope === id ? " is-active" : ""), label);
           btn.type = "button";
           btn.dataset.scope = id;
           btn.setAttribute("aria-pressed", String(exportScope === id));
@@ -26253,15 +24473,15 @@ ${titleLine}${mergedBody}
       exportBody.append(targetCard);
       const fmtMeta = getExportFormatMeta(exportFormat);
       exportFormatBadge.textContent = fmtMeta.badge;
-      const fmtSec = el3("div", "ldt-sc-exp-section");
-      const fmtHead = el3("div", "ldt-sc-exp-sec-head");
-      fmtHead.append(el3("span", "ldt-sc-exp-sec-title", "导出格式"));
-      const fmtWrap = el3("div", "ldt-sc-exp-presets");
+      const fmtSec = el2("div", "ldt-sc-exp-section");
+      const fmtHead = el2("div", "ldt-sc-exp-sec-head");
+      fmtHead.append(el2("span", "ldt-sc-exp-sec-title", "导出格式"));
+      const fmtWrap = el2("div", "ldt-sc-exp-presets");
       fmtWrap.setAttribute("role", "group");
       fmtWrap.setAttribute("aria-label", "选择导出格式");
       for (const fmt of CHAT_EXPORT_FORMATS) {
         const on = fmt.id === exportFormat;
-        const btn = el3("button", "ldt-sc-chip ldt-sc-exp-chip" + (on ? " is-active" : ""), fmt.label);
+        const btn = el2("button", "ldt-sc-chip ldt-sc-exp-chip" + (on ? " is-active" : ""), fmt.label);
         btn.type = "button";
         btn.dataset.format = fmt.id;
         btn.setAttribute("aria-pressed", String(on));
@@ -26273,13 +24493,13 @@ ${titleLine}${mergedBody}
         });
         fmtWrap.append(btn);
       }
-      fmtSec.append(fmtHead, fmtWrap, el3("div", "ldt-sc-exp-hint", fmtMeta.hint));
+      fmtSec.append(fmtHead, fmtWrap, el2("div", "ldt-sc-exp-hint", fmtMeta.hint));
       exportBody.append(fmtSec);
       const activeCp = getActiveResumeCheckpoint();
-      const resumeSec = el3("div", "ldt-sc-exp-section ldt-sc-exp-resume");
-      const resumeHead = el3("div", "ldt-sc-exp-sec-head");
-      resumeHead.append(el3("span", "ldt-sc-exp-sec-title", "从上次导出继续"));
-      const fileInput = el3("input", "ldt-sc-exp-file-input");
+      const resumeSec = el2("div", "ldt-sc-exp-section ldt-sc-exp-resume");
+      const resumeHead = el2("div", "ldt-sc-exp-sec-head");
+      resumeHead.append(el2("span", "ldt-sc-exp-sec-title", "从上次导出继续"));
+      const fileInput = el2("input", "ldt-sc-exp-file-input");
       fileInput.type = "file";
       fileInput.accept = ".md,.jsonl,.ndjson,.json,text/markdown,application/json";
       fileInput.hidden = true;
@@ -26289,14 +24509,14 @@ ${titleLine}${mergedBody}
         fileInput.value = "";
         if (file) void handleImportResumeFile(file);
       });
-      const headActions = el3("div", "ldt-sc-exp-resume-actions");
-      const importBtn = el3("button", "ldt-sc-exp-mini-btn", exportImported ? "更换文件" : "导入上次文件");
+      const headActions = el2("div", "ldt-sc-exp-resume-actions");
+      const importBtn = el2("button", "ldt-sc-exp-mini-btn", exportImported ? "更换文件" : "导入上次文件");
       importBtn.type = "button";
       importBtn.dataset.action = "import-export-file";
       importBtn.addEventListener("click", () => fileInput.click());
       headActions.append(importBtn);
       if (exportImported) {
-        const clearFileBtn = el3("button", "ldt-sc-exp-mini-btn is-subtle", "移除文件");
+        const clearFileBtn = el2("button", "ldt-sc-exp-mini-btn is-subtle", "移除文件");
         clearFileBtn.type = "button";
         clearFileBtn.dataset.action = "clear-import-file";
         clearFileBtn.addEventListener("click", () => {
@@ -26307,7 +24527,7 @@ ${titleLine}${mergedBody}
         });
         headActions.append(clearFileBtn);
       } else if (exportCheckpoint) {
-        const clearCpBtn = el3("button", "ldt-sc-exp-mini-btn is-subtle", "清除进度");
+        const clearCpBtn = el2("button", "ldt-sc-exp-mini-btn is-subtle", "清除进度");
         clearCpBtn.type = "button";
         clearCpBtn.dataset.action = "clear-checkpoint";
         clearCpBtn.addEventListener("click", () => {
@@ -26322,10 +24542,10 @@ ${titleLine}${mergedBody}
       resumeHead.append(headActions, fileInput);
       resumeSec.append(resumeHead);
       if (exportImportError) {
-        resumeSec.append(el3("div", "ldt-sc-exp-resume-err", exportImportError));
+        resumeSec.append(el2("div", "ldt-sc-exp-resume-err", exportImportError));
       }
       if (activeCp) {
-        const meta = el3("div", "ldt-sc-exp-resume-meta");
+        const meta = el2("div", "ldt-sc-exp-resume-meta");
         const badgeText = activeCp.source === "file" ? `已载入：${activeCp.filename}` : "本机上次导出进度";
         const timeText = activeCp.lastMessageAt ? formatLocalDateTime(activeCp.lastMessageAt) : "未知时间";
         const infoParts = [
@@ -26333,14 +24553,14 @@ ${titleLine}${mergedBody}
           activeCp.messageCount ? `原 ${activeCp.messageCount} 条` : ""
         ].filter(Boolean);
         meta.append(
-          el3("div", "ldt-sc-exp-resume-badge", badgeText),
-          el3("div", "ldt-sc-exp-resume-sub", infoParts.join(" · "))
+          el2("div", "ldt-sc-exp-resume-badge", badgeText),
+          el2("div", "ldt-sc-exp-resume-sub", infoParts.join(" · "))
         );
         resumeSec.append(meta);
         if (exportImported) {
           if (canMergeImportedWithFormat(exportImported, exportFormat)) {
-            const mergeCheck = el3("label", "ldt-sc-exp-check ldt-sc-exp-merge-check");
-            const mergeInput = el3("input");
+            const mergeCheck = el2("label", "ldt-sc-exp-check ldt-sc-exp-merge-check");
+            const mergeInput = el2("input");
             mergeInput.type = "checkbox";
             mergeInput.dataset.role = "merge-base";
             mergeInput.checked = exportMergeBase;
@@ -26348,29 +24568,29 @@ ${titleLine}${mergedBody}
               exportMergeBase = mergeInput.checked;
               syncExportStartLabel();
             });
-            mergeCheck.append(mergeInput, el3("span", "", "合并原文件历史并输出完整单文件"));
+            mergeCheck.append(mergeInput, el2("span", "", "合并原文件历史并输出完整单文件"));
             resumeSec.append(mergeCheck);
           } else {
-            resumeSec.append(el3("div", "ldt-sc-exp-hint", "已载入 Markdown 仅支持与 Markdown 合并；当前格式将仅导出新增消息。"));
+            resumeSec.append(el2("div", "ldt-sc-exp-hint", "已载入 Markdown 仅支持与 Markdown 合并；当前格式将仅导出新增消息。"));
           }
         }
       } else {
-        resumeSec.append(el3("div", "ldt-sc-exp-hint", "首次导出后自动记住本会话进度；也可导入旧的 .md / .jsonl / .json 文件续导并合并。"));
+        resumeSec.append(el2("div", "ldt-sc-exp-hint", "首次导出后自动记住本会话进度；也可导入旧的 .md / .jsonl / .json 文件续导并合并。"));
       }
       exportBody.append(resumeSec);
-      const rangeSec = el3("div", "ldt-sc-exp-section");
-      const rangeHead = el3("div", "ldt-sc-exp-sec-head");
-      rangeHead.append(el3("span", "ldt-sc-exp-sec-title", "时间范围"));
+      const rangeSec = el2("div", "ldt-sc-exp-section");
+      const rangeHead = el2("div", "ldt-sc-exp-sec-head");
+      rangeHead.append(el2("span", "ldt-sc-exp-sec-title", "时间范围"));
       rangeSec.append(rangeHead);
-      const presetsWrap = el3("div", "ldt-sc-exp-presets");
+      const presetsWrap = el2("div", "ldt-sc-exp-presets");
       presetsWrap.setAttribute("role", "group");
       presetsWrap.setAttribute("aria-label", "选择导出时间范围");
-      const customWrap = el3("div", "ldt-sc-exp-custom");
+      const customWrap = el2("div", "ldt-sc-exp-custom");
       customWrap.hidden = exportPreset !== "custom";
       for (const preset of CHAT_EXPORT_PRESETS) {
         if (preset.id === "sinceLast" && !activeCp) continue;
         const on = preset.id === exportPreset;
-        const btn = el3("button", "ldt-sc-chip ldt-sc-exp-chip" + (on ? " is-active" : ""), preset.label);
+        const btn = el2("button", "ldt-sc-chip ldt-sc-exp-chip" + (on ? " is-active" : ""), preset.label);
         btn.type = "button";
         btn.dataset.preset = preset.id;
         btn.setAttribute("aria-pressed", String(on));
@@ -26388,11 +24608,11 @@ ${titleLine}${mergedBody}
         presetsWrap.append(btn);
       }
       function makeDateTimeRow(label, dateVal, timeVal, onDate, onTime, idPrefix) {
-        const field = el3("div", "ldt-sc-exp-field");
-        const lb = el3("label", "ldt-sc-exp-field-label", label);
+        const field = el2("div", "ldt-sc-exp-field");
+        const lb = el2("label", "ldt-sc-exp-field-label", label);
         lb.htmlFor = `${idPrefix}-date`;
-        const pair = el3("div", "ldt-sc-exp-dt-pair");
-        const dateInput = el3("input", "ldt-sc-exp-input");
+        const pair = el2("div", "ldt-sc-exp-dt-pair");
+        const dateInput = el2("input", "ldt-sc-exp-input");
         dateInput.type = "date";
         dateInput.id = `${idPrefix}-date`;
         dateInput.value = dateVal;
@@ -26402,7 +24622,7 @@ ${titleLine}${mergedBody}
           renderExportStatus(null);
           syncExportRangeSummary();
         });
-        const timeInput = el3("input", "ldt-sc-exp-input is-time");
+        const timeInput = el2("input", "ldt-sc-exp-input is-time");
         timeInput.type = "time";
         timeInput.id = `${idPrefix}-time`;
         timeInput.value = timeVal;
@@ -26428,19 +24648,19 @@ ${titleLine}${mergedBody}
         }, (v) => {
           exportToTime = v;
         }, "ldt-exp-to"),
-        el3("div", "ldt-sc-exp-hint", "开始或结束留空表示不限该侧时间；按本机时区筛选。")
+        el2("div", "ldt-sc-exp-hint", "开始或结束留空表示不限该侧时间；按本机时区筛选。")
       );
-      exportSummaryNode = el3("div", "ldt-sc-exp-summary");
+      exportSummaryNode = el2("div", "ldt-sc-exp-summary");
       rangeSec.append(presetsWrap, customWrap, exportSummaryNode);
       exportBody.append(rangeSec);
-      const optsSec = el3("div", "ldt-sc-exp-options");
+      const optsSec = el2("div", "ldt-sc-exp-options");
       function makeCheck(label, checked, onChange) {
-        const wrap = el3("label", "ldt-sc-exp-check");
-        const input = el3("input");
+        const wrap = el2("label", "ldt-sc-exp-check");
+        const input = el2("input");
         input.type = "checkbox";
         input.checked = checked;
         input.addEventListener("change", () => onChange(input.checked));
-        wrap.append(input, el3("span", "", label));
+        wrap.append(input, el2("span", "", label));
         return wrap;
       }
       if (exportFormat === "json") {
@@ -26456,7 +24676,7 @@ ${titleLine}${mergedBody}
         })
       );
       exportBody.append(optsSec);
-      exportStatusBox = el3("div", "ldt-sc-exp-status");
+      exportStatusBox = el2("div", "ldt-sc-exp-status");
       exportStatusBox.hidden = true;
       exportBody.append(exportStatusBox);
       renderExportFooter();
@@ -26558,7 +24778,7 @@ ${titleLine}${mergedBody}
     if (edge === "bottom") return { x: 0, y: distance };
     return { x: 0, y: distance };
   }
-  function deepActiveElement2(doc = document) {
+  function deepActiveElement(doc = document) {
     let active = doc.activeElement;
     while (active?.shadowRoot?.activeElement) {
       active = active.shadowRoot.activeElement;
@@ -26567,7 +24787,7 @@ ${titleLine}${mergedBody}
   }
   function isRootEditableFocused(root) {
     if (!root.contains(document.activeElement)) return false;
-    const deep = deepActiveElement2();
+    const deep = deepActiveElement();
     if (!deep) return false;
     if (deep.isContentEditable) return true;
     const tag = deep.tagName;
@@ -26637,10 +24857,10 @@ ${titleLine}${mergedBody}
     }
   }
   function createStandaloneShell({ callbacks, describeUser = describeChatUser }) {
-    const style = el3("style");
+    const style = el2("style");
     style.id = "ld-tweaks-chat-standalone-shell-style";
     style.textContent = shell_default;
-    const root = el3("aside");
+    const root = el2("aside");
     root.id = "ldt-chat-window";
     root.dataset.ldtOwned = "chat-standalone";
     root.dataset.tone = "light";
@@ -26656,52 +24876,52 @@ ${titleLine}${mergedBody}
     root.tabIndex = -1;
     root.hidden = true;
     root.addEventListener("contextmenu", suppressUnusedContextMenu);
-    const dockHandle = el3("div", "ldt-sc-dock-handle");
+    const dockHandle = el2("div", "ldt-sc-dock-handle");
     dockHandle.setAttribute("role", "button");
     dockHandle.tabIndex = 0;
     dockHandle.setAttribute("aria-label", "展开贴边聊天窗口");
     dockHandle.title = "悬停或点击展开聊天窗口 · 可沿边缘拖动调整位置";
     dockHandle.hidden = true;
-    const dockRim = el3("span", "ldt-sc-dock-rim");
+    const dockRim = el2("span", "ldt-sc-dock-rim");
     dockRim.setAttribute("aria-hidden", "true");
-    const dockAvBox = el3("div", "ldt-sc-dock-av-box");
+    const dockAvBox = el2("div", "ldt-sc-dock-av-box");
     dockAvBox.dataset.shape = "circle";
-    const dockAvMedia = el3("div", "ldt-sc-dock-av-media");
+    const dockAvMedia = el2("div", "ldt-sc-dock-av-media");
     dockAvBox.append(dockAvMedia);
-    const dockLabel = el3("span", "ldt-sc-dock-label", "消息");
-    const dockBadge = el3("span", "ldt-sc-dock-badge", "0");
+    const dockLabel = el2("span", "ldt-sc-dock-label", "消息");
+    const dockBadge = el2("span", "ldt-sc-dock-badge", "0");
     dockBadge.hidden = true;
-    const dockCue = el3("span", "ldt-sc-dock-cue");
+    const dockCue = el2("span", "ldt-sc-dock-cue");
     dockCue.setAttribute("aria-hidden", "true");
     dockCue.append(buildDockCueIcon());
     dockHandle.append(dockRim, dockAvBox, dockLabel, dockBadge, dockCue);
-    const dockPreview = el3("div", "ldt-sc-dock-preview");
+    const dockPreview = el2("div", "ldt-sc-dock-preview");
     dockPreview.id = "ldt-chat-dock-preview";
     dockPreview.dataset.ldtOwned = "chat-standalone-dock-preview";
     dockPreview.dataset.tone = "light";
     dockPreview.setAttribute("aria-hidden", "true");
     dockPreview.hidden = true;
-    const dockPreviewBar = el3("div", "ldt-sc-dock-preview-bar");
-    const dockPreviewArrow = el3("span", "ldt-sc-dock-preview-arrow");
+    const dockPreviewBar = el2("div", "ldt-sc-dock-preview-bar");
+    const dockPreviewArrow = el2("span", "ldt-sc-dock-preview-arrow");
     dockPreviewArrow.append(buildDockCueIcon());
     dockPreviewBar.append(dockPreviewArrow);
-    const dockPreviewGhost = el3("div", "ldt-sc-dock-preview-ghost");
+    const dockPreviewGhost = el2("div", "ldt-sc-dock-preview-ghost");
     dockPreviewGhost.hidden = true;
-    const dockPreviewTip = el3("div", "ldt-sc-dock-preview-tip");
+    const dockPreviewTip = el2("div", "ldt-sc-dock-preview-tip");
     dockPreview.append(dockPreviewGhost, dockPreviewBar, dockPreviewTip);
-    const grip = el3("button", "ldt-sc-grip");
+    const grip = el2("button", "ldt-sc-grip");
     grip.type = "button";
     grip.title = "拖动聊天窗口 · 拖至屏幕边缘自动贴边折叠 · 双击复位 · 按住 Alt 跳过贴边";
     grip.setAttribute("aria-label", "拖动聊天窗口");
-    grip.append(el3("span"));
-    const layout = el3("div", "ldt-sc-layout");
-    const sidebar = el3("div", "ldt-sc-sidebar");
-    const splitResizer = el3("div", "ldt-sc-split-resizer");
+    grip.append(el2("span"));
+    const layout = el2("div", "ldt-sc-layout");
+    const sidebar = el2("div", "ldt-sc-sidebar");
+    const splitResizer = el2("div", "ldt-sc-split-resizer");
     splitResizer.title = "拖动调整侧栏宽度 · 双击复位";
-    const stage = el3("div", "ldt-sc-stage");
-    const chromeSlot = el3("div", "ldt-sc-chrome-slot");
-    const stageBody = el3("div", "ldt-sc-stage-body");
-    const emptySlot = el3("div", "ldt-sc-empty-slot");
+    const stage = el2("div", "ldt-sc-stage");
+    const chromeSlot = el2("div", "ldt-sc-chrome-slot");
+    const stageBody = el2("div", "ldt-sc-stage-body");
+    const emptySlot = el2("div", "ldt-sc-empty-slot");
     emptySlot.hidden = true;
     const overlays = createShellOverlays({
       describeUser,
@@ -26723,15 +24943,15 @@ ${titleLine}${mergedBody}
       openExportOverlay,
       closeOverlays
     } = overlays;
-    const dropOverlay = el3("div", "ldt-sc-drop-overlay");
+    const dropOverlay = el2("div", "ldt-sc-drop-overlay");
     dropOverlay.hidden = true;
     dropOverlay.setAttribute("aria-hidden", "true");
-    const dropBadge = el3("span", "ldt-sc-drop-badge");
+    const dropBadge = el2("span", "ldt-sc-drop-badge");
     dropBadge.append(hubIcon("plus"));
     dropOverlay.append(
       dropBadge,
-      el3("div", "ldt-sc-drop-title", "松开即可上传图片或文件"),
-      el3("div", "ldt-sc-drop-sub", "支持一次拖入多个图片、视频或附件")
+      el2("div", "ldt-sc-drop-title", "松开即可上传图片或文件"),
+      el2("div", "ldt-sc-drop-sub", "支持一次拖入多个图片、视频或附件")
     );
     stageBody.append(emptySlot, threadsOverlay, aiOverlay, exportOverlay, dropOverlay);
     stage.append(chromeSlot, stageBody);
@@ -26777,7 +24997,7 @@ ${titleLine}${mergedBody}
     });
     const resizeDirs = ["n", "s", "w", "e", "nw", "ne", "sw", "se"];
     const resizeHandles = resizeDirs.map((dir) => {
-      const h = el3("div", `ldt-sc-resize is-${dir}`);
+      const h = el2("div", `ldt-sc-resize is-${dir}`);
       h.dataset.resizeDir = dir;
       root.append(h);
       return h;
@@ -27737,16 +25957,16 @@ ${titleLine}${mergedBody}
           mountAvatarImage(dockAvMedia, peer, channel.title);
         } else if (channel && channel.kind === "group" && groupUsers.length) {
           dockAvBox.dataset.shape = "squircle";
-          const grid = el3("div", "ldt-sc-dock-grp");
+          const grid = el2("div", "ldt-sc-dock-grp");
           for (const u of groupUsers) {
-            const cell = el3("span", "ldt-sc-dock-grp-cell");
+            const cell = el2("span", "ldt-sc-dock-grp-cell");
             mountAvatarImage(cell, u);
             grid.append(cell);
           }
           dockAvMedia.append(grid);
         } else if (channel && (channel.kind === "channel" || channel.kind === "group")) {
           dockAvBox.dataset.shape = "squircle";
-          const ico = el3("span", "ldt-sc-dock-ch-ico");
+          const ico = el2("span", "ldt-sc-dock-ch-ico");
           if (channel.categoryColor) ico.style.setProperty("--dock-cat", channel.categoryColor);
           if (channel.kind === "group") ico.append(hubIcon("users"));
           else if (channel.emoji && !/^:[a-z0-9_+-]+:$/i.test(channel.emoji)) ico.textContent = channel.emoji;
@@ -27757,11 +25977,11 @@ ${titleLine}${mergedBody}
           mountAvatarImage(dockAvMedia, account);
         } else {
           dockAvBox.dataset.shape = "squircle";
-          const ico = el3("span", "ldt-sc-dock-ch-ico");
+          const ico = el2("span", "ldt-sc-dock-ch-ico");
           ico.append(hubIcon("message"));
           dockAvMedia.append(ico);
         }
-        if (showOnline) dockAvBox.append(el3("span", "ldt-sc-dock-online-dot"));
+        if (showOnline) dockAvBox.append(el2("span", "ldt-sc-dock-online-dot"));
       }
     }
     function pulseUnread() {
@@ -28357,6 +26577,9 @@ ${titleLine}${mergedBody}
     };
   }
 
+  // ldt-forum-ref:src/platform/chat-avatar.js
+  var chatAvatar = forum["src/platform/chat-avatar.js"].chatAvatar;
+
   // ldt-asset-ref:src/features/chat-standalone/user-card.css
   var user_card_default = readAsset("src/features/chat-standalone/user-card.css");
 
@@ -28379,12 +26602,12 @@ ${titleLine}${mergedBody}
     describeUser = describeChatUser,
     onUserInfo
   } = {}) {
-    const host2 = el3("div", "ldt-sc-usercard-host");
+    const host2 = el2("div", "ldt-sc-usercard-host");
     host2.dataset.ldtOwned = "chat-standalone-usercard";
     host2.addEventListener("contextmenu", suppressUnusedContextMenu);
     const shadow = host2.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, user_card_default]);
-    const card = el3("section", "uc-card");
+    const card = el2("section", "uc-card");
     card.setAttribute("role", "dialog");
     card.setAttribute("aria-label", "用户信息面板");
     card.hidden = true;
@@ -28480,7 +26703,7 @@ ${titleLine}${mergedBody}
         return;
       }
       av.classList.remove("is-fallback");
-      const img = el3("img");
+      const img = el2("img");
       img.alt = username;
       img.decoding = "sync";
       img.addEventListener("load", () => {
@@ -28543,11 +26766,11 @@ ${titleLine}${mergedBody}
       const title = typeof u.title === "string" ? u.title.trim() : seedUser?.title || "";
       const statusObj = u.status || seedUser?.status || null;
       sizeObserver?.disconnect();
-      const scroll = el3("div", "uc-scroll");
+      const scroll = el2("div", "uc-scroll");
       scroll.setAttribute("role", "region");
       scroll.setAttribute("aria-label", "用户资料");
       card.replaceChildren(scroll);
-      const banner = el3("div", "uc-banner");
+      const banner = el2("div", "uc-banner");
       const bgUrl = u.card_background_upload_url || u.profile_background_upload_url || "";
       if (bgUrl) {
         try {
@@ -28559,43 +26782,43 @@ ${titleLine}${mergedBody}
         } catch {
         }
       }
-      const closeBtn = el3("button", "uc-close", "×");
+      const closeBtn = el2("button", "uc-close", "×");
       closeBtn.type = "button";
       closeBtn.title = "关闭";
       closeBtn.setAttribute("aria-label", "关闭用户信息面板");
       closeBtn.addEventListener("click", () => close(false));
       banner.append(closeBtn);
-      const head = el3("div", "uc-head");
-      const avWrap = el3("div", "uc-avatar-wrap");
-      const av = el3("div", "uc-avatar");
+      const head = el2("div", "uc-head");
+      const avWrap = el2("div", "uc-avatar-wrap");
+      const av = el2("div", "uc-avatar");
       renderAvatarNode(av, seedUser, actionUser);
       avWrap.append(av);
-      if (online) avWrap.append(el3("span", "uc-online-dot"));
-      const ident = el3("div", "uc-ident");
+      if (online) avWrap.append(el2("span", "uc-online-dot"));
+      const ident = el2("div", "uc-ident");
       ident.title = full;
-      const nameRow = el3("div", "uc-name-row");
-      nameRow.append(el3("bdi", "uc-name", primary));
-      if (trustLevel !== null) nameRow.append(el3("span", "uc-tl", `TL${trustLevel}`));
-      const handleRow = el3("div", "uc-handle-row");
-      if (handle) handleRow.append(el3("span", "uc-handle", handle));
-      if (title) handleRow.append(el3("span", "uc-title", title));
+      const nameRow = el2("div", "uc-name-row");
+      nameRow.append(el2("bdi", "uc-name", primary));
+      if (trustLevel !== null) nameRow.append(el2("span", "uc-tl", `TL${trustLevel}`));
+      const handleRow = el2("div", "uc-handle-row");
+      if (handle) handleRow.append(el2("span", "uc-handle", handle));
+      if (title) handleRow.append(el2("span", "uc-title", title));
       ident.append(nameRow);
       if (handleRow.childElementCount) ident.append(handleRow);
       head.append(avWrap, ident);
-      const body = el3("div", "uc-body");
+      const body = el2("div", "uc-body");
       if (statusObj && (statusObj.emoji || statusObj.description)) {
-        const st = el3("div", "uc-status");
+        const st = el2("div", "uc-status");
         if (statusObj.emoji) {
           const clean2 = String(statusObj.emoji).replace(/^:|:$/g, "");
           const emojiSrc = chatEmojiUrl(clean2);
           if (emojiSrc) {
-            const eImg = el3("img");
+            const eImg = el2("img");
             eImg.src = emojiSrc;
             eImg.alt = `:${clean2}:`;
             st.append(eImg);
           }
         }
-        st.append(el3("span", "", statusObj.description || `:${statusObj.emoji}:`));
+        st.append(el2("span", "", statusObj.description || `:${statusObj.emoji}:`));
         body.append(st);
       }
       if (u.bio_excerpt) {
@@ -28606,9 +26829,9 @@ ${titleLine}${mergedBody}
           if (!value) scroll.scrollTop = 0;
           refreshLayout();
         };
-        const bio = el3("div", "uc-bio");
+        const bio = el2("div", "uc-bio");
         bio.id = "uc-bio";
-        const content = el3("div", "uc-bio-content");
+        const content = el2("div", "uc-bio-content");
         content.innerHTML = cleanCooked(u.bio_excerpt);
         bio.append(content);
         for (const a of bio.querySelectorAll("a[href]")) {
@@ -28628,7 +26851,7 @@ ${titleLine}${mergedBody}
             a.rel = "noopener noreferrer";
           }
         }
-        const toggle = el3("button", "uc-bio-toggle", "展开简介");
+        const toggle = el2("button", "uc-bio-toggle", "展开简介");
         toggle.type = "button";
         toggle.hidden = true;
         toggle.setAttribute("aria-controls", bio.id);
@@ -28645,14 +26868,14 @@ ${titleLine}${mergedBody}
       }
       const metaChips = [];
       if (loading && !cardData) {
-        body.append(el3("div", "uc-loading", "正在加载用户资料…"));
+        body.append(el2("div", "uc-loading", "正在加载用户资料…"));
       } else if (error && !cardData) {
-        body.append(el3("div", "uc-loading", error));
+        body.append(el2("div", "uc-loading", error));
       } else if (cardData) {
-        const grid = el3("div", "uc-meta-grid");
+        const grid = el2("div", "uc-meta-grid");
         const addMeta = (label, val) => {
-          const chip = el3("div", "uc-meta-chip");
-          chip.append(el3("span", "uc-meta-label", label), el3("span", "uc-meta-val", val));
+          const chip = el2("div", "uc-meta-chip");
+          chip.append(el2("span", "uc-meta-label", label), el2("span", "uc-meta-val", val));
           grid.append(chip);
           metaChips.push(chip);
         };
@@ -28664,17 +26887,17 @@ ${titleLine}${mergedBody}
         body.append(grid);
         const badges = Array.isArray(cardData.badges) ? cardData.badges.slice(0, 4) : [];
         if (badges.length) {
-          const badgeRow = el3("div", "uc-badges");
+          const badgeRow = el2("div", "uc-badges");
           for (const b of badges) {
-            if (b?.name) badgeRow.append(el3("span", "uc-badge", b.name));
+            if (b?.name) badgeRow.append(el2("span", "uc-badge", b.name));
           }
           if (badgeRow.childElementCount) body.append(badgeRow);
         }
       }
-      const actions = el3("div", "uc-actions uc-dock");
+      const actions = el2("div", "uc-actions uc-dock");
       actions.setAttribute("role", "group");
       actions.setAttribute("aria-label", "用户快捷操作");
-      const dockPill = el3("div", "uc-dock-pill");
+      const dockPill = el2("div", "uc-dock-pill");
       dockPill.setAttribute("aria-hidden", "true");
       actions.append(dockPill);
       const dockSpecs = [
@@ -28713,14 +26936,14 @@ ${titleLine}${mergedBody}
       ];
       const dockButtons = [];
       for (const spec of dockSpecs) {
-        const btn = el3("button", `uc-btn uc-dock-btn is-${spec.action}${spec.primary ? " is-primary" : ""}`);
+        const btn = el2("button", `uc-btn uc-dock-btn is-${spec.action}${spec.primary ? " is-primary" : ""}`);
         btn.type = "button";
         btn.dataset.action = spec.action;
         btn.title = spec.title;
         btn.setAttribute("aria-label", spec.title);
-        const iconWrap = el3("span", "uc-dock-icon");
+        const iconWrap = el2("span", "uc-dock-icon");
         iconWrap.append(createDockActionIcon(spec.icon));
-        const labelSpan = el3("span", "uc-dock-label", spec.label);
+        const labelSpan = el2("span", "uc-dock-label", spec.label);
         btn.append(iconWrap, labelSpan);
         const activate = () => moveDockPill(dockPill, btn, spec.action);
         btn.addEventListener("pointerenter", activate);
@@ -33073,7 +31296,7 @@ ${titleLine}${mergedBody}
     ["inlineBoostInput", "楼层常驻输入框"],
     ["userStylesEnabled", "用户装扮"]
   ];
-  function el9(tag, className, text) {
+  function el8(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -33128,29 +31351,29 @@ ${titleLine}${mergedBody}
     }
     function ensureMounted() {
       if (host2) return;
-      host2 = el9("div");
+      host2 = el8("div");
       host2.id = "ld-tweaks-header-quick-menu";
       shadow = host2.attachShadow({ mode: "open" });
-      menu2 = el9("section", "menu");
+      menu2 = el8("section", "menu");
       menu2.setAttribute("role", "menu");
       menu2.setAttribute("aria-label", "LD Tweaks 快捷开关");
-      const head = el9("div", "head");
-      head.append(el9("strong", "", "快捷开关"));
-      const allBtn = el9("button", "head-btn");
+      const head = el8("div", "head");
+      head.append(el8("strong", "", "快捷开关"));
+      const allBtn = el8("button", "head-btn");
       allBtn.type = "button";
-      allBtn.append(uiIcon("settings"), el9("span", "", "完整设置"));
+      allBtn.append(uiIcon("settings"), el8("span", "", "完整设置"));
       allBtn.addEventListener("click", () => {
         close();
         openSettings();
       });
       head.append(allBtn);
-      const list = el9("div", "list");
+      const list = el8("div", "list");
       items = QUICK_TOGGLES.map(([key, title]) => {
-        const button3 = el9("button", "item");
+        const button3 = el8("button", "item");
         button3.type = "button";
         button3.setAttribute("role", "menuitemcheckbox");
         button3.dataset.quickKey = key;
-        button3.append(el9("span", "item-title", title), el9("span", "pill"));
+        button3.append(el8("span", "item-title", title), el8("span", "pill"));
         button3.addEventListener("click", () => {
           settingsStore.set(key, !settingsStore.value[key]);
         });
@@ -33388,33 +31611,33 @@ ${titleLine}${mergedBody}
   // src/features/effects/decorations.js
   function avatarDecoration(s) {
     if (!(s.fxRipple || s.fxGlow || s.fxCakeday || s.fxBirthday || s.fxCrown || s.fxFrame || s.fxRank || s.fxHat)) return null;
-    const wrap = el3("span", "ldt-fx-avatar");
+    const wrap = el2("span", "ldt-fx-avatar");
     wrap.setAttribute("aria-hidden", "true");
     wrap.dataset.medal = s.fxMedal;
-    if (s.fxGlow) wrap.append(el3("i", "ldt-fx-glow"));
-    if (s.fxRipple) wrap.append(el3("i", "ldt-fx-ripple"));
-    if (s.fxFrame) wrap.append(el3("i", "ldt-fx-frame"));
+    if (s.fxGlow) wrap.append(el2("i", "ldt-fx-glow"));
+    if (s.fxRipple) wrap.append(el2("i", "ldt-fx-ripple"));
+    if (s.fxFrame) wrap.append(el2("i", "ldt-fx-frame"));
     if (s.fxCrown) wrap.append(createSvgIcon(
       "M2 6l5.5 5L12 3l4.5 8L22 6l-3 12H5z M5 21h14",
       { className: "ldt-fx-crown" }
     ));
-    if (s.fxHat) wrap.append(el3("i", "ldt-fx-hat"));
-    if (s.fxRank) wrap.append(el3("b", "ldt-fx-rank", { gold: 1, silver: 2, bronze: 3 }[s.fxMedal]));
-    if (s.fxCakeday) wrap.append(el3("span", "ldt-fx-cake", "🍰"));
-    if (s.fxBirthday) wrap.append(el3("span", "ldt-fx-birthday", "🎂"));
+    if (s.fxHat) wrap.append(el2("i", "ldt-fx-hat"));
+    if (s.fxRank) wrap.append(el2("b", "ldt-fx-rank", { gold: 1, silver: 2, bronze: 3 }[s.fxMedal]));
+    if (s.fxCakeday) wrap.append(el2("span", "ldt-fx-cake", "🍰"));
+    if (s.fxBirthday) wrap.append(el2("span", "ldt-fx-birthday", "🎂"));
     return wrap;
   }
   function rewindBanner(year) {
-    const link = el3("a", "ldt-fx-tape");
+    const link = el2("a", "ldt-fx-tape");
     link.href = "/my/activity/rewind";
-    const label = el3("span", "", "年度回顾");
-    label.append(el3("b", "", year));
-    link.append(label, el3("i"), el3("span", "ldt-fx-play", "▶"));
+    const label = el2("span", "", "年度回顾");
+    label.append(el2("b", "", year));
+    link.append(label, el2("i"), el2("span", "ldt-fx-play", "▶"));
     return link;
   }
   function oscilloscope() {
     const trace = "l14 0 5 -4 6 8 6 -4 6 0 4 7 5 -21 5 27 5 -13 7 0 6 -4 5 4 26 0";
-    const scope = el3("span", "ldt-fx-scope");
+    const scope = el2("span", "ldt-fx-scope");
     const wave = createSvgIcon("M0 16 " + trace + " " + trace, { viewBox: "0 0 200 32", strokeWidth: 1.2 });
     wave.setAttribute("preserveAspectRatio", "none");
     scope.append(wave);
@@ -33422,15 +31645,15 @@ ${titleLine}${mergedBody}
   }
   function profileCard(s, user) {
     if (!(s.fxFlip || s.fxRainbow || s.fxWave || s.fxScope) || !user?.username) return null;
-    const card = el3(s.fxFlip ? "button" : "div", "ldt-fx-card");
-    const inner = el3("span", "ldt-fx-inner");
-    const face = el3("span", "ldt-fx-face");
-    const name2 = el3("span", "ldt-fx-name");
+    const card = el2(s.fxFlip ? "button" : "div", "ldt-fx-card");
+    const inner = el2("span", "ldt-fx-inner");
+    const face = el2("span", "ldt-fx-face");
+    const name2 = el2("span", "ldt-fx-name");
     name2.setAttribute("aria-hidden", "true");
     name2.classList.toggle("ldt-fx-wave", !!s.fxWave);
     name2.classList.toggle("ldt-fx-rainbow", !!s.fxRainbow);
     for (const [index, char] of Array.from(user.username).entries()) {
-      const letter = el3("span", "", char);
+      const letter = el2("span", "", char);
       letter.style.setProperty("--i", index);
       letter.dataset.letter = char;
       name2.append(letter);
@@ -33443,7 +31666,7 @@ ${titleLine}${mergedBody}
       card.type = "button";
       const date = user.created_at?.slice?.(0, 10);
       const info = date ? "加入于 " + date : "@" + user.username;
-      const back = el3("span", "ldt-fx-face ldt-fx-back", info);
+      const back = el2("span", "ldt-fx-face ldt-fx-back", info);
       back.prepend(uiIcon("spark"));
       inner.append(back);
       card.setAttribute("aria-label", user.username + "，翻转名片，" + info);
@@ -33456,10 +31679,10 @@ ${titleLine}${mergedBody}
     return card;
   }
   function flameStrip() {
-    const flames = el3("span", "ldt-fx-flames");
+    const flames = el2("span", "ldt-fx-flames");
     flames.setAttribute("aria-hidden", "true");
     for (let i = 0; i < 24; i++) {
-      const flame = el3("i");
+      const flame = el2("i");
       flame.style.animationDelay = -Math.random() + "s";
       flame.style.height = 45 + Math.random() * 55 + "%";
       flames.append(flame);
@@ -33590,7 +31813,7 @@ ${titleLine}${mergedBody}
 
   // src/features/effects/index.js
   function menu(s) {
-    const wrap = el3("div", "ldt-fx-menu");
+    const wrap = el2("div", "ldt-fx-menu");
     const card = profileCard(s, currentUser());
     if (card) wrap.append(card);
     const rewind = s.fxRewind && currentOwner()?.lookup?.("service:rewind");
@@ -33639,7 +31862,7 @@ ${titleLine}${mergedBody}
       } else if (target.matches(panel)) {
         node = menu(s);
       } else if (target.matches(border)) {
-        node = el3("span", "ldt-fx-border");
+        node = el2("span", "ldt-fx-border");
         node.setAttribute("aria-hidden", "true");
       } else {
         node = flameStrip();
@@ -33686,7 +31909,7 @@ ${titleLine}${mergedBody}
     };
   }
   function installPage(s) {
-    const style = el3("style", "", decorations_default + site_default);
+    const style = el2("style", "", decorations_default + site_default);
     style.id = "ldt-fx-styles";
     document.head.append(style);
     const root = document.documentElement;
@@ -33755,6 +31978,9 @@ ${titleLine}${mergedBody}
 
   // ldt-forum-ref:src/features/topic-age/index.js
   var initializeTopicAge = forum["src/features/topic-age/index.js"].initializeTopicAge;
+
+  // ldt-forum-ref:src/features/topic-feed/index.js
+  var initializeTopicFeed = forum["src/features/topic-feed/index.js"].initializeTopicFeed;
 
   // ldt-forum-ref:src/features/clean-mode/index.js
   var initializeCleanMode = forum["src/features/clean-mode/index.js"].initializeCleanMode;
@@ -34244,7 +32470,7 @@ ${titleLine}${mergedBody}
   var initializeUserStyles = forum["src/features/user-styles/index.js"].initializeUserStyles;
 
   // package.json
-  var version = "1.167.0";
+  var version = "1.168.0";
 
   // src/features/updates/version.js
   function parseVersion(value) {
@@ -34656,7 +32882,7 @@ ${body}
   var notice_default = readAsset("src/features/updates/notice.css");
 
   // src/features/updates/notice.js
-  function el10(tag, className, text) {
+  function el9(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -34664,18 +32890,18 @@ ${body}
   }
   function renderChangelog(panel, changelog) {
     if (!changelog) {
-      panel.append(el10("p", "changelog-status", changelog === void 0 ? "正在读取更新说明…" : "暂时无法读取更新说明"));
+      panel.append(el9("p", "changelog-status", changelog === void 0 ? "正在读取更新说明…" : "暂时无法读取更新说明"));
       return;
     }
     panel.tabIndex = 0;
     panel.setAttribute("role", "region");
     panel.setAttribute("aria-label", "版本更新说明");
-    if (!changelog.complete) panel.append(el10("p", "changelog-status", "部分版本的更新说明暂时无法读取"));
+    if (!changelog.complete) panel.append(el9("p", "changelog-status", "部分版本的更新说明暂时无法读取"));
     for (const { version: version2, text } of changelog.entries) {
-      const entry = el10("div", "changelog-entry");
+      const entry = el9("div", "changelog-entry");
       entry.append(
-        el10("h2", "changelog-label", `v${version2}`),
-        el10("p", text ? "changelog-text" : "changelog-status", text || "暂无更新说明")
+        el9("h2", "changelog-label", `v${version2}`),
+        el9("p", text ? "changelog-text" : "changelog-status", text || "暂无更新说明")
       );
       panel.append(entry);
     }
@@ -34777,11 +33003,11 @@ ${body}
     }
     function ensureHost() {
       if (!host2) {
-        host2 = el10("div");
+        host2 = el9("div");
         host2.id = "ld-tweaks-update-notice";
         shadow = host2.attachShadow({ mode: "open" });
         applyShadowStyles(shadow, [tokens_default, notice_default]);
-        const live = el10("span", "sr-only");
+        const live = el9("span", "sr-only");
         live.setAttribute("role", "status");
         live.setAttribute("aria-atomic", "true");
         shadow.append(live);
@@ -34842,10 +33068,10 @@ ${body}
       hovered = focused = false;
       background = document.hidden || !document.hasFocus();
       const refresh = kind === "refresh";
-      card = el10("section", "notice");
+      card = el9("section", "notice");
       card.dataset.kind = kind;
       card.setAttribute("aria-label", refresh ? "LD Tweaks 刷新提醒" : "LD Tweaks 更新提示");
-      const action = el10(refresh ? "button" : "a", "notice-action");
+      const action = el9(refresh ? "button" : "a", "notice-action");
       if (refresh) {
         action.type = "button";
         action.addEventListener("click", reload);
@@ -34860,42 +33086,42 @@ ${body}
         action.addEventListener("click", visit);
         action.addEventListener("auxclick", visit);
       }
-      const emblem = el10("span", "emblem");
-      const image2 = el10("img", "brand-mark");
+      const emblem = el9("span", "emblem");
+      const image2 = el9("img", "brand-mark");
       image2.src = ld_tweaks_icon_default;
       image2.alt = "";
       image2.width = image2.height = 36;
       emblem.append(image2, uiIcon(refresh ? "check" : "spark", "seal"));
-      const content = el10("span", "content");
-      const label = el10("span", "eyebrow");
-      label.append(el10("span", "brand", "LD TWEAKS"), el10("span", "edition", refresh ? "准备就绪" : "发现新版"));
-      const title = el10("span", "title", refresh ? "装好后，刷新生效" : "新版来敲门啦");
+      const content = el9("span", "content");
+      const label = el9("span", "eyebrow");
+      label.append(el9("span", "brand", "LD TWEAKS"), el9("span", "edition", refresh ? "准备就绪" : "发现新版"));
+      const title = el9("span", "title", refresh ? "装好后，刷新生效" : "新版来敲门啦");
       content.append(label, title);
       if (refresh) {
-        content.append(el10("span", "description", "完成安装后，保存草稿再刷新。"));
+        content.append(el9("span", "description", "完成安装后，保存草稿再刷新。"));
       } else {
-        const versions = el10("span", "versions");
-        versions.append(el10("span", "previous", "v" + currentVersion), uiIcon("arrow"), el10("span", "latest", "v" + latestVersion));
+        const versions = el9("span", "versions");
+        versions.append(el9("span", "previous", "v" + currentVersion), uiIcon("arrow"), el9("span", "latest", "v" + latestVersion));
         content.append(versions);
       }
-      const footer = el10("span", "footer");
-      footer.append(el10("span", "cta", refresh ? "刷新此页" : "前往 GreasyFork"), uiIcon(refresh ? "arrow" : "external", refresh ? "action-arrow" : "action-arrow external"));
+      const footer = el9("span", "footer");
+      footer.append(el9("span", "cta", refresh ? "刷新此页" : "前往 GreasyFork"), uiIcon(refresh ? "arrow" : "external", refresh ? "action-arrow" : "action-arrow external"));
       content.append(footer);
       action.append(emblem, content);
-      const close = el10("button", "close");
+      const close = el9("button", "close");
       close.type = "button";
       close.title = "暂时收起";
       close.setAttribute("aria-label", "关闭更新提示");
       close.append(uiIcon("close"));
       close.addEventListener("click", () => dismiss(true));
-      const track = el10("span", "lifetime");
+      const track = el9("span", "lifetime");
       track.setAttribute("aria-hidden", "true");
-      progress = el10("span", "progress");
+      progress = el9("span", "progress");
       track.append(progress);
       card.append(action);
       if (!refresh) {
         card.dataset.latestVersion = latestVersion;
-        const panel = el10("div", "changelog");
+        const panel = el9("div", "changelog");
         renderChangelog(panel, changelog);
         card.append(panel);
       }
@@ -36785,19 +35011,19 @@ ${body}
 
   // src/features/effects/preview.js
   function createEffectsPreview() {
-    const element3 = el3("div");
+    const element3 = el2("div");
     const shadow = element3.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [decorations_default, preview_default]);
-    const sample = el3("section", "sample");
-    const header = el3("div", "bar");
-    const logo = el3("span", "logo", "LD");
-    const avatar = el3("span", "avatar", "L");
-    header.append(logo, el3("strong", "", "LINUX DO"), avatar);
-    const menu2 = el3("div", "menu");
-    const post = el3("div", "post");
-    const demo = el3("div", "demo");
-    const heading = el3("strong", "heading", "试放互动效果");
-    const note = el3("p", "note", "仅在预览区播放，不会更改开关。");
+    const sample = el2("section", "sample");
+    const header = el2("div", "bar");
+    const logo = el2("span", "logo", "LD");
+    const avatar = el2("span", "avatar", "L");
+    header.append(logo, el2("strong", "", "LINUX DO"), avatar);
+    const menu2 = el2("div", "menu");
+    const post = el2("div", "post");
+    const demo = el2("div", "demo");
+    const heading = el2("strong", "heading", "试放互动效果");
+    const note = el2("p", "note", "仅在预览区播放，不会更改开关。");
     sample.append(header, menu2, post);
     shadow.append(sample, heading, demo, note);
     const scene2 = createScene(sample, "preview");
@@ -36824,7 +35050,7 @@ ${body}
       ["fxChatReaction", "表情漂浮"],
       ["fxCrackle", "火焰音效"]
     ]) {
-      const button3 = el3("button", "", title);
+      const button3 = el2("button", "", title);
       button3.type = "button";
       button3.prepend(uiIcon(key === "fxCrackle" ? "volume" : "spark"));
       button3.addEventListener("click", () => {
@@ -36853,14 +35079,14 @@ ${body}
       }
       post.replaceChildren();
       for (const [name2, mark] of [["LinuxDo", s.fxNewUser ? " 🎉" : ""], ["River", s.fxReturning ? " 👋" : ""]]) {
-        const row = el3("div", "row");
-        const icon = el3("i", "", name2[0]);
+        const row = el2("div", "row");
+        const icon = el2("i", "", name2[0]);
         if (name2 === "River" && s.fxTyping && s.chatOnlineUsers) {
           icon.className = "typing";
-          icon.replaceChildren(el3("i"), el3("i"), el3("i"));
+          icon.replaceChildren(el2("i"), el2("i"), el2("i"));
         }
-        const line = el3("div", "lines");
-        line.append(el3("b", "", name2 + mark), el3("div"), el3("div"));
+        const line = el2("div", "lines");
+        line.append(el2("b", "", name2 + mark), el2("div"), el2("div"));
         row.append(icon, line);
         post.append(row);
       }
@@ -36887,8 +35113,8 @@ ${body}
 
   // src/ui/panel-popups.js
   function clearableSearch(input) {
-    const field = el3("div", "clearable-search");
-    const clear = el3("button", "field-clear");
+    const field = el2("div", "clearable-search");
+    const clear = el2("button", "field-clear");
     clear.type = "button";
     clear.setAttribute("aria-label", "清空搜索");
     clear.append(uiIcon("close"));
@@ -36987,7 +35213,7 @@ ${body}
       hover = target;
       timer = setTimeout(() => {
         if (!target.isConnected || !target.dataset.tip || !dialog.open) return;
-        const tip = el3("div", "panel-tip", target.dataset.tip);
+        const tip = el2("div", "panel-tip", target.dataset.tip);
         tip.setAttribute("role", "tooltip");
         tip.id = "panel-tip";
         if (!target.hasAttribute("aria-describedby")) target.setAttribute("aria-describedby", tip.id);
@@ -37064,14 +35290,14 @@ ${body}
     if (changed) revealSurface(caption, 4);
   }
   function createDropdown(label, choices, icon = "settings", sample) {
-    const button3 = el3("button", "dropdown");
+    const button3 = el2("button", "dropdown");
     button3.type = "button";
     button3.setAttribute("role", "combobox");
     button3.setAttribute("aria-label", label);
     button3.setAttribute("aria-haspopup", "listbox");
     button3.setAttribute("aria-expanded", "false");
-    const caption = el3("span", "dropdown-label");
-    const arrow = el3("span", "dropdown-arrow");
+    const caption = el2("span", "dropdown-label");
+    const arrow = el2("span", "dropdown-arrow");
     arrow.append(createSvgIcon("m6 9 6 6 6-6", { className: "icon", strokeWidth: 2.3 }));
     button3.append(caption, arrow);
     models.set(button3, { choices, caption, label, icon, sample });
@@ -37088,20 +35314,20 @@ ${body}
   }
   function showList(button3, initialKey) {
     const { label, icon, choices, sample } = models.get(button3);
-    const menu2 = el3("div", "dropdown-menu");
-    const header = el3("div", "dropdown-heading");
-    header.append(uiIcon(icon), el3("span", "", label));
-    const list = el3("div", "dropdown-list");
+    const menu2 = el2("div", "dropdown-menu");
+    const header = el2("div", "dropdown-heading");
+    header.append(uiIcon(icon), el2("span", "", label));
+    const list = el2("div", "dropdown-list");
     list.id = "ldt-options-" + ++sequence;
     list.setAttribute("role", "listbox");
     list.setAttribute("aria-label", label);
-    const pill = el3("div", "dropdown-pill");
+    const pill = el2("div", "dropdown-pill");
     pill.setAttribute("aria-hidden", "true");
     list.append(pill);
     menu2.append(header, list);
     menu2.style.minWidth = "min(" + Math.min(320, Math.max(184, button3.offsetWidth)) + "px, var(--available-width))";
     const entries = choices.map(([value, text, disabled], index) => {
-      const item = el3("div", "dropdown-option");
+      const item = el2("div", "dropdown-option");
       item.id = list.id + "-" + index;
       item.dataset.value = value;
       item.setAttribute("role", "option");
@@ -37112,9 +35338,9 @@ ${body}
         thumbnail.setAttribute("aria-hidden", "true");
         item.append(thumbnail);
       }
-      item.append(el3("span", "dropdown-text", text));
+      item.append(el2("span", "dropdown-text", text));
       if (button3.value === value) {
-        const check = el3("span", "dropdown-check");
+        const check = el2("span", "dropdown-check");
         check.append(uiIcon("check", "icon", 2.6));
         item.append(check);
       }
@@ -37189,7 +35415,7 @@ ${body}
   var normalizeEmojiCatalog = forum["src/features/boost/emoji-catalog.js"].normalizeEmojiCatalog;
 
   // src/features/chat-interactions/editor.js
-  function el11(tag, className, text) {
+  function el10(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -37202,7 +35428,7 @@ ${body}
     container.textContent = glyph || "✨";
     const url = urlHint || chatEmojiUrl(emoji);
     if (!url) return;
-    const img = el11("img");
+    const img = el10("img");
     img.alt = "";
     img.src = url;
     img.loading = "lazy";
@@ -37237,39 +35463,39 @@ ${body}
     { emoji: "sparkles", glyph: "✨", label: "闪耀" }
   ]);
   function createChatQuickReactionsEditor({ onChange, emojiCache = null }) {
-    const element3 = el11("div", "cqr-editor");
-    const topBar = el11("div", "cqr-topbar");
-    const count = el11("span", "cqr-count");
-    const resetBtn = el11("button", "cqr-reset", "恢复默认");
+    const element3 = el10("div", "cqr-editor");
+    const topBar = el10("div", "cqr-topbar");
+    const count = el10("span", "cqr-count");
+    const resetBtn = el10("button", "cqr-reset", "恢复默认");
     resetBtn.type = "button";
     topBar.append(count, resetBtn);
-    const grid = el11("div", "cqr-grid");
+    const grid = el10("div", "cqr-grid");
     grid.setAttribute("role", "list");
     grid.setAttribute("aria-label", "已选快捷表情列表（支持拖拽调整顺序）");
-    const slotBar = el11("div", "cqr-slot-bar");
+    const slotBar = el10("div", "cqr-slot-bar");
     slotBar.hidden = true;
-    const slotInfo = el11("span", "cqr-slot-info");
-    const slotActions = el11("div", "cqr-slot-actions");
-    const moveLeftBtn = el11("button", "cqr-mini-btn", "← 前移");
-    const moveRightBtn = el11("button", "cqr-mini-btn", "后移 →");
-    const removeBtn = el11("button", "cqr-mini-btn cqr-mini-btn--danger", "移除");
-    const doneBtn = el11("button", "cqr-mini-btn", "取消选中");
+    const slotInfo = el10("span", "cqr-slot-info");
+    const slotActions = el10("div", "cqr-slot-actions");
+    const moveLeftBtn = el10("button", "cqr-mini-btn", "← 前移");
+    const moveRightBtn = el10("button", "cqr-mini-btn", "后移 →");
+    const removeBtn = el10("button", "cqr-mini-btn cqr-mini-btn--danger", "移除");
+    const doneBtn = el10("button", "cqr-mini-btn", "取消选中");
     for (const btn of [moveLeftBtn, moveRightBtn, removeBtn, doneBtn]) btn.type = "button";
     slotActions.append(moveLeftBtn, moveRightBtn, removeBtn, doneBtn);
     slotBar.append(slotInfo, slotActions);
-    const picker = el11("div", "cqr-picker");
-    const searchRow = el11("div", "cqr-search-row");
-    const searchInput = el11("input", "cqr-search");
+    const picker = el10("div", "cqr-picker");
+    const searchRow = el10("div", "cqr-search-row");
+    const searchInput = el10("input", "cqr-search");
     searchInput.type = "search";
     searchInput.placeholder = "搜索表情名称，或输入短代码如 :fire: 回车添加";
     searchInput.setAttribute("aria-label", "搜索或添加快捷表情");
     searchInput.autocomplete = "off";
     searchInput.spellcheck = false;
-    const addDirectBtn = el11("button", "cqr-add-btn", "添加");
+    const addDirectBtn = el10("button", "cqr-add-btn", "添加");
     addDirectBtn.type = "button";
     searchRow.append(clearableSearch(searchInput), addDirectBtn);
-    const hint = el11("p", "cqr-hint");
-    const candidates = el11("div", "cqr-candidates");
+    const hint = el10("p", "cqr-hint");
+    const candidates = el10("div", "cqr-candidates");
     candidates.setAttribute("role", "listbox");
     candidates.setAttribute("aria-label", "可选表情候选");
     picker.append(searchRow, hint, candidates);
@@ -37347,7 +35573,7 @@ ${body}
       if (selectedIndex >= items.length) selectedIndex = items.length - 1;
       const fragment = document.createDocumentFragment();
       items.forEach((item, index) => {
-        const slot = el11("button", "cqr-slot");
+        const slot = el10("button", "cqr-slot");
         slot.type = "button";
         slot.draggable = !disabled;
         slot.disabled = disabled;
@@ -37357,9 +35583,9 @@ ${body}
         slot.setAttribute("aria-pressed", String(index === selectedIndex));
         slot.dataset.tip = `:${item.emoji}: · 点击编辑顺序或替换，拖拽可排序`;
         slot.setAttribute("aria-label", `第 ${index + 1} 格 ${item.label} (:${item.emoji}:)`);
-        const thumb = el11("span", "cqr-thumb");
+        const thumb = el10("span", "cqr-thumb");
         renderEmojiThumb(thumb, item.emoji, item.glyph, urlByName.get(item.emoji.toLowerCase()) || "");
-        const badge = el11("span", "cqr-index", String(index + 1));
+        const badge = el10("span", "cqr-index", String(index + 1));
         slot.append(thumb, badge);
         slot.addEventListener("click", () => {
           selectedIndex = selectedIndex === index ? -1 : index;
@@ -37427,22 +35653,22 @@ ${body}
       const fragment = document.createDocumentFragment();
       for (const item of display) {
         const used = selectedSet.has(item.emoji.toLowerCase());
-        const btn = el11("button", "cqr-candidate");
+        const btn = el10("button", "cqr-candidate");
         btn.type = "button";
         btn.disabled = disabled || selectedIndex < 0 && (used || full);
         btn.dataset.used = String(used);
         btn.setAttribute("role", "option");
         btn.setAttribute("aria-selected", String(used));
         btn.dataset.tip = `:${item.emoji}:` + (used ? "（已在快捷栏中）" : "");
-        const thumb = el11("span", "cqr-thumb");
+        const thumb = el10("span", "cqr-thumb");
         renderEmojiThumb(thumb, item.emoji, item.glyph, item.url);
-        const name2 = el11("span", "cqr-candidate-name", item.emoji);
+        const name2 = el10("span", "cqr-candidate-name", item.emoji);
         btn.append(thumb, name2);
         btn.addEventListener("click", () => applyEmoji(item.emoji));
         fragment.append(btn);
       }
       if (!display.length) {
-        const empty = el11("span", "cqr-empty", directValid ? `未在目录中匹配到 "${cleanTerm}"，可直接点击右侧按钮使用 :${directValid}:` : "未找到匹配的表情");
+        const empty = el10("span", "cqr-empty", directValid ? `未在目录中匹配到 "${cleanTerm}"，可直接点击右侧按钮使用 :${directValid}:` : "未找到匹配的表情");
         fragment.append(empty);
       }
       candidates.replaceChildren(fragment);
@@ -37548,29 +35774,29 @@ ${body}
   var editor_default = readAsset("src/features/chat-interactions/editor.css");
 
   // src/features/chat-standalone/shortcut-editor.js
-  function el12(tag, className, text) {
+  function el11(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
     return node;
   }
   function createChatShortcutEditor({ onChange }) {
-    const element3 = el12("div", "csk-editor");
-    const top = el12("div", "csk-top");
-    const recordBtn = el12("button", "csk-record-btn");
+    const element3 = el11("div", "csk-editor");
+    const top = el11("div", "csk-top");
+    const recordBtn = el11("button", "csk-record-btn");
     recordBtn.type = "button";
-    const keycaps = el12("span", "csk-keycaps");
-    const actionTag = el12("span", "csk-action-tag", "点击录入");
+    const keycaps = el11("span", "csk-keycaps");
+    const actionTag = el11("span", "csk-action-tag", "点击录入");
     recordBtn.append(keycaps, actionTag);
-    const resetBtn = el12("button", "csk-ghost-btn", "恢复默认");
+    const resetBtn = el11("button", "csk-ghost-btn", "恢复默认");
     resetBtn.type = "button";
     resetBtn.dataset.tip = "恢复默认快捷键 (Alt + C)";
     top.append(recordBtn, resetBtn);
-    const hint = el12("div", "csk-hint");
+    const hint = el11("div", "csk-hint");
     hint.hidden = true;
-    const presetsRow = el12("div", "csk-presets");
+    const presetsRow = el11("div", "csk-presets");
     const presetButtons = CHAT_SHORTCUT_PRESETS.map((item) => {
-      const btn = el12("button", "csk-preset");
+      const btn = el11("button", "csk-preset");
       btn.type = "button";
       btn.dataset.shortcut = item.value;
       btn.textContent = item.hint ? `${item.label}（${item.hint}）` : item.label;
@@ -37606,7 +35832,7 @@ ${body}
     function renderKeycaps() {
       keycaps.replaceChildren();
       if (recording) {
-        keycaps.append(el12("span", "csk-live", "请按下组合键或连按两次修饰键…"));
+        keycaps.append(el11("span", "csk-live", "请按下组合键或连按两次修饰键…"));
         actionTag.textContent = "Esc 取消";
         recordBtn.classList.add("is-recording");
         return;
@@ -37615,19 +35841,19 @@ ${body}
       actionTag.textContent = "点击录入";
       const info = formatChatShortcutParts(currentValue);
       if (info.kind === "none") {
-        keycaps.append(el12("span", "csk-disabled-tag", "已禁用"));
+        keycaps.append(el11("span", "csk-disabled-tag", "已禁用"));
         return;
       }
       if (info.kind === "tap") {
         keycaps.append(
-          el12("span", "csk-tap-prefix", info.count === 3 ? "连按 3 次" : "连按 2 次"),
-          el12("kbd", "csk-kbd", info.parts[0])
+          el11("span", "csk-tap-prefix", info.count === 3 ? "连按 3 次" : "连按 2 次"),
+          el11("kbd", "csk-kbd", info.parts[0])
         );
         return;
       }
       info.parts.forEach((part2, idx) => {
-        if (idx > 0) keycaps.append(el12("span", "csk-plus", "+"));
-        keycaps.append(el12("kbd", "csk-kbd", part2));
+        if (idx > 0) keycaps.append(el11("span", "csk-plus", "+"));
+        keycaps.append(el11("kbd", "csk-kbd", part2));
       });
     }
     function renderPresets() {
@@ -37841,7 +36067,7 @@ ${body}
     }).join("");
   }
   function hexField(name2) {
-    const input = el3("input", "chat-style-hex-input");
+    const input = el2("input", "chat-style-hex-input");
     input.type = "text";
     input.maxLength = 7;
     input.spellcheck = false;
@@ -37851,11 +36077,11 @@ ${body}
     return input;
   }
   function swatchRow(name2, swatches, pick) {
-    const bar = el3("div", "chat-style-swatches");
+    const bar = el2("div", "chat-style-swatches");
     bar.setAttribute("role", "group");
     bar.setAttribute("aria-label", name2 + "精选色板");
     for (const code of swatches) {
-      const button3 = el3("button", "chat-style-swatch");
+      const button3 = el2("button", "chat-style-swatch");
       button3.type = "button";
       button3.dataset.swatch = code;
       button3.dataset.tip = code.toUpperCase();
@@ -37873,13 +36099,13 @@ ${body}
     }
   }
   function slider(label, className, max, update) {
-    const track = el3("div", className);
+    const track = el2("div", className);
     track.tabIndex = 0;
     track.setAttribute("role", "slider");
     track.setAttribute("aria-label", label);
     track.setAttribute("aria-valuemin", "0");
     track.setAttribute("aria-valuemax", max);
-    const knob = el3("span", "color-pin");
+    const knob = el2("span", "color-pin");
     track.append(knob);
     const clamp2 = (n) => Math.max(0, Math.min(1, n));
     function move(event) {
@@ -37901,17 +36127,17 @@ ${body}
   function openMixer(trigger, { name: name2, author, swatches, onPick }) {
     const original = trigger.value;
     let hsv = fromHex(original), code = original;
-    const mixer = el3("div", "color-mixer");
+    const mixer = el2("div", "color-mixer");
     mixer.id = "ldt-color-mixer";
     mixer.setAttribute("role", "dialog");
     mixer.setAttribute("aria-label", "调整" + name2 + "颜色");
     const preview = trigger.closest("dialog").querySelector(".chat-style-preview .chat-style-scene");
     const bg = author ? "--ldt-chat-" + author + "-bg" : "--ldt-chat-preview-surface";
     const ink = author ? "--ldt-chat-" + author + "-ink" : "--ldt-chat-preview-ink";
-    const header = el3("div", "color-head");
-    const sample = el3("span", "color-sample", name2);
+    const header = el2("div", "color-head");
+    const sample = el2("span", "color-sample", name2);
     sample.prepend(uiIcon(author ? "bubbles" : "appearance"));
-    const revert = el3("button", "color-revert", "原色");
+    const revert = el2("button", "color-revert", "原色");
     revert.type = "button";
     revert.style.setProperty("--original", original);
     revert.setAttribute("aria-label", "还原到 " + original);
@@ -37927,10 +36153,10 @@ ${body}
       draw();
     });
     const palette2 = swatchRow(name2, swatches, load);
-    const footer = el3("div", "color-footer");
+    const footer = el2("div", "color-footer");
     const hex = hexField(name2);
-    const cancel = el3("button", "color-cancel", "取消");
-    const apply = el3("button", "color-apply", "应用");
+    const cancel = el2("button", "color-cancel", "取消");
+    const apply = el2("button", "color-apply", "应用");
     cancel.type = apply.type = "button";
     apply.prepend(uiIcon("check", "icon", 2.4));
     footer.append(hex, cancel, apply);
@@ -38008,19 +36234,19 @@ ${body}
     });
   }
   function createColorField({ name: name2, author, swatches, onPick }) {
-    const field = el3("div", "chat-style-color-field");
-    const trigger = el3("button", "chat-style-color-label");
+    const field = el2("div", "chat-style-color-field");
+    const trigger = el2("button", "chat-style-color-label");
     trigger.type = "button";
     trigger.setAttribute("aria-label", "调整" + name2 + "颜色");
     trigger.setAttribute("aria-haspopup", "dialog");
     trigger.setAttribute("aria-expanded", "false");
-    const info = el3("span", "chat-style-color-info");
-    const status = el3("span", "chat-style-color-status");
-    info.append(el3("span", "chat-style-color-title", name2), status);
-    const chip = el3("span", "chat-color-chip");
+    const info = el2("span", "chat-style-color-info");
+    const status = el2("span", "chat-style-color-status");
+    info.append(el2("span", "chat-style-color-title", name2), status);
+    const chip = el2("span", "chat-color-chip");
     chip.append(uiIcon("pencil"));
     trigger.append(info, chip);
-    const tools = el3("div", "chat-style-color-tools");
+    const tools = el2("div", "chat-style-color-tools");
     const hex = hexField(name2);
     const palette2 = swatchRow(name2, swatches, onPick);
     tools.append(hex, palette2);
@@ -38056,15 +36282,15 @@ ${body}
 
   // src/features/chat-styles/editor.js
   function scene(compact = false) {
-    const element3 = el3("div", "chat-style-scene" + (compact ? " compact" : ""));
+    const element3 = el2("div", "chat-style-scene" + (compact ? " compact" : ""));
     if (compact) element3.setAttribute("aria-hidden", "true");
     else element3.setAttribute("aria-label", "聊天样式效果预览");
     for (const [author, name2, message] of [["other", "佬友", "今天也在认真摸鱼。"], ["own", "我", "同款频道，慢慢聊。"]]) {
-      const row = el3("div", "chat-style-message");
+      const row = el2("div", "chat-style-message");
       row.dataset.author = author;
-      const avatar = el3("span", "chat-style-avatar", name2.slice(0, 1));
-      const content = el3("div", "chat-style-content");
-      content.append(el3("span", "chat-style-name", name2), el3(
+      const avatar = el2("span", "chat-style-avatar", name2.slice(0, 1));
+      const content = el2("div", "chat-style-content");
+      content.append(el2("span", "chat-style-name", name2), el2(
         "span",
         "chat-style-text",
         compact ? author === "own" ? "慢慢聊。" : "摸鱼中。" : message
@@ -38087,13 +36313,13 @@ ${body}
     }
   }
   function createChatStylePicker({ onChange }) {
-    const element3 = el3("div", "chat-style-picker");
-    const cards = el3("div", "chat-style-presets");
+    const element3 = el2("div", "chat-style-picker");
+    const cards = el2("div", "chat-style-presets");
     cards.setAttribute("role", "radiogroup");
     cards.setAttribute("aria-label", "聊天皮肤预设");
     for (const preset of chatStylePresets) {
-      const card = el3("label", "pick chat-style-pick");
-      const input = el3("input");
+      const card = el2("label", "pick chat-style-pick");
+      const input = el2("input");
       input.type = "radio";
       input.name = "ld-tweaks-chatStylePreset";
       input.value = preset.id;
@@ -38102,8 +36328,8 @@ ${body}
       });
       const thumbnail = scene(true);
       paintScene(thumbnail, resolveChatStyle({ chatStylePreset: preset.id }));
-      const meta = el3("div", "chat-style-meta");
-      meta.append(el3("strong", "", preset.name), el3("small", "", preset.description));
+      const meta = el2("div", "chat-style-meta");
+      meta.append(el2("strong", "", preset.name), el2("small", "", preset.description));
       card.append(input, thumbnail, meta);
       cards.append(card);
     }
@@ -38118,17 +36344,17 @@ ${body}
     } };
   }
   function createChatStylePreview() {
-    const element3 = el3("div", "chat-style-preview");
-    const frame = el3("div", "chat-preview-frame");
-    const bar = el3("div", "chat-preview-bar");
+    const element3 = el2("div", "chat-style-preview");
+    const frame = el2("div", "chat-preview-frame");
+    const bar = el2("div", "chat-preview-bar");
     bar.setAttribute("aria-hidden", "true");
-    const dots = el3("span", "chat-preview-dots");
-    dots.append(el3("i"), el3("i"), el3("i"));
-    const barTitle = el3("span", "chat-preview-title", "聊天室效果");
+    const dots = el2("span", "chat-preview-dots");
+    dots.append(el2("i"), el2("i"), el2("i"));
+    const barTitle = el2("span", "chat-preview-title", "聊天室效果");
     bar.append(dots, barTitle);
     const preview = scene();
     frame.append(bar, preview);
-    const caption = el3("p", "chat-style-caption");
+    const caption = el2("p", "chat-style-caption");
     element3.append(frame, caption);
     return { element: element3, sync(settings) {
       const appearance = resolveChatStyle(settings);
@@ -38142,28 +36368,28 @@ ${body}
   var otherBubbleSwatches = ["#ffffff", "#f3f4f6", "#e5e7eb", "#2c2c2c", "#1f2937", "#312e2b"];
   function chatOptionSample(value) {
     if (value === "preset") return uiIcon("appearance");
-    const sample = el3("span", "chat-option-sample");
+    const sample = el2("span", "chat-option-sample");
     sample.dataset.style = value;
     return sample;
   }
   function createChatStyleBackgroundEditor({ onChange }) {
-    const element3 = el3("div", "chat-style-background-editor");
-    const choices = el3("div", "choices chat-style-background-choices");
+    const element3 = el2("div", "chat-style-background-editor");
+    const choices = el2("div", "choices chat-style-background-choices");
     choices.setAttribute("role", "radiogroup");
     choices.setAttribute("aria-label", "聊天背景来源");
-    const thumb = el3("span", "choice-thumb");
+    const thumb = el2("span", "choice-thumb");
     thumb.setAttribute("aria-hidden", "true");
     choices.append(thumb);
     for (const [id, name2] of chatStyleBackgroundModes) {
-      const label = el3("label", "pick");
-      const input = el3("input");
+      const label = el2("label", "pick");
+      const input = el2("input");
       input.type = "radio";
       input.name = "ld-tweaks-chatStyleBackground";
       input.value = id;
       input.addEventListener("change", () => {
         if (input.checked) onChange((latest) => ({ ...latest, mode: id }));
       });
-      label.append(input, el3("span", "", name2));
+      label.append(input, el2("span", "", name2));
       choices.append(label);
     }
     const field = createColorField({
@@ -38185,12 +36411,12 @@ ${body}
     } };
   }
   function createChatStyleColorEditor({ onChange }) {
-    const element3 = el3("div", "chat-style-colors");
+    const element3 = el2("div", "chat-style-colors");
     const fields = [];
     for (const [author, name2, swatches] of [["own", "自己的气泡", ownBubbleSwatches], ["other", "其他人的气泡", otherBubbleSwatches]]) {
       const onPick = (color2) => onChange((latest) => ({ ...latest, [author]: color2 }));
       const field = createColorField({ name: name2, author, swatches, onPick });
-      const reset = el3("button", "chat-style-color-reset", "跟随皮肤");
+      const reset = el2("button", "chat-style-color-reset", "跟随皮肤");
       reset.type = "button";
       reset.setAttribute("aria-label", name2 + "恢复跟随皮肤");
       reset.addEventListener("click", () => onPick(""));
@@ -38237,7 +36463,7 @@ ${body}
     { key: "lottery", label: "抽奖", full: "抽奖提醒", icon: "lottery" }
   ];
   var DEFAULT_KEYWORD_SET = new Set(DEFAULT_ALERT_BLOCK_RULES.map((rule) => rule.keyword.toLowerCase()));
-  function el13(tag, className, text) {
+  function el12(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -38270,62 +36496,62 @@ ${body}
     else setTimeout(clear, 360);
   }
   function createAlertBlockRulesEditor({ onChange }) {
-    const element3 = el13("div", "abr-studio");
-    const bar = el13("div", "abr-bar");
-    const summary = el13("div", "abr-summary");
-    const statusPill = el13("span", "abr-status");
-    const statusDot = el13("span", "abr-status-dot");
+    const element3 = el12("div", "abr-studio");
+    const bar = el12("div", "abr-bar");
+    const summary = el12("div", "abr-summary");
+    const statusPill = el12("span", "abr-status");
+    const statusDot = el12("span", "abr-status-dot");
     statusDot.setAttribute("aria-hidden", "true");
-    const statusText = el13("span", "abr-status-text", "开启提醒后生效");
+    const statusText = el12("span", "abr-status-text", "开启提醒后生效");
     statusPill.append(statusDot, statusText);
-    const countStrip = el13("div", "abr-counts");
+    const countStrip = el12("div", "abr-counts");
     const countChips = /* @__PURE__ */ new Map();
     for (const ch of CHANNELS) {
-      const chip = el13("span", "abr-count-chip");
+      const chip = el12("span", "abr-count-chip");
       chip.dataset.channel = ch.key;
-      const dot = el13("span", "abr-count-dot");
+      const dot = el12("span", "abr-count-dot");
       dot.setAttribute("aria-hidden", "true");
-      const label = el13("span", "abr-count-label", ch.label);
-      const num = el13("strong", "abr-count-num", "0");
+      const label = el12("span", "abr-count-label", ch.label);
+      const num = el12("strong", "abr-count-num", "0");
       chip.append(dot, label, num);
       countStrip.append(chip);
       countChips.set(ch.key, { chip, num, last: -1 });
     }
     summary.append(statusPill, countStrip);
-    const actions = el13("div", "abr-actions");
-    const testBtn = el13("button", "abr-tool-btn abr-test-btn");
+    const actions = el12("div", "abr-actions");
+    const testBtn = el12("button", "abr-tool-btn abr-test-btn");
     testBtn.type = "button";
     testBtn.setAttribute("aria-expanded", "false");
-    testBtn.append(uiIcon("search"), el13("span", "", "试测"));
-    const resetBtn = el13("button", "abr-tool-btn abr-reset-btn");
+    testBtn.append(uiIcon("search"), el12("span", "", "试测"));
+    const resetBtn = el12("button", "abr-tool-btn abr-reset-btn");
     resetBtn.type = "button";
-    resetBtn.append(uiIcon("refresh"), el13("span", "", "恢复默认"));
+    resetBtn.append(uiIcon("refresh"), el12("span", "", "恢复默认"));
     resetBtn.dataset.tip = "恢复默认屏蔽规则（muse、社区邀请码）";
     actions.append(testBtn, resetBtn);
     bar.append(summary, actions);
-    const simWrap = el13("div", "abr-sim-wrap");
-    const simPanel = el13("div", "abr-sim");
+    const simWrap = el12("div", "abr-sim-wrap");
+    const simPanel = el12("div", "abr-sim");
     simPanel.hidden = true;
-    const simInputWrap = el13("div", "abr-sim-input-wrap");
-    const simInput = el13("input", "abr-sim-input");
+    const simInputWrap = el12("div", "abr-sim-input-wrap");
+    const simInput = el12("input", "abr-sim-input");
     simInput.type = "text";
     simInput.placeholder = "输入任意帖子标题或正文片段，实时查看各类型是否被拦截…";
     simInput.setAttribute("aria-label", "试测屏蔽效果");
-    const simClear = el13("button", "abr-sim-clear");
+    const simClear = el12("button", "abr-sim-clear");
     simClear.type = "button";
     simClear.hidden = true;
     simClear.setAttribute("aria-label", "清空试测内容");
     simClear.append(uiIcon("close"));
     simInputWrap.append(uiIcon("spark"), simInput, simClear);
-    const simVerdicts = el13("div", "abr-sim-verdicts");
+    const simVerdicts = el12("div", "abr-sim-verdicts");
     const verdictNodes = /* @__PURE__ */ new Map();
     for (const ch of CHANNELS) {
-      const item = el13("div", "abr-verdict");
+      const item = el12("div", "abr-verdict");
       item.dataset.channel = ch.key;
       item.dataset.state = "idle";
-      const head = el13("span", "abr-verdict-head");
-      head.append(channelIcon(ch.icon), el13("span", "", ch.label));
-      const badge = el13("span", "abr-verdict-badge", "待测试");
+      const head = el12("span", "abr-verdict-head");
+      head.append(channelIcon(ch.icon), el12("span", "", ch.label));
+      const badge = el12("span", "abr-verdict-badge", "待测试");
       item.append(head, badge);
       simVerdicts.append(item);
       verdictNodes.set(ch.key, { item, badge, lastState: "idle" });
@@ -38340,29 +36566,29 @@ ${body}
       exitDuration: 140,
       origin: "top center"
     });
-    const composer = el13("div", "abr-composer");
-    const inputRow = el13("div", "abr-input-row");
-    const inputIcon = el13("span", "abr-input-icon");
+    const composer = el12("div", "abr-composer");
+    const inputRow = el12("div", "abr-input-row");
+    const inputIcon = el12("span", "abr-input-icon");
     inputIcon.setAttribute("aria-hidden", "true");
     inputIcon.append(uiIcon("filter"));
-    const input = el13("input", "abr-input");
+    const input = el12("input", "abr-input");
     input.type = "text";
     input.maxLength = MAX_KEYWORD_LENGTH;
     input.placeholder = "输入要屏蔽的关键词，按 Enter 添加…";
     input.setAttribute("aria-label", "新增屏蔽关键词");
     const draftChannels = { red: false, cdk: true, lottery: true };
-    const draftWrap = el13("div", "abr-draft-channels");
+    const draftWrap = el12("div", "abr-draft-channels");
     draftWrap.setAttribute("role", "group");
     draftWrap.setAttribute("aria-label", "新关键词默认屏蔽类型");
     const draftBtns = /* @__PURE__ */ new Map();
     for (const ch of CHANNELS) {
-      const btn = el13("button", "abr-pill abr-pill-draft");
+      const btn = el12("button", "abr-pill abr-pill-draft");
       btn.type = "button";
       btn.dataset.channel = ch.key;
       btn.dataset.active = String(draftChannels[ch.key]);
       btn.setAttribute("aria-pressed", String(draftChannels[ch.key]));
       btn.dataset.tip = `新关键词是否屏蔽${ch.full}`;
-      btn.append(channelIcon(ch.icon), el13("span", "abr-pill-text", ch.label));
+      btn.append(channelIcon(ch.icon), el12("span", "abr-pill-text", ch.label));
       btn.addEventListener("click", () => {
         if (disabled) return;
         draftChannels[ch.key] = !draftChannels[ch.key];
@@ -38373,26 +36599,26 @@ ${body}
       draftWrap.append(btn);
       draftBtns.set(ch.key, btn);
     }
-    const addDivider = el13("span", "abr-composer-sep");
+    const addDivider = el12("span", "abr-composer-sep");
     addDivider.setAttribute("aria-hidden", "true");
-    const addBtn = el13("button", "abr-add-btn");
+    const addBtn = el12("button", "abr-add-btn");
     addBtn.type = "button";
     addBtn.disabled = true;
-    addBtn.append(uiIcon("plus"), el13("span", "", "添加"));
+    addBtn.append(uiIcon("plus"), el12("span", "", "添加"));
     inputRow.append(inputIcon, input, draftWrap, addDivider, addBtn);
-    const feedback = el13("div", "abr-feedback");
+    const feedback = el12("div", "abr-feedback");
     feedback.hidden = true;
     feedback.setAttribute("role", "status");
-    const suggestions = el13("div", "abr-suggestions");
+    const suggestions = el12("div", "abr-suggestions");
     suggestions.hidden = true;
     composer.append(inputRow, feedback, suggestions);
-    const undoWrap = el13("div", "abr-undo-wrap");
-    const undoBar = el13("div", "abr-undo");
+    const undoWrap = el12("div", "abr-undo-wrap");
+    const undoBar = el12("div", "abr-undo");
     undoBar.hidden = true;
-    const undoText = el13("span", "abr-undo-text");
-    const undoAction = el13("button", "abr-undo-btn", "撤销");
+    const undoText = el12("span", "abr-undo-text");
+    const undoAction = el12("button", "abr-undo-btn", "撤销");
     undoAction.type = "button";
-    const undoClose = el13("button", "abr-undo-close");
+    const undoClose = el12("button", "abr-undo-close");
     undoClose.type = "button";
     undoClose.setAttribute("aria-label", "关闭撤销提示");
     undoClose.append(uiIcon("close"));
@@ -38406,18 +36632,18 @@ ${body}
       exitDuration: 135,
       origin: "top center"
     });
-    const listShell = el13("div", "abr-list-shell");
-    const listEl = el13("div", "abr-list");
+    const listShell = el12("div", "abr-list-shell");
+    const listEl = el12("div", "abr-list");
     listEl.setAttribute("role", "list");
-    const emptyEl = el13("div", "abr-empty");
+    const emptyEl = el12("div", "abr-empty");
     emptyEl.hidden = true;
-    const emptyIcon = el13("span", "abr-empty-icon");
+    const emptyIcon = el12("span", "abr-empty-icon");
     emptyIcon.setAttribute("aria-hidden", "true");
     emptyIcon.append(uiIcon("filter"));
     emptyEl.append(
       emptyIcon,
-      el13("strong", "abr-empty-title", "暂无屏蔽关键词"),
-      el13("span", "abr-empty-sub", "在上方输入关键词，可分别勾选是否屏蔽红包、CDK 或抽奖提醒。")
+      el12("strong", "abr-empty-title", "暂无屏蔽关键词"),
+      el12("span", "abr-empty-sub", "在上方输入关键词，可分别勾选是否屏蔽红包、CDK 或抽奖提醒。")
     );
     listShell.append(listEl, emptyEl);
     element3.append(bar, simWrap, composer, undoWrap, listShell);
@@ -38520,12 +36746,12 @@ ${body}
         return;
       }
       suggestions.hidden = false;
-      suggestions.append(el13("span", "abr-suggest-label", "常用推荐"));
+      suggestions.append(el12("span", "abr-suggest-label", "常用推荐"));
       for (const preset of missing) {
-        const chip = el13("button", "abr-suggest-chip");
+        const chip = el12("button", "abr-suggest-chip");
         chip.type = "button";
         chip.disabled = disabled;
-        chip.append(uiIcon("plus"), el13("span", "", preset.keyword));
+        chip.append(uiIcon("plus"), el12("span", "", preset.keyword));
         chip.dataset.tip = `一键添加「${preset.keyword}」（默认屏蔽 CDK 与抽奖）`;
         chip.addEventListener("click", () => {
           if (disabled) return;
@@ -38650,29 +36876,29 @@ ${body}
       entry.editInput.select();
     }
     function createRowNode(rule) {
-      const node = el13("div", "abr-rule");
+      const node = el12("div", "abr-rule");
       node.setAttribute("role", "listitem");
-      const left = el13("div", "abr-rule-left");
-      const keywordLabel = el13("label", "abr-keyword-label");
-      const keywordText = el13("span", "abr-keyword-text user-value", rule.keyword);
-      const keywordBtn = el13("button", "abr-keyword-btn");
+      const left = el12("div", "abr-rule-left");
+      const keywordLabel = el12("label", "abr-keyword-label");
+      const keywordText = el12("span", "abr-keyword-text user-value", rule.keyword);
+      const keywordBtn = el12("button", "abr-keyword-btn");
       keywordBtn.type = "button";
       keywordBtn.append(uiIcon("pencil"));
       keywordLabel.append(keywordText, keywordBtn);
-      const editInput = el13("input", "abr-edit-input");
+      const editInput = el12("input", "abr-edit-input");
       editInput.type = "text";
       editInput.maxLength = MAX_KEYWORD_LENGTH;
       editInput.hidden = true;
       editInput.setAttribute("aria-label", "修改屏蔽关键词");
-      const tags = el13("span", "abr-tags");
-      const defaultTag = el13("span", "abr-tag abr-tag-default", "默认");
-      const pausedTag = el13("span", "abr-tag abr-tag-paused", "已暂停");
-      const hitTag = el13("span", "abr-tag abr-tag-hit", "命中");
+      const tags = el12("span", "abr-tags");
+      const defaultTag = el12("span", "abr-tag abr-tag-default", "默认");
+      const pausedTag = el12("span", "abr-tag abr-tag-paused", "已暂停");
+      const hitTag = el12("span", "abr-tag abr-tag-hit", "命中");
       hitTag.hidden = true;
       tags.append(defaultTag, pausedTag, hitTag);
       left.append(keywordLabel, editInput, tags);
-      const right = el13("div", "abr-rule-right");
-      const pillsWrap = el13("div", "abr-pills");
+      const right = el12("div", "abr-rule-right");
+      const pillsWrap = el12("div", "abr-pills");
       pillsWrap.setAttribute("role", "group");
       pillsWrap.setAttribute("aria-label", "屏蔽提醒类型");
       const pills = /* @__PURE__ */ new Map();
@@ -38691,12 +36917,12 @@ ${body}
         rule
       };
       for (const ch of CHANNELS) {
-        const pill = el13("button", "abr-pill");
+        const pill = el12("button", "abr-pill");
         pill.type = "button";
         pill.dataset.channel = ch.key;
-        const dot = el13("span", "abr-pill-dot");
+        const dot = el12("span", "abr-pill-dot");
         dot.setAttribute("aria-hidden", "true");
-        pill.append(channelIcon(ch.icon), el13("span", "abr-pill-text", ch.label), dot);
+        pill.append(channelIcon(ch.icon), el12("span", "abr-pill-text", ch.label), dot);
         pill.addEventListener("click", () => {
           if (disabled) return;
           const key = entry.key;
@@ -38707,7 +36933,7 @@ ${body}
         pillsWrap.append(pill);
         pills.set(ch.key, pill);
       }
-      const delBtn = el13("button", "abr-del-btn");
+      const delBtn = el12("button", "abr-del-btn");
       delBtn.type = "button";
       delBtn.append(uiIcon("close"));
       delBtn.addEventListener("click", () => removeRule(entry.key));
@@ -39010,7 +37236,7 @@ ${body}
   var filter_editor_default = readAsset("src/features/red-packets/filter-editor.css");
 
   // src/features/red-packets/keywords-editor.js
-  function el14(tag, className, text) {
+  function el13(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -39033,51 +37259,51 @@ ${body}
     else setTimeout(clear, 300);
   }
   function createRedPacketKeywordsEditor({ onChange }) {
-    const element3 = el14("div", "rpk-editor");
-    const toolbar = el14("div", "rpk-toolbar");
-    const summary = el14("div", "rpk-summary");
-    const status = el14("span", "rpk-status");
-    const statusDot = el14("span", "rpk-status-dot");
+    const element3 = el13("div", "rpk-editor");
+    const toolbar = el13("div", "rpk-toolbar");
+    const summary = el13("div", "rpk-summary");
+    const status = el13("span", "rpk-status");
+    const statusDot = el13("span", "rpk-status-dot");
     statusDot.setAttribute("aria-hidden", "true");
-    const statusText = el14("span", "rpk-status-text", "开启提醒后生效");
+    const statusText = el13("span", "rpk-status-text", "开启提醒后生效");
     status.append(statusDot, statusText);
-    const count = el14("span", "rpk-count");
+    const count = el13("span", "rpk-count");
     summary.append(status, count);
-    const reset = el14("button", "rpk-reset");
+    const reset = el13("button", "rpk-reset");
     reset.type = "button";
     reset.dataset.tip = `恢复默认关键词（${DEFAULT_RED_PACKET_NOTICE_KEYWORDS.join("、")}）`;
-    const resetText = el14("span", "", "恢复默认");
+    const resetText = el13("span", "", "恢复默认");
     reset.append(uiIcon("refresh"), resetText);
     toolbar.append(summary, reset);
-    const composer = el14("div", "rpk-composer");
-    const inputRow = el14("div", "rpk-input-row");
-    const inputIcon = el14("span", "rpk-input-icon");
+    const composer = el13("div", "rpk-composer");
+    const inputRow = el13("div", "rpk-input-row");
+    const inputIcon = el13("span", "rpk-input-icon");
     inputIcon.setAttribute("aria-hidden", "true");
     inputIcon.append(uiIcon("search"));
-    const input = el14("input", "rpk-input");
+    const input = el13("input", "rpk-input");
     input.type = "text";
     input.maxLength = MAX_KEYWORD_LENGTH;
     input.placeholder = "输入关键词或域名，按 Enter 添加…";
     input.setAttribute("aria-label", "添加识别关键词");
-    const add = el14("button", "rpk-add");
+    const add = el13("button", "rpk-add");
     add.type = "button";
     add.disabled = true;
-    add.append(uiIcon("plus"), el14("span", "", "添加"));
+    add.append(uiIcon("plus"), el13("span", "", "添加"));
     inputRow.append(inputIcon, input, add);
     composer.append(inputRow);
-    const feedback = el14("div", "rpk-feedback");
+    const feedback = el13("div", "rpk-feedback");
     feedback.hidden = true;
     feedback.setAttribute("role", "status");
-    const list = el14("div", "rpk-list");
+    const list = el13("div", "rpk-list");
     list.setAttribute("role", "list");
-    const empty = el14("div", "rpk-empty");
-    const emptyIcon = el14("span", "rpk-empty-icon");
+    const empty = el13("div", "rpk-empty");
+    const emptyIcon = el13("span", "rpk-empty-icon");
     emptyIcon.setAttribute("aria-hidden", "true");
     emptyIcon.append(uiIcon("search"));
     empty.append(
       emptyIcon,
-      el14("strong", "rpk-empty-title", "暂无识别关键词"),
-      el14("span", "rpk-empty-help", "在上方输入词语或域名，命中新帖标题、正文或链接时就会提醒。")
+      el13("strong", "rpk-empty-title", "暂无识别关键词"),
+      el13("span", "rpk-empty-help", "在上方输入词语或域名，命中新帖标题、正文或链接时就会提醒。")
     );
     element3.append(toolbar, composer, feedback, list, empty);
     let current = cloneDefaultRedPacketNoticeKeywords();
@@ -39214,29 +37440,29 @@ ${body}
       entry.editInput.select();
     }
     function createChipNode(keyword) {
-      const node = el14("div", "rpk-chip");
+      const node = el13("div", "rpk-chip");
       node.setAttribute("role", "listitem");
       node.dataset.editing = "false";
-      const editLabel = el14("label", "rpk-edit-label");
-      const textEl = el14("span", "rpk-chip-text user-value", keyword);
-      const editBtn = el14("button", "rpk-edit");
+      const editLabel = el13("label", "rpk-edit-label");
+      const textEl = el13("span", "rpk-chip-text user-value", keyword);
+      const editBtn = el13("button", "rpk-edit");
       editBtn.type = "button";
       editBtn.append(uiIcon("pencil"));
       editLabel.append(textEl, editBtn);
-      const removeBtn = el14("button", "rpk-remove");
+      const removeBtn = el13("button", "rpk-remove");
       removeBtn.type = "button";
       removeBtn.append(uiIcon("close"));
-      const editBox = el14("div", "rpk-edit-box");
+      const editBox = el13("div", "rpk-edit-box");
       editBox.hidden = true;
-      const editInput = el14("input", "rpk-inline-input");
+      const editInput = el13("input", "rpk-inline-input");
       editInput.type = "text";
       editInput.maxLength = MAX_KEYWORD_LENGTH;
-      const confirmBtn = el14("button", "rpk-edit-btn rpk-edit-confirm");
+      const confirmBtn = el13("button", "rpk-edit-btn rpk-edit-confirm");
       confirmBtn.type = "button";
       confirmBtn.dataset.tip = "保存（Enter）";
       confirmBtn.setAttribute("aria-label", "保存修改");
       confirmBtn.append(uiIcon("check"));
-      const cancelBtn = el14("button", "rpk-edit-btn rpk-edit-cancel");
+      const cancelBtn = el13("button", "rpk-edit-btn rpk-edit-cancel");
       cancelBtn.type = "button";
       cancelBtn.dataset.tip = "取消（Esc）";
       cancelBtn.setAttribute("aria-label", "取消编辑");
@@ -39463,7 +37689,7 @@ ${body}
   var sameBlockedRedPacketTypes = forum["src/features/red-packets/packet-types.js"].sameBlockedRedPacketTypes;
 
   // src/features/red-packets/types-editor.js
-  function el15(tag, className, text) {
+  function el14(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
@@ -39486,53 +37712,53 @@ ${body}
     else setTimeout(clear, 300);
   }
   function createRedPacketBlockedTypesEditor({ onChange }) {
-    const element3 = el15("div", "rpt-editor");
-    const toolbar = el15("div", "rpt-toolbar");
-    const summary = el15("div", "rpt-summary");
-    const status = el15("span", "rpt-status");
-    const statusDot = el15("span", "rpt-status-dot");
+    const element3 = el14("div", "rpt-editor");
+    const toolbar = el14("div", "rpt-toolbar");
+    const summary = el14("div", "rpt-summary");
+    const status = el14("span", "rpt-status");
+    const statusDot = el14("span", "rpt-status-dot");
     statusDot.setAttribute("aria-hidden", "true");
-    const statusText = el15("span", "rpt-status-text", "开启提醒后生效");
+    const statusText = el14("span", "rpt-status-text", "开启提醒后生效");
     status.append(statusDot, statusText);
-    const count = el15("span", "rpt-count");
+    const count = el14("span", "rpt-count");
     summary.append(status, count);
-    const reset = el15("button", "rpt-reset");
+    const reset = el14("button", "rpt-reset");
     reset.type = "button";
     reset.dataset.tip = "恢复默认屏蔽玩法（拼一刀 / 砍价裂变）";
-    const resetText = el15("span", "", "恢复默认");
+    const resetText = el14("span", "", "恢复默认");
     reset.append(uiIcon("refresh"), resetText);
     toolbar.append(summary, reset);
-    const composer = el15("div", "rpt-composer");
-    const inputRow = el15("div", "rpt-input-row");
-    const inputIcon = el15("span", "rpt-input-icon");
+    const composer = el14("div", "rpt-composer");
+    const inputRow = el14("div", "rpt-input-row");
+    const inputIcon = el14("span", "rpt-input-icon");
     inputIcon.setAttribute("aria-hidden", "true");
     inputIcon.append(uiIcon("filter"));
-    const input = el15("input", "rpt-input");
+    const input = el14("input", "rpt-input");
     input.type = "text";
     input.maxLength = MAX_BLOCKED_RED_PACKET_TYPE_LENGTH;
     input.placeholder = "输入附带网页域名或玩法关键词，按 Enter 添加…";
     input.setAttribute("aria-label", "添加屏蔽玩法规则");
-    const add = el15("button", "rpt-add");
+    const add = el14("button", "rpt-add");
     add.type = "button";
     add.disabled = true;
-    add.append(uiIcon("plus"), el15("span", "", "添加"));
+    add.append(uiIcon("plus"), el14("span", "", "添加"));
     inputRow.append(inputIcon, input, add);
     composer.append(inputRow);
-    const feedback = el15("div", "rpt-feedback");
+    const feedback = el14("div", "rpt-feedback");
     feedback.hidden = true;
     feedback.setAttribute("role", "status");
-    const presetsRow = el15("div", "rpt-presets");
+    const presetsRow = el14("div", "rpt-presets");
     presetsRow.hidden = true;
-    const list = el15("div", "rpt-list");
+    const list = el14("div", "rpt-list");
     list.setAttribute("role", "list");
-    const empty = el15("div", "rpt-empty");
-    const emptyIcon = el15("span", "rpt-empty-icon");
+    const empty = el14("div", "rpt-empty");
+    const emptyIcon = el14("span", "rpt-empty-icon");
     emptyIcon.setAttribute("aria-hidden", "true");
     emptyIcon.append(uiIcon("filter"));
     empty.append(
       emptyIcon,
-      el15("strong", "rpt-empty-title", "暂无屏蔽玩法"),
-      el15("span", "rpt-empty-help", "可点击内置预设或输入附带网页域名（如 fission.lafi.sh）、玩法关键词，命中时自动跳过。")
+      el14("strong", "rpt-empty-title", "暂无屏蔽玩法"),
+      el14("span", "rpt-empty-help", "可点击内置预设或输入附带网页域名（如 fission.lafi.sh）、玩法关键词，命中时自动跳过。")
     );
     element3.append(toolbar, composer, feedback, presetsRow, list, empty);
     let current = cloneDefaultBlockedRedPacketTypes();
@@ -39596,13 +37822,13 @@ ${body}
         return;
       }
       presetsRow.hidden = false;
-      presetsRow.append(el15("span", "rpt-presets-label", "内置预设"));
+      presetsRow.append(el14("span", "rpt-presets-label", "内置预设"));
       for (const preset of missing) {
-        const btn = el15("button", "rpt-preset-chip");
+        const btn = el14("button", "rpt-preset-chip");
         btn.type = "button";
         btn.disabled = disabled;
         btn.dataset.tip = `添加预设「${preset.label}」（${preset.summary}）`;
-        btn.append(uiIcon("plus"), el15("span", "", preset.label));
+        btn.append(uiIcon("plus"), el14("span", "", preset.label));
         btn.addEventListener("click", () => addEntry(preset.id));
         presetsRow.append(btn);
       }
@@ -39610,28 +37836,28 @@ ${body}
     function createItemNode(entry) {
       const preset = findRedPacketTypePreset(entry);
       const isCodeMode = !preset && (entry.toLowerCase() === "mode:code" || entry === "代码判定");
-      const node = el15("div", "rpt-item");
+      const node = el14("div", "rpt-item");
       node.setAttribute("role", "listitem");
       node.dataset.preset = String(Boolean(preset));
       if (isCodeMode) node.dataset.mode = "code";
-      const leading = el15("span", "rpt-item-icon");
+      const leading = el14("span", "rpt-item-icon");
       leading.setAttribute("aria-hidden", "true");
       leading.append(uiIcon(preset ? "redPacket" : isCodeMode ? "spark" : "filter"));
-      const body = el15("div", "rpt-item-body");
-      const head = el15("div", "rpt-item-head");
-      const title = el15("span", "rpt-item-title", preset ? preset.label : entry);
+      const body = el14("div", "rpt-item-body");
+      const head = el14("div", "rpt-item-head");
+      const title = el14("span", "rpt-item-title", preset ? preset.label : entry);
       if (!preset) title.classList.add("user-value");
       head.append(title);
       if (preset) {
-        head.append(el15("span", "rpt-badge", "预设"));
+        head.append(el14("span", "rpt-badge", "预设"));
       } else if (isCodeMode) {
-        head.append(el15("span", "rpt-badge rpt-badge-mode", "全部代码判定"));
+        head.append(el14("span", "rpt-badge rpt-badge-mode", "全部代码判定"));
       }
       body.append(head);
-      if (preset?.summary) body.append(el15("span", "rpt-item-sub", preset.summary));
-      const left = el15("div", "rpt-item-left");
+      if (preset?.summary) body.append(el14("span", "rpt-item-sub", preset.summary));
+      const left = el14("div", "rpt-item-left");
       left.append(leading, body);
-      const removeBtn = el15("button", "rpt-remove");
+      const removeBtn = el14("button", "rpt-remove");
       removeBtn.type = "button";
       removeBtn.disabled = disabled;
       const label = preset ? preset.label : entry;
@@ -39933,10 +38159,10 @@ ${body}
   // src/ui/action-editor.js
   function createRow(item, change, { actionIcon: actionIcon2, sourceFor, conditionsFor: conditionsFor2, conditionIcon: conditionIcon2, optionKey, optionTitle }) {
     const { id, label } = item;
-    const row = el3("li", "sa-item");
+    const row = el2("li", "sa-item");
     row.dataset.id = id;
-    const card = el3("div", "sa-card");
-    const grip = el3("button", "sa-grip");
+    const card = el2("div", "sa-card");
+    const grip = el2("button", "sa-grip");
     grip.type = "button";
     grip.setAttribute("role", "slider");
     grip.setAttribute("aria-orientation", "vertical");
@@ -39944,22 +38170,22 @@ ${body}
     grip.setAttribute("aria-valuemin", "1");
     grip.dataset.tip = "拖动排序，或按 ↑ ↓ 移动";
     grip.append(createSvgIcon("M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01", { className: "icon", strokeWidth: 3.5 }));
-    const icon = el3("span", "sa-glyph");
+    const icon = el2("span", "sa-glyph");
     icon.append(actionIcon2(id, item));
-    const name2 = el3("span", "sa-name", label);
+    const name2 = el2("span", "sa-name", label);
     name2.dataset.tip = label;
-    const source = el3("span", "sa-source");
+    const source = el2("span", "sa-source");
     const choices = conditionsFor2(id);
     const condition = choices && createDropdown(label + "的" + optionTitle, choices, "filter", conditionIcon2);
     condition?.addEventListener("change", () => change(id, { [optionKey]: condition.value }));
-    const eye = el3("button", "sa-eye");
+    const eye = el2("button", "sa-eye");
     eye.type = "button";
     eye.setAttribute("aria-label", "显示" + label);
     eye.append(uiIcon("eye"), createSvgIcon("M3 3l18 18", { className: "icon sa-slash", strokeWidth: 2 }));
     eye.addEventListener("click", () => change(id, { enabled: eye.getAttribute("aria-pressed") !== "true" }));
     card.append(grip, icon, name2, source);
     if (condition) card.append(condition, eye);
-    else card.append(el3("span", "sa-automatic", "按需显示"));
+    else card.append(el2("span", "sa-automatic", "按需显示"));
     row.append(card);
     function sync(item2, index, count) {
       grip.setAttribute("aria-valuenow", index + 1);
@@ -39981,7 +38207,7 @@ ${body}
   }
   function createActionEditor(options) {
     const { onChange, createPreview: createPreview3, itemsFor } = options;
-    const element3 = el3("fieldset", "sa-editor");
+    const element3 = el2("fieldset", "sa-editor");
     const rows = /* @__PURE__ */ new Map();
     const preview = createPreview3((id) => {
       const { grip, row } = rows.get(id);
@@ -39989,7 +38215,7 @@ ${body}
       revealRow(row);
       springSurface(row.querySelector(".sa-glyph"), {}, { from: { scale: 0.72 }, preset: "pop", reset: true });
     });
-    const list = el3("ol", "sa-list");
+    const list = el2("ol", "sa-list");
     list.addEventListener("focusin", (event) => preview.highlight(event.target.closest("li").dataset.id));
     list.addEventListener("focusout", () => preview.highlight(null));
     element3.append(preview.element, list);
@@ -40069,22 +38295,22 @@ ${body}
     ["Base64", "5L2g5aW9"]
   ];
   function createPreview(locate) {
-    const element3 = el3("div", "sa-preview");
-    const head = el3("div", "sa-head");
-    const caption = el3("span", "sa-caption");
+    const element3 = el2("div", "sa-preview");
+    const head = el2("div", "sa-head");
+    const caption = el2("span", "sa-caption");
     caption.append(uiIcon("cursor"), "菜单预览");
-    const tabs = el3("div", "sa-samples");
+    const tabs = el2("div", "sa-samples");
     tabs.setAttribute("role", "radiogroup");
     tabs.setAttribute("aria-label", "选择预览示例");
-    const thumb = el3("span", "sa-thumb");
+    const thumb = el2("span", "sa-thumb");
     tabs.append(thumb);
     head.append(caption, tabs);
-    const menu2 = el3("div", "sa-menu");
+    const menu2 = el2("div", "sa-menu");
     menu2.setAttribute("role", "group");
     menu2.setAttribute("aria-label", "菜单预览，点击操作可定位到对应设置");
-    const empty = el3("span", "sa-empty", "当前示例没有可显示的操作");
-    const sample = el3("span", "sa-sample");
-    const selection = el3("div", "sa-selection");
+    const empty = el2("span", "sa-empty", "当前示例没有可显示的操作");
+    const sample = el2("span", "sa-sample");
+    const selection = el2("div", "sa-selection");
     selection.append(sample);
     element3.append(head, menu2, empty, selection);
     let items = [], context, activeId;
@@ -40099,8 +38325,8 @@ ${body}
       }
     }
     samples.forEach(([label], index) => {
-      const tab = el3("label");
-      const radio = el3("input");
+      const tab = el2("label");
+      const radio = el2("input");
       radio.type = "radio";
       radio.name = "sa-sample";
       radio.checked = index === samples.length - 1;
@@ -40115,14 +38341,14 @@ ${body}
       const nodes = visible.map(({ id, label }) => {
         const existing = current.get(id);
         if (existing?.textContent === label) return existing;
-        const node = el3("button", "sa-command");
+        const node = el2("button", "sa-command");
         node.type = "button";
         node.dataset.action = id;
         node.toggleAttribute("data-active", activeId === id);
         node.dataset.tip = "定位到「" + label + "」";
         node.setAttribute("aria-label", node.dataset.tip);
         node.addEventListener("click", () => locate(id));
-        node.append(actionIcon(id), el3("span", "", label));
+        node.append(actionIcon(id), el2("span", "", label));
         return node;
       });
       const initial = !items.length;
@@ -40167,15 +38393,15 @@ ${body}
 
   // src/features/post-actions/editor.js
   function createPreview2(locate) {
-    const element3 = el3("div", "sa-preview pa-preview");
-    const head = el3("div", "sa-head");
-    const title = el3("span", "sa-caption");
+    const element3 = el2("div", "sa-preview pa-preview");
+    const head = el2("div", "sa-head");
+    const title = el2("span", "sa-caption");
     title.append(uiIcon("eye"), "布局预览");
-    head.append(title, el3("span", "pa-note", "实际按钮按楼层权限和功能开关显示"));
-    const bar = el3("div", "pa-bar");
-    const details = el3("div", "pa-details");
+    head.append(title, el2("span", "pa-note", "实际按钮按楼层权限和功能开关显示"));
+    const bar = el2("div", "pa-bar");
+    const details = el2("div", "pa-details");
     bar.hidden = true;
-    const empty = el3("span", "sa-empty", "没有可显示的按钮");
+    const empty = el2("span", "sa-empty", "没有可显示的按钮");
     element3.append(head, bar, details, empty);
     const popup = createMorePopup();
     function toggle(event) {
@@ -40184,7 +38410,7 @@ ${body}
       else popup.open(anchor, [...details.children], event.detail === 0);
     }
     function command({ id, icon, label }) {
-      const button3 = el3("button", "sa-command");
+      const button3 = el2("button", "sa-command");
       button3.type = "button";
       button3.dataset.action = id;
       if (id === "more") button3.setAttribute("aria-expanded", "false");
@@ -40194,7 +38420,7 @@ ${body}
         popup.close();
         locate(id);
       });
-      button3.append(uiIcon(icon), el3("span", "", label));
+      button3.append(uiIcon(icon), el2("span", "", label));
       return button3;
     }
     function update(items) {
@@ -40297,35 +38523,35 @@ ${body}
   var forumFlairIcons = forum["src/features/user-styles/forum-icons.js"].forumFlairIcons;
 
   // src/features/user-styles/editor.js
-  function el16(tag, className, text) {
+  function el15(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== void 0) node.textContent = text;
     return node;
   }
   function presetSwatch(preset) {
-    const swatch = el16("span", "style-swatch");
+    const swatch = el15("span", "style-swatch");
     swatch.setAttribute("aria-hidden", "true");
-    const avatar = el16("span", "ldt-preview-avatar", "LD");
+    const avatar = el15("span", "ldt-preview-avatar", "LD");
     avatar.dataset.ldtStyle = preset.id;
     avatar.dataset.ldtAvatarShape = "preset";
-    const copy = el16("span", "style-swatch-copy");
-    const name2 = el16("span", "", "Linux DO");
+    const copy = el15("span", "style-swatch-copy");
+    const name2 = el15("span", "", "Linux DO");
     name2.dataset.ldtStyle = preset.id;
     name2.dataset.ldtPart = "name";
-    copy.append(name2, el16("span", "style-swatch-line"));
+    copy.append(name2, el15("span", "style-swatch-line"));
     swatch.append(avatar, copy);
     return swatch;
   }
   function createUserStyleEditor({ onChange }) {
-    const root = el16("div", "style-editor");
+    const root = el15("div", "style-editor");
     let settings, selected = styledUsernames[0].toLowerCase();
     let catalogue = [...new Map([...referenceBadges, ...doroDefaultBadges].map((badge2) => [badge2.id, badge2])).values()];
     let chosen = [], request, disposed = false, disabled = false;
     const dirty = /* @__PURE__ */ new Set();
-    const previewPanel = el16("div", "style-preview-panel");
-    const userLabel = el16("label", "style-field style-preview-user");
-    userLabel.append(el16("span", "", "预览成员"));
+    const previewPanel = el15("div", "style-preview-panel");
+    const userLabel = el15("label", "style-field style-preview-user");
+    userLabel.append(el15("span", "", "预览成员"));
     const user = createDropdown(
       "选择装扮用户",
       styledUsernames.map((name2) => [name2.toLowerCase(), name2]),
@@ -40333,31 +38559,31 @@ ${body}
       (key) => rosterButtons.get(key).mini.cloneNode(true)
     );
     userLabel.append(user);
-    const roster = el16("div", "style-roster");
+    const roster = el15("div", "style-roster");
     roster.setAttribute("role", "listbox");
     roster.setAttribute("aria-label", "快速切换装扮成员");
     const rosterButtons = /* @__PURE__ */ new Map();
     for (const name2 of styledUsernames) {
       const key = name2.toLowerCase();
-      const chip = el16("button", "style-roster-chip");
+      const chip = el15("button", "style-roster-chip");
       chip.type = "button";
       chip.dataset.user = key;
       chip.setAttribute("role", "option");
-      const mini = el16("span", "ldt-preview-avatar style-roster-avatar", name2.slice(0, 1).toUpperCase());
+      const mini = el15("span", "ldt-preview-avatar style-roster-avatar", name2.slice(0, 1).toUpperCase());
       mini.dataset.ldtAvatarShape = "circle";
-      const statusDot = el16("span", "style-roster-dot");
-      chip.append(mini, el16("span", "style-roster-name", name2), statusDot);
+      const statusDot = el15("span", "style-roster-dot");
+      chip.append(mini, el15("span", "style-roster-name", name2), statusDot);
       chip.addEventListener("click", () => selectUser(key));
       roster.append(chip);
       rosterButtons.set(key, { chip, mini });
     }
-    const preview = el16("div", "style-live-preview");
-    const previewStatus = el16("p", "style-caption");
-    const form = el16("div", "style-fields");
+    const preview = el15("div", "style-live-preview");
+    const previewStatus = el15("p", "style-caption");
+    const form = el15("div", "style-fields");
     function field(label, name2, type, limit) {
-      const wrapper = el16("label", "style-field");
-      wrapper.append(el16("span", "style-field-label", label));
-      const input = typeof type === "string" ? el16("input") : type;
+      const wrapper = el15("label", "style-field");
+      wrapper.append(el15("span", "style-field-label", label));
+      const input = typeof type === "string" ? el15("input") : type;
       input.dataset.profileField = name2;
       if (typeof type === "string") input.type = type;
       if (limit) input.maxLength = limit;
@@ -40391,41 +38617,41 @@ ${body}
     const titleGlow = field("称号流光特效", "titleGlow", "checkbox");
     const badge = field("头像角标文案", "badge", "text", 16);
     badge.placeholder = "例如 admins，留空沿用原角标";
-    const iconPicker = el16("fieldset", "style-icon-picker");
-    iconPicker.append(el16("legend", "", "头像角标图标"));
-    const iconTools = el16("div", "style-icon-tools");
-    const iconSearch = el16("input", "style-icon-search");
+    const iconPicker = el15("fieldset", "style-icon-picker");
+    iconPicker.append(el15("legend", "", "头像角标图标"));
+    const iconTools = el15("div", "style-icon-tools");
+    const iconSearch = el15("input", "style-icon-search");
     iconSearch.type = "search";
     iconSearch.placeholder = "筛选图标，例如 battery…";
     iconSearch.setAttribute("aria-label", "搜索论坛图标");
-    const refreshIcons = el16("button", "style-refresh-icons", "刷新图标");
+    const refreshIcons = el15("button", "style-refresh-icons", "刷新图标");
     refreshIcons.type = "button";
     iconTools.append(clearableSearch(iconSearch), refreshIcons);
     const badgeIcon = createDropdown("头像角标图标", [], "spark", forumIcon);
     badgeIcon.dataset.profileField = "badgeIcon";
-    const iconStatus = el16("p", "style-caption");
+    const iconStatus = el15("p", "style-caption");
     iconStatus.setAttribute("role", "status");
     iconPicker.append(iconTools, badgeIcon, iconStatus);
     form.append(iconPicker);
     const shield = field("显示原版盾牌", "shield", "checkbox");
-    const medals = el16("fieldset", "style-medals");
-    const medalLegend = el16("legend");
-    const medalCount = el16("span", "style-medal-count", "0 / 6");
-    medalLegend.append(el16("span", "", "论坛勋章"), medalCount);
-    const medalTools = el16("div", "style-medal-tools");
-    const search2 = el16("input", "style-badge-search");
+    const medals = el15("fieldset", "style-medals");
+    const medalLegend = el15("legend");
+    const medalCount = el15("span", "style-medal-count", "0 / 6");
+    medalLegend.append(el15("span", "", "论坛勋章"), medalCount);
+    const medalTools = el15("div", "style-medal-tools");
+    const search2 = el15("input", "style-badge-search");
     search2.type = "search";
     search2.placeholder = "筛选勋章名称…";
     search2.setAttribute("aria-label", "搜索论坛勋章");
-    const load = el16("button", "style-load-badges", "加载全部勋章");
+    const load = el15("button", "style-load-badges", "加载全部勋章");
     load.type = "button";
     medalTools.append(clearableSearch(search2), load);
-    const badgeStatus = el16("p", "style-caption", "点选佩戴，也可加载论坛全部勋章。");
+    const badgeStatus = el15("p", "style-caption", "点选佩戴，也可加载论坛全部勋章。");
     badgeStatus.setAttribute("role", "status");
-    const options = el16("div", "style-badge-options");
+    const options = el15("div", "style-badge-options");
     medals.append(medalLegend, medalTools, badgeStatus, options);
-    const footerBar = el16("div", "style-editor-footer");
-    const reset = el16("button", "style-reset", "恢复此人默认");
+    const footerBar = el15("div", "style-editor-footer");
+    const reset = el15("button", "style-reset", "恢复此人默认");
     reset.type = "button";
     footerBar.append(reset);
     previewPanel.append(userLabel, preview, previewStatus);
@@ -40485,12 +38711,12 @@ ${body}
         medalItems.clear();
         const fragment = document.createDocumentFragment();
         for (const medal of entries.values()) {
-          const label = el16("label", "style-medal-option");
-          const input = el16("input");
+          const label = el15("label", "style-medal-option");
+          const input = el15("input");
           input.type = "checkbox";
           input.value = String(medal.id);
           input.dataset.medal = medal.id;
-          label.append(input, forumBadgeVisual(medal), el16("span", "", medal.name));
+          label.append(input, forumBadgeVisual(medal), el15("span", "", medal.name));
           input.addEventListener("change", () => {
             chosen = input.checked ? [...chosen, medal].slice(0, 6) : chosen.filter((item) => item.id !== medal.id);
             save({ medals: chosen });
@@ -40533,25 +38759,25 @@ ${body}
       if (!settings) return;
       const profile = currentDraft();
       const name2 = styledUsernames.find((name3) => name3.toLowerCase() === selected);
-      const row = el16("div", "style-preview-person");
-      const avatar = el16("span", "ldt-preview-avatar", name2.slice(0, 2).toUpperCase());
+      const row = el15("div", "style-preview-person");
+      const avatar = el15("span", "ldt-preview-avatar", name2.slice(0, 2).toUpperCase());
       avatar.dataset.ldtStyle = profile.preset;
       avatar.dataset.ldtAvatarShape = profile.avatarShape;
       avatar.dataset.ldtHasHalo = "";
-      const avatarHost = el16("span", "style-preview-avatar-host");
+      const avatarHost = el15("span", "style-preview-avatar-host");
       avatarHost.append(avatar, createAvatarHalo(profile, settings.userStyleMotion));
       if (profile.badge) avatarHost.append(createAvatarFlair(profile));
-      const names = el16("div", "style-preview-names");
-      const username = el16("strong", "", name2);
+      const names = el15("div", "style-preview-names");
+      const username = el15("strong", "", name2);
       username.dataset.ldtStyle = profile.preset;
       username.dataset.ldtPart = "name";
       names.append(username, createUserDecoration(profile));
       row.append(avatarHost, names);
-      const compact = el16("div", "style-preview-compact");
+      const compact = el15("div", "style-preview-compact");
       for (const [label, size] of [["Boost", 20], ["频繁发帖人", 24], ["右上角", 28], ["聊天 · 在线", 28]]) {
-        const sample = el16("span");
+        const sample = el15("span");
         sample.dataset.tip = label;
-        const icon = el16("span", "ldt-preview-avatar", name2.slice(0, 1).toUpperCase());
+        const icon = el15("span", "ldt-preview-avatar", name2.slice(0, 1).toUpperCase());
         icon.dataset.ldtStyle = profile.preset;
         icon.dataset.ldtAvatarShape = profile.avatarShape;
         if (label === "Boost") {
@@ -40560,13 +38786,13 @@ ${body}
         }
         icon.style.width = icon.style.height = size + "px";
         if (label === "聊天 · 在线") {
-          const host2 = el16("span", "style-preview-chat-avatar");
+          const host2 = el15("span", "style-preview-chat-avatar");
           host2.dataset.ldtChatPresence = "";
           icon.dataset.ldtChatGlow = String(settings.userStyleChatGlow);
           host2.append(icon, createChatPresence());
           sample.append(host2);
         } else sample.append(icon);
-        sample.append(el16("span", "style-preview-context", label));
+        sample.append(el15("span", "style-preview-context", label));
         compact.append(sample);
       }
       preview.replaceChildren(row, compact);
@@ -40678,19 +38904,19 @@ ${body}
 
   // src/features/clean-mode/preview.js
   function block(className, ...children) {
-    const node = el3("div", className);
+    const node = el2("div", className);
     node.append(...children);
     return node;
   }
   function part(key, className, ...children) {
-    const node = el3("button", className);
+    const node = el2("button", className);
     node.type = "button";
     node.dataset.cleanKey = key;
     node.append(...children);
     return node;
   }
   function portraits() {
-    return ["sunset", "lake", "dusk"].map((tone) => el3("span", "cm-land " + tone));
+    return ["sunset", "lake", "dusk"].map((tone) => el2("span", "cm-land " + tone));
   }
   function feed() {
     const items = [
@@ -40708,9 +38934,9 @@ ${body}
       const avatars = portraits();
       const meta = block(
         "cm-meta",
-        el3("span", "cm-category", category),
+        el2("span", "cm-category", category),
         part("cleanHideTopicListTags", "cm-tag", tag),
-        el3("span", "cm-time", time)
+        el2("span", "cm-time", time)
       );
       const posters = part("cleanFeedAvatars", "cm-posters", ...avatars.slice(index), ...avatars.slice(0, index));
       const topic = block("cm-topic", heading, posters, meta);
@@ -40727,7 +38953,7 @@ ${body}
       const badge = createSvgIcon("M8 13 6 22l6-3 6 3-2-9M19 8a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z", { className: "icon" });
       const names = block(
         "cm-names",
-        el3("b", "", self ? "我" : "青岚"),
+        el2("b", "", self ? "我" : "青岚"),
         part("cleanPostIdentity", "cm-shield", uiIcon("drafts")),
         part("cleanHideSecondaryName", "cm-alias", self ? "@ember" : "@mist"),
         part("cleanPostStatus", "cm-status", self ? "☕" : "🌱")
@@ -40756,8 +38982,8 @@ ${body}
         part("cleanPostSignatures", "cm-land " + (self ? "sunset" : "dusk")),
         part("cleanHideTextSignatures", "cm-sign-text", self ? "在路上，慢慢拍。" : "山高，水远，风轻。")
       );
-      const author = block("cm-author", el3("span", "cm-land " + (self ? "sunset" : "lake")), self ? "我" : "青岚");
-      const post = block("cm-post", author, self ? block("cm-copy", el3("b", "cm-mention", "@青岚"), part("cleanHideMentionStatus", "cm-status", "🌱"), " 这张在哪儿拍的？") : block("cm-copy", "沿着山脊走到观景台就能看到。"), signature);
+      const author = block("cm-author", el2("span", "cm-land " + (self ? "sunset" : "lake")), self ? "我" : "青岚");
+      const post = block("cm-post", author, self ? block("cm-copy", el2("b", "cm-mention", "@青岚"), part("cleanHideMentionStatus", "cm-status", "🌱"), " 这张在哪儿拍的？") : block("cm-copy", "沿着山脊走到观景台就能看到。"), signature);
       if (self) {
         post.dataset.self = "";
         post.append(part("cleanHideTopicMap", "cm-map", block("cm-faces", ...portraits()), "18 回复 · 2.4k 浏览"));
@@ -40767,7 +38993,7 @@ ${body}
     posts.append(part(
       "cleanHideSuggestedTopics",
       "cm-suggested",
-      el3("b", "", "推荐话题"),
+      el2("b", "", "推荐话题"),
       block("cm-link", "周末去哪里看日落？", uiIcon("arrow"))
     ));
     return posts;
@@ -40798,18 +39024,18 @@ ${body}
         labels.set(key, title);
       }
     }
-    const thumb = el3("span", "cm-thumb");
+    const thumb = el2("span", "cm-thumb");
     const tabs = block("cm-tabs", thumb);
     tabs.setAttribute("role", "radiogroup");
     tabs.setAttribute("aria-label", "简洁模式预览场景");
     const mode = part("cleanModeEnabled", "cm-mode");
-    const compare = el3("button", "cm-compare");
+    const compare = el2("button", "cm-compare");
     compare.type = "button";
-    const compareLabel = el3("span");
+    const compareLabel = el2("span");
     compare.append(uiIcon("compare"), compareLabel);
     const paper = block("cm-paper");
     const hidden2 = block("cm-hidden");
-    const hint = el3("span");
+    const hint = el2("span");
     const guide = block("cm-guide", uiIcon("cursor"), hint);
     const board = block("cm-board", block("cm-bar", mode, compare), paper, hidden2, guide);
     const element3 = block("cm-preview", tabs, board);
@@ -40845,7 +39071,7 @@ ${body}
         const keys = new Set(Array.from(removed, (node) => node.dataset.cleanKey));
         for (const node of parts) if (!node.hidden) keys.delete(node.dataset.cleanKey);
         hidden2.hidden = !keys.size;
-        hidden2.replaceChildren(el3("span", "", "已隐藏"), ...Array.from(keys, (key) => part(key, "cm-chip", labels.get(key).replace(/^(隐藏|连同)/, "").replace(/(显示|隐藏)$/, ""))));
+        hidden2.replaceChildren(el2("span", "", "已隐藏"), ...Array.from(keys, (key) => part(key, "cm-chip", labels.get(key).replace(/^(隐藏|连同)/, "").replace(/(显示|隐藏)$/, ""))));
         for (const node of board.querySelectorAll("[data-clean-key]")) {
           node.dataset.tip = "定位到「" + labels.get(node.dataset.cleanKey) + "」";
           node.setAttribute("aria-label", [node.textContent, node.dataset.tip].filter(Boolean).join("，"));
@@ -40874,8 +39100,8 @@ ${body}
       }
     }
     for (const [id, [name2]] of Object.entries(scenes)) {
-      const label = el3("label");
-      const radio = el3("input");
+      const label = el2("label");
+      const radio = el2("input");
       radio.type = "radio";
       radio.name = "clean-preview";
       radio.value = id;
@@ -41016,30 +39242,30 @@ ${body}
     }
   }) {
     let resetConfirmTimer = 0;
-    const container = el3("section", "setting-group" + (sectionTitle ? " result-group" : ""));
+    const container = el2("section", "setting-group" + (sectionTitle ? " result-group" : ""));
     container.id = "group-" + SETTINGS_IO_GROUP.id;
-    const header = el3("div", "group-heading");
-    const iconBadge = el3("span", "group-icon");
+    const header = el2("div", "group-heading");
+    const iconBadge = el2("span", "group-icon");
     iconBadge.append(uiIcon(SETTINGS_IO_GROUP.icon));
-    const heading = el3("h3");
+    const heading = el2("h3");
     setHighlightedText2(heading, sectionTitle ? `${sectionTitle} / ${SETTINGS_IO_GROUP.title}` : SETTINGS_IO_GROUP.title, highlightTerms);
     heading.id = "group-title-" + SETTINGS_IO_GROUP.id;
     heading.tabIndex = -1;
     container.setAttribute("aria-labelledby", heading.id);
-    header.append(iconBadge, heading, el3("span", "group-rule"), el3("span", "group-count", "02"));
-    const body = el3("div", "group-body");
-    const transferRow = el3("div", "row io-row");
-    const transferLabel = el3("div", "row-label");
-    const transferTitle = el3("span", "row-title");
-    const transferHelp = el3("span", "row-help");
+    header.append(iconBadge, heading, el2("span", "group-rule"), el2("span", "group-count", "02"));
+    const body = el2("div", "group-body");
+    const transferRow = el2("div", "row io-row");
+    const transferLabel = el2("div", "row-label");
+    const transferTitle = el2("span", "row-title");
+    const transferHelp = el2("span", "row-help");
     setHighlightedText2(transferTitle, "导出与导入配置", highlightTerms);
     setHighlightedText2(transferHelp, "将当前全部设置导出为 JSON 备份文件，或从本地备份恢复。", highlightTerms);
     transferLabel.append(transferTitle, transferHelp);
-    const transferActions = el3("div", "io-actions");
-    const exportBtn = el3("button", "io-btn");
+    const transferActions = el2("div", "io-actions");
+    const exportBtn = el2("button", "io-btn");
     exportBtn.type = "button";
     exportBtn.dataset.tip = "导出当前设置为 JSON 备份";
-    exportBtn.append(uiIcon("download"), el3("span", "", "导出配置"));
+    exportBtn.append(uiIcon("download"), el2("span", "", "导出配置"));
     exportBtn.addEventListener("click", () => {
       try {
         const payload = JSON.stringify({
@@ -41050,7 +39276,7 @@ ${body}
         }, null, 2);
         const blob = new Blob([payload], { type: "application/json" });
         const url = URL.createObjectURL(blob);
-        const link = el3("a");
+        const link = el2("a");
         link.href = url;
         link.download = `ld-tweaks-settings-v${version2}.json`;
         link.click();
@@ -41060,7 +39286,7 @@ ${body}
         setSaveState("导出失败，请重试", { error: true });
       }
     });
-    const importInput = el3("input");
+    const importInput = el2("input");
     importInput.type = "file";
     importInput.accept = "application/json,.json";
     importInput.hidden = true;
@@ -41085,25 +39311,25 @@ ${body}
         setSaveState("导入失败：无效的配置文件", { error: true });
       }
     });
-    const importBtn = el3("button", "io-btn");
+    const importBtn = el2("button", "io-btn");
     importBtn.type = "button";
     importBtn.dataset.tip = "从 JSON 备份文件导入设置";
-    importBtn.append(uiIcon("upload"), el3("span", "", "导入配置"));
+    importBtn.append(uiIcon("upload"), el2("span", "", "导入配置"));
     importBtn.addEventListener("click", () => importInput.click());
     transferActions.append(exportBtn, importBtn, importInput);
     transferRow.append(transferLabel, transferActions);
-    const resetRow = el3("div", "row io-row");
-    const resetLabel = el3("div", "row-label");
-    const resetTitle = el3("span", "row-title");
-    const resetHelp = el3("span", "row-help");
+    const resetRow = el2("div", "row io-row");
+    const resetLabel = el2("div", "row-label");
+    const resetTitle = el2("span", "row-title");
+    const resetHelp = el2("span", "row-help");
     setHighlightedText2(resetTitle, "重置默认设置", highlightTerms);
     setHighlightedText2(resetHelp, "将所有插件选项还原为初始默认值，操作不可撤销。", highlightTerms);
     resetLabel.append(resetTitle, resetHelp);
-    const resetActions = el3("div", "io-actions");
-    const resetBtn = el3("button", "io-btn io-btn--danger");
+    const resetActions = el2("div", "io-actions");
+    const resetBtn = el2("button", "io-btn io-btn--danger");
     resetBtn.type = "button";
     resetBtn.dataset.tip = "恢复全部设置为默认值";
-    const resetText = el3("span", "", "重置默认");
+    const resetText = el2("span", "", "重置默认");
     resetBtn.append(uiIcon("refresh"), resetText);
     const clearResetConfirm = () => {
       clearTimeout(resetConfirmTimer);
@@ -41409,7 +39635,7 @@ ${body}
     node.replaceChildren();
     for (let i = 0; i < parts.length; i++) {
       if (!parts[i]) continue;
-      if (i % 2 === 1) node.append(el3("mark", "search-hit", parts[i]));
+      if (i % 2 === 1) node.append(el2("mark", "search-hit", parts[i]));
       else node.append(document.createTextNode(parts[i]));
     }
   }
@@ -41465,7 +39691,7 @@ ${body}
     function ensureHost({ full = false } = {}) {
       if (!shadow) {
         ensureSectionMoodProperty();
-        host2 = el3("div");
+        host2 = el2("div");
         host2.id = "ld-tweaks-host";
         shadow = host2.attachShadow({ mode: "open" });
         hostStyleEl = applyShadowStyles(shadow, [tokens_default, toast_default]);
@@ -41542,15 +39768,15 @@ ${body}
       return editor;
     }
     function makeControl(config, highlightTerms = null, childDepth = 0) {
-      const row = el3("div", "row " + config.type + (config.featured ? " feature" : ""));
+      const row = el2("div", "row " + config.type + (config.featured ? " feature" : ""));
       row.dataset.row = config.key;
       if (childDepth > 0) {
         row.dataset.child = "true";
         if (childDepth > 1) row.dataset.childDepth = String(Math.min(childDepth, 3));
       }
-      const label = el3("div", "row-label");
-      const title = el3("span", "row-title");
-      const help = el3("span", "row-help");
+      const label = el2("div", "row-label");
+      const title = el2("span", "row-title");
+      const help = el2("span", "row-help");
       setHighlightedText(title, config.title, highlightTerms);
       setHighlightedText(help, config.help, highlightTerms);
       title.id = "title-" + config.key;
@@ -41563,10 +39789,10 @@ ${body}
         control = customEditor.element;
         control.setAttribute("role", "group");
       } else if (config.type === "switch") {
-        control = el3("button", "toggle");
+        control = el2("button", "toggle");
         control.type = "button";
         control.setAttribute("role", "switch");
-        const knob = el3("span", "toggle-knob");
+        const knob = el2("span", "toggle-knob");
         knob.append(uiIcon("check"));
         control.append(knob);
         control.addEventListener("click", () => changeSetting(config.key, !settingsStore.value[config.key]));
@@ -41577,7 +39803,7 @@ ${body}
         control.addEventListener("change", () => changeSetting(config.key, control.value));
       } else if (config.type === "number") {
         const effectiveMin = () => typeof config.minWhen === "function" ? config.minWhen(settingsStore.value) : config.min;
-        control = el3("input", "number-input");
+        control = el2("input", "number-input");
         control.type = "number";
         control.min = effectiveMin();
         control.max = config.max;
@@ -41615,16 +39841,16 @@ ${body}
       } else {
         const palette2 = config.type === "palette";
         const styles = config.type === "style-preset";
-        control = el3("div", styles ? "style-presets" : palette2 ? "previews" : "choices");
+        control = el2("div", styles ? "style-presets" : palette2 ? "previews" : "choices");
         control.setAttribute("role", "radiogroup");
         if (!styles && !palette2) {
-          const thumb = el3("span", "choice-thumb");
+          const thumb = el2("span", "choice-thumb");
           thumb.setAttribute("aria-hidden", "true");
           control.append(thumb);
         }
         for (const [id, name2] of config.choices) {
-          const pick = el3("label", styles ? "pick style-pick" : palette2 ? "pick preview" : "pick");
-          const radio = el3("input");
+          const pick = el2("label", styles ? "pick style-pick" : palette2 ? "pick preview" : "pick");
+          const radio = el2("input");
           radio.type = "radio";
           radio.name = "ld-tweaks-" + config.key;
           radio.value = id;
@@ -41634,30 +39860,30 @@ ${body}
           pick.append(radio);
           if (styles) {
             const preset = userStylePresets.find((preset2) => preset2.id === id);
-            const strong = el3("strong");
-            const small = el3("small");
+            const strong = el2("strong");
+            const small = el2("small");
             setHighlightedText(strong, name2, highlightTerms);
             setHighlightedText(small, preset.description, highlightTerms);
             pick.append(presetSwatch(preset), strong, small);
           } else if (palette2) {
-            const swatch = el3("span", "swatch " + id);
+            const swatch = el2("span", "swatch " + id);
             swatch.setAttribute("aria-hidden", "true");
-            const miniature = el3("span", "mini-window");
-            const miniRail = el3("span", "mini-rail");
-            miniRail.append(el3("i"), el3("i"), el3("i"));
-            const miniMain = el3("span", "mini-main");
-            miniMain.append(el3("i"), el3("i"), el3("i"));
+            const miniature = el2("span", "mini-window");
+            const miniRail = el2("span", "mini-rail");
+            miniRail.append(el2("i"), el2("i"), el2("i"));
+            const miniMain = el2("span", "mini-main");
+            miniMain.append(el2("i"), el2("i"), el2("i"));
             miniature.append(miniRail, miniMain);
             swatch.append(miniature);
-            const caption = el3("span", "preview-caption");
-            const check = el3("span", "radio-check");
+            const caption = el2("span", "preview-caption");
+            const check = el2("span", "radio-check");
             check.append(uiIcon("check"));
-            const captionText = el3("span");
+            const captionText = el2("span");
             setHighlightedText(captionText, name2, highlightTerms);
             caption.append(uiIcon(id === "light" ? "sun" : id === "dark" ? "moon" : "site"), captionText, check);
             pick.append(swatch, caption);
           } else {
-            const choiceText = el3("span");
+            const choiceText = el2("span");
             setHighlightedText(choiceText, name2, highlightTerms);
             pick.append(choiceText);
           }
@@ -41668,8 +39894,8 @@ ${body}
       control.setAttribute("aria-describedby", help.id);
       if (config.type === "number") {
         const effectiveMin = () => typeof config.minWhen === "function" ? config.minWhen(settingsStore.value) : config.min;
-        const field = el3("div", "number-field");
-        const dec = el3("button", "step-btn");
+        const field = el2("div", "number-field");
+        const dec = el2("button", "step-btn");
         dec.type = "button";
         dec.dataset.step = "-1";
         dec.setAttribute("aria-label", "减少" + config.title);
@@ -41678,7 +39904,7 @@ ${body}
           const next = Math.max(effectiveMin(), Number(settingsStore.value[config.key]) - (config.step || 1));
           if (next !== settingsStore.value[config.key]) changeSetting(config.key, next);
         });
-        const inc = el3("button", "step-btn");
+        const inc = el2("button", "step-btn");
         inc.type = "button";
         inc.dataset.step = "1";
         inc.setAttribute("aria-label", "增加" + config.title);
@@ -41688,13 +39914,13 @@ ${body}
           if (next !== settingsStore.value[config.key]) changeSetting(config.key, next);
         });
         field.append(dec, control);
-        if (config.unit) field.append(el3("span", "number-unit", config.unit));
+        if (config.unit) field.append(el2("span", "number-unit", config.unit));
         field.append(inc);
         row.append(label, field);
         if (config.presets?.length) {
-          const presetsBar = el3("div", "number-presets");
+          const presetsBar = el2("div", "number-presets");
           for (const presetValue of config.presets) {
-            const chip = el3("button", "preset-chip", presetValue + (config.unit ? " " + config.unit : ""));
+            const chip = el2("button", "preset-chip", presetValue + (config.unit ? " " + config.unit : ""));
             chip.type = "button";
             chip.dataset.presetValue = String(presetValue);
             chip.addEventListener("click", () => changeSetting(config.key, presetValue));
@@ -41703,7 +39929,7 @@ ${body}
           row.append(presetsBar);
         }
       } else if (config.type === "select") {
-        const wrap = el3("div", "select-wrap");
+        const wrap = el2("div", "select-wrap");
         wrap.append(control);
         row.append(label, wrap);
       } else row.append(label, control);
@@ -41715,13 +39941,13 @@ ${body}
           delete action.dataset.confirm;
           actionText.textContent = config.action.title;
         };
-        const action = el3("button", "row-action");
+        const action = el2("button", "row-action");
         action.type = "button";
         action.dataset.action = config.action.id;
         action.dataset.icon = config.action.icon || "refresh";
-        const actionText = el3("span", "row-action-text", config.action.title);
+        const actionText = el2("span", "row-action-text", config.action.title);
         action.append(uiIcon(config.action.icon || "refresh"), actionText);
-        const result = config.action.inlineResult ? el3("p", "row-help row-action-result") : null;
+        const result = config.action.inlineResult ? el2("p", "row-help row-action-result") : null;
         result?.setAttribute("role", "status");
         if (config.action.confirm) action.addEventListener("blur", cancelConfirmation);
         action.addEventListener("click", async () => {
@@ -41751,10 +39977,10 @@ ${body}
         if (result) row.append(result);
       }
       if (config.cautionWhen && config.caution) {
-        const caution = el3("p", "row-caution");
+        const caution = el2("p", "row-caution");
         caution.setAttribute("role", "note");
         caution.hidden = true;
-        caution.append(uiIcon("alert"), el3("span", "", config.caution));
+        caution.append(uiIcon("alert"), el2("span", "", config.caution));
         row.append(caution);
       }
       return row;
@@ -41977,7 +40203,7 @@ ${body}
         element3.setAttribute("role", previews.length > 1 ? "tabpanel" : "group");
         element3.setAttribute("aria-label", title + "预览");
         previewBody.append(element3);
-        const tab = el3("button", "preview-tab", title);
+        const tab = el2("button", "preview-tab", title);
         tab.type = "button";
         tab.dataset.preview = type;
         tab.setAttribute("role", "tab");
@@ -42060,22 +40286,22 @@ ${body}
       return cache;
     }
     function makeGroup(group, configs = group.controls, sectionTitle = "", highlightTerms = null) {
-      const container = el3("section", "setting-group" + (sectionTitle ? " result-group" : ""));
+      const container = el2("section", "setting-group" + (sectionTitle ? " result-group" : ""));
       container.id = "group-" + group.id;
-      const header = el3("div", "group-heading");
-      const iconBadge = el3("span", "group-icon");
+      const header = el2("div", "group-heading");
+      const iconBadge = el2("span", "group-icon");
       iconBadge.append(uiIcon(group.icon));
-      const title = el3("h3");
+      const title = el2("h3");
       setHighlightedText(title, sectionTitle ? `${sectionTitle} / ${group.title}` : group.title, highlightTerms);
       title.id = "group-title-" + group.id;
       title.tabIndex = -1;
       container.setAttribute("aria-labelledby", title.id);
-      header.append(iconBadge, title, el3("span", "group-rule"), el3("span", "group-count", String(configs.length).padStart(2, "0")));
-      const body = el3("div", "group-body");
+      header.append(iconBadge, title, el2("span", "group-rule"), el2("span", "group-count", String(configs.length).padStart(2, "0")));
+      const body = el2("div", "group-body");
       const depths = sectionTitle ? null : computeGroupChildDepths(configs);
       body.append(...configs.map((config) => makeControl(config, highlightTerms, depths ? depths.get(config.key) || 0 : 0)));
       container.append(header, body);
-      if (group.note) container.append(el3("p", "group-note", group.note));
+      if (group.note) container.append(el2("p", "group-note", group.note));
       return container;
     }
     function cancelSectionTransitions() {
@@ -42210,8 +40436,8 @@ ${body}
         const totalMatches = visibleControls.length + (matchedIo ? 2 : 0);
         description.textContent = totalMatches ? `找到 ${totalMatches} 项匹配设置，直接就能调整。` : "没有命中任何设置项。";
         if (!totalMatches) {
-          const empty = el3("div", "empty");
-          empty.append(uiIcon("search"), el3("strong", "", "没有找到相关设置"), el3("p", "", "试试「Boost」「气泡」「冷却」或内置装扮成员名。"));
+          const empty = el2("div", "empty");
+          empty.append(uiIcon("search"), el2("strong", "", "没有找到相关设置"), el2("p", "", "试试「Boost」「气泡」「冷却」或内置装扮成员名。"));
           content.append(empty);
         }
       } else if (showingActive) {
@@ -42230,8 +40456,8 @@ ${body}
         const activeNow = switchControls.filter(isSwitchActive).length;
         description.textContent = activeNow ? `当前有 ${activeNow} 项增强已开启。` : "目前还没有开启任何开关增强。";
         if (!visibleControls.length) {
-          const empty = el3("div", "empty");
-          empty.append(uiIcon("spark"), el3("strong", "", "一切保持原貌"), el3("p", "", "点击左侧任意分类，挑几个顺手的功能打开吧。"));
+          const empty = el2("div", "empty");
+          empty.append(uiIcon("spark"), el2("strong", "", "一切保持原貌"), el2("p", "", "点击左侧任意分类，挑几个顺手的功能打开吧。"));
           content.append(empty);
         }
       } else {
@@ -42239,11 +40465,11 @@ ${body}
         activeSnapshotKeys = null;
         visibleControls = currentSection.controls;
         const appendJump = (group, container, isFirst) => {
-          const jump = el3("button", "jump-btn");
+          const jump = el2("button", "jump-btn");
           jump.type = "button";
           jump.dataset.active = String(isFirst);
           jump.setAttribute("aria-controls", container.id);
-          jump.append(uiIcon(group.icon), el3("span", "", group.title));
+          jump.append(uiIcon(group.icon), el2("span", "", group.title));
           jump.addEventListener("click", () => {
             cleanPreview?.showGroup(group.id);
             container.scrollIntoView({ behavior: reducedMotion() ? "instant" : "smooth", block: "start" });
@@ -42367,52 +40593,52 @@ ${body}
       } else finish();
     }
     function buildPanel() {
-      dialog = el3("dialog");
+      dialog = el2("dialog");
       dismissPopups = installPanelPopups(dialog);
       dialog.lang = "zh-CN";
       dialog.setAttribute("aria-label", name + " 偏好设置");
-      const layout = el3("div", "layout");
-      const rail = el3("aside", "rail");
-      const brand = el3("a", "brand");
+      const layout = el2("div", "layout");
+      const rail = el2("aside", "rail");
+      const brand = el2("a", "brand");
       brand.href = homepageURL;
       brand.target = "_blank";
       brand.rel = "noopener noreferrer";
       brand.dataset.tip = `${name} 插件首页（新标签页打开）`;
       brand.setAttribute("aria-label", brand.dataset.tip);
-      const coast = el3("img", "brand-coast");
+      const coast = el2("img", "brand-coast");
       coast.src = ld_tweaks_coast_default;
       coast.alt = "";
-      const markWrap = el3("span", "brand-mark-wrap");
-      const mark = el3("img", "brand-mark");
+      const markWrap = el2("span", "brand-mark-wrap");
+      const mark = el2("img", "brand-mark");
       mark.src = ld_tweaks_icon_default;
       mark.alt = "";
       mark.width = 40;
       mark.height = 40;
       markWrap.append(mark);
-      const wordmark = el3("span", "wordmark");
-      const homeLabel = el3("span", "brand-label", "插件首页");
+      const wordmark = el2("span", "wordmark");
+      const homeLabel = el2("span", "brand-label", "插件首页");
       homeLabel.append(uiIcon("external", "icon", 2));
-      wordmark.append(el3("span", "brand-name", name), homeLabel);
+      wordmark.append(el2("span", "brand-name", name), homeLabel);
       brand.append(coast, markWrap, wordmark);
-      nav = el3("nav");
+      nav = el2("nav");
       nav.setAttribute("aria-label", "设置分类");
-      indicator = el3("span", "nav-indicator");
+      indicator = el2("span", "nav-indicator");
       indicator.setAttribute("aria-hidden", "true");
       nav.append(indicator);
       let family;
       for (const section of sections) {
         if (family !== section.family) {
           family = section.family;
-          nav.append(el3("div", "nav-family", family));
+          nav.append(el2("div", "nav-family", family));
         }
-        const button3 = el3("button", "nav-btn");
+        const button3 = el2("button", "nav-btn");
         button3.type = "button";
         button3.dataset.section = section.id;
-        const iconSlot = el3("span", "nav-icon");
+        const iconSlot = el2("span", "nav-icon");
         iconSlot.append(uiIcon(section.icon));
-        const text = el3("span", "nav-text");
-        text.append(el3("span", "nav-title", section.title), el3("span", "nav-caption", section.caption));
-        const badge = el3("span", "nav-count");
+        const text = el2("span", "nav-text");
+        text.append(el2("span", "nav-title", section.title), el2("span", "nav-caption", section.caption));
+        const badge = el2("span", "nav-count");
         navBadges.set(section.id, badge);
         button3.append(iconSlot, text, badge);
         button3.addEventListener("click", () => {
@@ -42427,21 +40653,21 @@ ${body}
         });
         nav.append(button3);
       }
-      mobileActiveBtn = el3("button", "nav-active-pill");
+      mobileActiveBtn = el2("button", "nav-active-pill");
       mobileActiveBtn.type = "button";
       mobileActiveBtn.setAttribute("aria-pressed", "false");
       mobileActiveBtn.dataset.tip = "查看全部已开启的功能";
-      const mobileActiveIcon = el3("span", "nav-icon");
+      const mobileActiveIcon = el2("span", "nav-icon");
       mobileActiveIcon.append(uiIcon("spark"));
-      mobileActiveBtn.append(mobileActiveIcon, el3("span", "nav-title", "运行中"));
+      mobileActiveBtn.append(mobileActiveIcon, el2("span", "nav-title", "运行中"));
       mobileActiveBtn.addEventListener("click", () => {
         activeFilter = !activeFilter;
         search2.value = "";
         renderSection(true, activeFilter ? 1 : -1);
       });
       nav.append(mobileActiveBtn);
-      const railBottom = el3("div", "rail-bottom");
-      activityBtn = el3("button", "activity");
+      const railBottom = el2("div", "rail-bottom");
+      activityBtn = el2("button", "activity");
       activityBtn.type = "button";
       activityBtn.setAttribute("aria-pressed", "false");
       activityBtn.dataset.tip = "查看全部已开启的功能";
@@ -42452,31 +40678,31 @@ ${body}
       });
       const ring = makeActivityRing();
       ringProgress = ring.progress;
-      const activityCopy = el3("div", "activity-copy");
-      enabledCount = el3("strong");
-      totalCount = el3("span", "activity-total");
-      const activityValue = el3("div", "activity-value");
+      const activityCopy = el2("div", "activity-copy");
+      enabledCount = el2("strong");
+      totalCount = el2("span", "activity-total");
+      const activityValue = el2("div", "activity-value");
       activityValue.append(enabledCount, totalCount);
-      const activityTitle = el3("div", "activity-title", "项增强运行中");
+      const activityTitle = el2("div", "activity-title", "项增强运行中");
       activityCopy.append(activityValue, activityTitle);
       activityBtn.append(ring.svg, activityCopy);
-      const shortcut = el3("p", "shortcut");
-      shortcut.append(el3("span", "", "随时唤起"), el3("kbd", "", "Alt"), el3("kbd", "", "Shift"), el3("kbd", "", ","));
+      const shortcut = el2("p", "shortcut");
+      shortcut.append(el2("span", "", "随时唤起"), el2("kbd", "", "Alt"), el2("kbd", "", "Shift"), el2("kbd", "", ","));
       railBottom.append(activityBtn, shortcut);
       rail.append(brand, nav, railBottom);
-      const shell = el3("div", "shell");
-      topBar = el3("header", "top");
-      const crumb = el3("div", "sticky-crumb");
-      crumb.append(el3("span", "crumb-dot"), crumbTitle = el3("span", "crumb-title"));
-      const searchBox = el3("div", "search-box");
-      search2 = el3("input", "search");
+      const shell = el2("div", "shell");
+      topBar = el2("header", "top");
+      const crumb = el2("div", "sticky-crumb");
+      crumb.append(el2("span", "crumb-dot"), crumbTitle = el2("span", "crumb-title"));
+      const searchBox = el2("div", "search-box");
+      search2 = el2("input", "search");
       search2.type = "search";
       search2.placeholder = "搜索设置、风格或用户名…";
       search2.autocomplete = "off";
       search2.setAttribute("aria-label", "查找设置");
-      searchKeyHint = el3("kbd", "search-key", "/");
+      searchKeyHint = el2("kbd", "search-key", "/");
       searchKeyHint.setAttribute("aria-hidden", "true");
-      clearSearch = el3("button", "search-clear");
+      clearSearch = el2("button", "search-clear");
       clearSearch.type = "button";
       clearSearch.setAttribute("aria-label", "清除搜索");
       clearSearch.append(uiIcon("close"));
@@ -42496,15 +40722,15 @@ ${body}
         if (!searchComposing) renderSection(false);
       });
       searchBox.append(uiIcon("search"), search2, searchKeyHint, clearSearch);
-      const topActions = el3("div", "top-actions");
-      previewToggle = el3("button", "preview-toggle");
+      const topActions = el2("div", "top-actions");
+      previewToggle = el2("button", "preview-toggle");
       previewToggle.type = "button";
       previewToggle.setAttribute("aria-label", "实时预览");
       previewToggle.setAttribute("aria-controls", "settings-live-preview");
       previewToggle.dataset.tip = "实时预览";
-      previewToggle.append(uiIcon("eye"), el3("span", "", "预览"), el3("span", "preview-dot"));
+      previewToggle.append(uiIcon("eye"), el2("span", "", "预览"), el2("span", "preview-dot"));
       previewToggle.addEventListener("click", togglePreview);
-      const close = el3("button", "close");
+      const close = el2("button", "close");
       close.type = "button";
       close.setAttribute("aria-label", "关闭设置");
       close.dataset.tip = "关闭设置 · Esc";
@@ -42512,8 +40738,8 @@ ${body}
       close.addEventListener("click", closePanel);
       topActions.append(previewToggle, close);
       topBar.append(crumb, searchBox, topActions);
-      const workspace = el3("div", "workspace");
-      const previewScrim = el3("div", "preview-scrim");
+      const workspace = el2("div", "workspace");
+      const previewScrim = el2("div", "preview-scrim");
       previewScrim.setAttribute("aria-hidden", "true");
       previewScrim.addEventListener("click", () => {
         if (!widePreview.matches && !previewDock.hasAttribute("inert")) {
@@ -42521,21 +40747,21 @@ ${body}
           syncPreviewVisibility();
         }
       });
-      previewDock = el3("aside", "preview-dock");
+      previewDock = el2("aside", "preview-dock");
       previewDock.id = "settings-live-preview";
       previewDock.setAttribute("aria-label", "实时预览");
-      const previewInner = el3("div", "preview-inner");
-      const previewHeading = el3("div", "preview-heading");
-      const previewTitleWrap = el3("div", "preview-title-wrap");
-      previewTitle = el3("strong", "", "实时预览");
-      previewTitleWrap.append(el3("span", "preview-live-dot"), previewTitle);
-      const previewHeadingActions = el3("div", "preview-heading-actions");
-      previewModeBtn = el3("button", "preview-mode-btn");
+      const previewInner = el2("div", "preview-inner");
+      const previewHeading = el2("div", "preview-heading");
+      const previewTitleWrap = el2("div", "preview-title-wrap");
+      previewTitle = el2("strong", "", "实时预览");
+      previewTitleWrap.append(el2("span", "preview-live-dot"), previewTitle);
+      const previewHeadingActions = el2("div", "preview-heading-actions");
+      previewModeBtn = el2("button", "preview-mode-btn");
       previewModeBtn.type = "button";
       const syncPreviewModeBtn = () => {
         const label = previewMode === "light" ? "浅色" : previewMode === "dark" ? "深色" : "跟随";
         const iconName = previewMode === "light" ? "sun" : previewMode === "dark" ? "moon" : "site";
-        previewModeBtn.replaceChildren(uiIcon(iconName), el3("span", "", label));
+        previewModeBtn.replaceChildren(uiIcon(iconName), el2("span", "", label));
         previewModeBtn.dataset.tip = `预览底色：${label}（点击切换）`;
         previewModeBtn.setAttribute("aria-label", `切换预览明暗模式，当前：${label}`);
         previewModeBtn.dataset.active = String(previewMode !== "auto");
@@ -42548,7 +40774,7 @@ ${body}
         previewMode = previewMode === "auto" ? "light" : previewMode === "light" ? "dark" : "auto";
         syncPreviewModeBtn();
       });
-      previewDismiss = el3("button", "preview-dismiss");
+      previewDismiss = el2("button", "preview-dismiss");
       previewDismiss.type = "button";
       previewDismiss.setAttribute("aria-label", "收起预览");
       previewDismiss.dataset.tip = "收起预览";
@@ -42556,7 +40782,7 @@ ${body}
       previewDismiss.addEventListener("click", togglePreview);
       previewHeadingActions.append(previewModeBtn, previewDismiss);
       previewHeading.append(previewTitleWrap, previewHeadingActions);
-      previewTabs = el3("div", "preview-tabs");
+      previewTabs = el2("div", "preview-tabs");
       previewTabs.setAttribute("role", "tablist");
       previewTabs.setAttribute("aria-label", "预览内容");
       previewTabs.addEventListener("keydown", (event) => {
@@ -42568,14 +40794,14 @@ ${body}
         showPreview(tabs[next].dataset.preview);
         tabs[next].focus({ preventScroll: true });
       });
-      previewBody = el3("div", "preview-body");
+      previewBody = el2("div", "preview-body");
       syncPreviewModeBtn();
       previewInner.append(previewHeading, previewTabs, previewBody);
       previewDock.append(previewInner);
-      main2 = el3("main");
+      main2 = el2("main");
       main2.addEventListener("scroll", syncScrollAffordances, { passive: true });
-      stage = el3("div", "stage");
-      sectionHeader = el3("div", "section-header");
+      stage = el2("div", "stage");
+      sectionHeader = el2("div", "section-header");
       let spotPoint = null;
       sectionHeader.addEventListener("pointermove", (event) => {
         if (reducedMotion()) return;
@@ -42600,22 +40826,22 @@ ${body}
         }
         delete sectionHeader.dataset.lit;
       });
-      const sectionCopy = el3("div", "section-copy");
-      const sectionKicker = el3("div", "section-kicker");
-      eyebrow = el3("span", "eyebrow");
-      sectionMeta = el3("span", "section-meta");
-      sectionKicker.append(el3("span", "kicker-dot"), eyebrow, sectionMeta);
-      heading = el3("h2");
+      const sectionCopy = el2("div", "section-copy");
+      const sectionKicker = el2("div", "section-kicker");
+      eyebrow = el2("span", "eyebrow");
+      sectionMeta = el2("span", "section-meta");
+      sectionKicker.append(el2("span", "kicker-dot"), eyebrow, sectionMeta);
+      heading = el2("h2");
       heading.tabIndex = -1;
-      description = el3("p", "description");
+      description = el2("p", "description");
       sectionCopy.append(sectionKicker, heading, description);
-      sectionArt = el3("div", "section-art");
+      sectionArt = el2("div", "section-art");
       sectionArt.setAttribute("aria-hidden", "true");
       sectionHeader.append(sectionCopy, sectionArt);
-      jumps = el3("div", "section-jumps");
+      jumps = el2("div", "section-jumps");
       jumps.setAttribute("role", "navigation");
       jumps.setAttribute("aria-label", "页内分组");
-      content = el3("div", "controls");
+      content = el2("div", "controls");
       const followPreview = (event) => {
         const key = event.target.closest("[data-row]")?.dataset.row || "";
         if (key.startsWith("clean")) {
@@ -42640,20 +40866,20 @@ ${body}
       stage.append(sectionHeader, jumps, content);
       main2.append(stage);
       workspace.append(main2, previewScrim, previewDock);
-      const footer = el3("footer");
-      saveLabel = el3("span", "save");
-      saveText = el3("span", "", "更改自动保存");
-      saveLabel.append(el3("span", "save-dot"), uiIcon("check"), saveText);
+      const footer = el2("footer");
+      saveLabel = el2("span", "save");
+      saveText = el2("span", "", "更改自动保存");
+      saveLabel.append(el2("span", "save-dot"), uiIcon("check"), saveText);
       saveLabel.setAttribute("role", "status");
-      const versionBtn = el3("button", "version");
+      const versionBtn = el2("button", "version");
       versionBtn.type = "button";
       versionBtn.dataset.tip = `点击复制版本号 v${version}`;
       versionBtn.setAttribute("aria-label", `当前版本 v${version}，点击复制`);
       versionBtn.append(
-        el3("span", "version-dot"),
-        el3("span", "version-tag", name),
-        el3("span", "version-sep"),
-        el3("span", "version-num", "v" + version)
+        el2("span", "version-dot"),
+        el2("span", "version-tag", name),
+        el2("span", "version-sep"),
+        el2("span", "version-num", "v" + version)
       );
       versionBtn.addEventListener("click", () => {
         const label = "v" + version;
@@ -42842,6 +41068,7 @@ ${body}
       topicTools,
       initializePostActions(context),
       initializeTopicAge(context),
+      initializeTopicFeed({ ...context, favoriteImageAction: imageEmoji.favoriteImageAction }),
       initializeWideReading(context),
       initializePostTimeDisplay(context),
       initializeTopicPerformance(context),
