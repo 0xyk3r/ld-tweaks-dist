@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LD Tweaks
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.162.1
+// @version      1.167.0
 // @author       0xyk3r
 // @license      MIT
 // @homepageURL  https://ld-tweaks.isdoro.com/
@@ -9,9 +9,11 @@
 // @match        https://linux.do/*
 // @run-at       document-idle
 // @noframes     
-// @require      https://update.greasyfork.org/scripts/610580/2053513/LD%20Tweaks%20Assets.js
-// @require      https://update.greasyfork.org/scripts/610949/2053514/LD%20Tweaks%20Forum.js
+// @require      https://update.greasyfork.org/scripts/610580/2056645/LD%20Tweaks%20Assets.js
+// @require      https://update.greasyfork.org/scripts/610949/2056646/LD%20Tweaks%20Forum.js
 // @grant        GM_registerMenuCommand
+// @grant        GM_notification
+// @grant        GM_openInTab
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
@@ -58,7 +60,7 @@ THE SOFTWARE.
 
   // ldt-asset-runtime:ldt-asset-runtime
   var REGISTRY_KEY = "__LD_TWEAKS_ASSETS__";
-  var EXPECTED_DIGEST = "9b39b77332c2";
+  var EXPECTED_DIGEST = "ac9ce0a4221a";
   var warnedDigestMismatch = false;
   function getRegistry() {
     const host2 = typeof window !== "undefined" ? window : globalThis;
@@ -90,8 +92,8 @@ THE SOFTWARE.
   if (typeof registry?.create !== "function") {
     throw new Error("LD Tweaks: 缺少功能库 LD Tweaks Forum。请检查 @require 或改用 standalone 单文件版本。");
   }
-  if (registry.digest !== "28c90f8ccc4e") {
-    throw new Error("LD Tweaks: LD Tweaks Forum 指纹不一致（期望 28c90f8ccc4e，实际 " + (registry.digest || "unknown") + "）。请同步更新主脚本与功能库。");
+  if (registry.digest !== "7b301a7aa07c") {
+    throw new Error("LD Tweaks: LD Tweaks Forum 指纹不一致（期望 7b301a7aa07c，实际 " + (registry.digest || "unknown") + "）。请同步更新主脚本与功能库。");
   }
   var forum = registry.create(readAsset);
 
@@ -115,6 +117,16 @@ THE SOFTWARE.
     }
     return Object.freeze(result);
   }
+  var serializedCache = /* @__PURE__ */ new WeakMap();
+  function serialized(value) {
+    if (!value || typeof value !== "object") return "";
+    let text = serializedCache.get(value);
+    if (text === void 0) {
+      text = JSON.stringify(value);
+      serializedCache.set(value, text);
+    }
+    return text;
+  }
   function createSettingsStore() {
     const key = "ld-tweaks:settings:v1:" + location.origin;
     const listeners = /* @__PURE__ */ new Set();
@@ -126,9 +138,10 @@ THE SOFTWARE.
       for (const { key: key2 } of controls) {
         const before = previous[key2], after = next[key2];
         if (before === after) continue;
-        if (typeof after === "object" && JSON.stringify(before) === JSON.stringify(after)) continue;
+        if (typeof after === "object" && serialized(before) === serialized(after)) continue;
         changed.add(key2);
       }
+      if (!changed.size) return;
       for (const listener of listeners) listener(value, changed);
     }
     if (typeof GM_addValueChangeListener === "function") {
@@ -198,62 +211,8 @@ THE SOFTWARE.
   // ldt-forum-ref:src/features/boost-replies/index.js
   var initializeBoostReplies = forum["src/features/boost-replies/index.js"].initializeBoostReplies;
 
-  // ldt-forum-ref:src/ui/motion.js
-  var animateSurface = forum["src/ui/motion.js"].animateSurface;
-  var createSurfaceTransition = forum["src/ui/motion.js"].createSurfaceTransition;
-  var flipNodes = forum["src/ui/motion.js"].flipNodes;
-  var morphHeight = forum["src/ui/motion.js"].morphHeight;
-  var pulseNode = forum["src/ui/motion.js"].pulseNode;
-  var reducedMotion = forum["src/ui/motion.js"].reducedMotion;
-  var revealSurface = forum["src/ui/motion.js"].revealSurface;
-  var springSurface = forum["src/ui/motion.js"].springSurface;
-  var staggerReveal = forum["src/ui/motion.js"].staggerReveal;
-
-  // ldt-forum-ref:src/platform/discourse-modules.js
-  var forumIcon = forum["src/platform/discourse-modules.js"].forumIcon;
-  var pageModule = forum["src/platform/discourse-modules.js"].pageModule;
-  var registeredComponent = forum["src/platform/discourse-modules.js"].registeredComponent;
-
-  // src/platform/chat-avatar.js
-  function imageUrl(value) {
-    if (typeof value !== "string" || !value.trim()) return "";
-    try {
-      const url = new URL(value, location.origin);
-      if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
-    } catch {
-    }
-    return "";
-  }
-  function chatAvatar(raw, large = false) {
-    const template = typeof raw.avatar_template === "string" && raw.avatar_template ? raw.avatar_template : typeof raw.avatarTemplate === "string" ? raw.avatarTemplate : "";
-    const forum2 = template.startsWith("/user_avatar/");
-    const size = large ? "120" : forum2 ? "96" : "64";
-    const animated = imageUrl(raw.animated_avatar || raw.animatedAvatar);
-    const fallback = template ? imageUrl(template.replaceAll("{size}", size)) : imageUrl(raw.avatar_url) || animated && imageUrl(raw.avatarFallback) || imageUrl(raw.avatar);
-    let native = "";
-    if (forum2 && typeof window !== "undefined") {
-      try {
-        native = imageUrl(pageModule("discourse/lib/avatar-utils")?.avatarUrl?.(template, large ? 62 : 48));
-      } catch {
-      }
-    }
-    const result = { avatar: native || fallback };
-    if (template) result.avatarTemplate = template;
-    if (animated) result.animatedAvatar = animated;
-    if (animated && !reducedMotion()) {
-      const motionUrl = new URL(animated);
-      const ext = motionUrl.pathname.match(/\.(gif|webp)$/i)?.[1];
-      const route = forum2 && result.avatar ? new URL(result.avatar) : null;
-      if (ext && route && /\.png$/i.test(route.pathname)) {
-        route.pathname = route.pathname.slice(0, -3) + ext.toLowerCase();
-        result.avatar = route.href;
-      } else {
-        result.avatar = animated;
-      }
-    }
-    if (fallback && result.avatar !== fallback) result.avatarFallback = fallback;
-    return result;
-  }
+  // ldt-forum-ref:src/platform/chat-avatar.js
+  var chatAvatar = forum["src/platform/chat-avatar.js"].chatAvatar;
 
   // src/platform/chat-presence.js
   var MAX_ONLINE_GROUP_MEMBERS = 30;
@@ -733,6 +692,11 @@ THE SOFTWARE.
     };
   }
 
+  // ldt-forum-ref:src/platform/discourse-modules.js
+  var forumIcon = forum["src/platform/discourse-modules.js"].forumIcon;
+  var pageModule = forum["src/platform/discourse-modules.js"].pageModule;
+  var registeredComponent = forum["src/platform/discourse-modules.js"].registeredComponent;
+
   // src/platform/chat-members-cache.js
   var sharedRosterTtlMs = 30 * 6e4;
   var queryTtlMs = 3e4;
@@ -742,6 +706,8 @@ THE SOFTWARE.
   var maxQueriesPerChannel = 24;
   var storageKey = "ld-tweaks:chat-roster:v1";
   var channels = /* @__PURE__ */ new Map();
+  var storedRaw;
+  var storedMap;
   function channelKey(accountId, channelId) {
     return `${accountId}:${channelId}`;
   }
@@ -757,8 +723,16 @@ THE SOFTWARE.
     if (!store) return null;
     try {
       const raw = store.getItem(storageKey);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      if (raw === storedRaw) return storedMap;
+      storedRaw = raw;
+      let parsed = null;
+      try {
+        parsed = raw ? JSON.parse(raw) : null;
+      } catch {
+        parsed = null;
+      }
+      storedMap = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      return storedMap;
     } catch {
       return null;
     }
@@ -769,8 +743,16 @@ THE SOFTWARE.
     try {
       const now = Date.now();
       const entries = Object.entries(map).filter(([, item]) => item && typeof item === "object" && (Array.isArray(item.roster) && now - Number(item.rosterTime) < sharedRosterTtlMs || item.oversized === true && now - Number(item.oversizedTime) < sharedRosterTtlMs || Number(item.blockedUntil) > now)).sort((a, b) => Math.max(Number(b[1].rosterTime) || 0, Number(b[1].oversizedTime) || 0, Number(b[1].blockedUntil) || 0) - Math.max(Number(a[1].rosterTime) || 0, Number(a[1].oversizedTime) || 0, Number(a[1].blockedUntil) || 0)).slice(0, maxStoredChannels);
-      if (!entries.length) store.removeItem(storageKey);
-      else store.setItem(storageKey, JSON.stringify(Object.fromEntries(entries)));
+      if (!entries.length) {
+        store.removeItem(storageKey);
+        storedRaw = null;
+        storedMap = {};
+      } else {
+        const raw = JSON.stringify(Object.fromEntries(entries));
+        store.setItem(storageKey, raw);
+        storedRaw = raw;
+        storedMap = Object.fromEntries(entries);
+      }
     } catch {
     }
   }
@@ -1014,6 +996,17 @@ THE SOFTWARE.
       signal.addEventListener("abort", abort, { once: true });
     });
   }
+
+  // ldt-forum-ref:src/ui/motion.js
+  var animateSurface = forum["src/ui/motion.js"].animateSurface;
+  var createSurfaceTransition = forum["src/ui/motion.js"].createSurfaceTransition;
+  var flipNodes = forum["src/ui/motion.js"].flipNodes;
+  var morphHeight = forum["src/ui/motion.js"].morphHeight;
+  var pulseNode = forum["src/ui/motion.js"].pulseNode;
+  var reducedMotion = forum["src/ui/motion.js"].reducedMotion;
+  var revealSurface = forum["src/ui/motion.js"].revealSurface;
+  var springSurface = forum["src/ui/motion.js"].springSurface;
+  var staggerReveal = forum["src/ui/motion.js"].staggerReveal;
 
   // ldt-forum-ref:src/ui/styles.js
   var applyShadowStyles = forum["src/ui/styles.js"].applyShadowStyles;
@@ -3453,11 +3446,11 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   }
 
   // src/platform/image-context.js
-  function imageContextActions(imageUrl2) {
+  function imageContextActions(imageUrl) {
     const actions = [{ id: "copy-image", label: "复制图片", type: "image" }];
-    if (imageUrl2) actions.push(
-      { id: "copy-image-url", label: "复制图片链接", type: "text", text: imageUrl2 },
-      { id: "open-image", label: "在新标签页打开图片", type: "open", url: imageUrl2 }
+    if (imageUrl) actions.push(
+      { id: "copy-image-url", label: "复制图片链接", type: "text", text: imageUrl },
+      { id: "open-image", label: "在新标签页打开图片", type: "open", url: imageUrl }
     );
     return actions;
   }
@@ -7323,7 +7316,9 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       return false;
     }
     if (!isInternalForumRoute(url.href)) {
-      window.open(url.href, "_blank", "noopener,noreferrer");
+      if (url.protocol === "http:" || url.protocol === "https:") {
+        window.open(url.href, "_blank", "noopener,noreferrer");
+      }
       return false;
     }
     let path = `${url.pathname}${url.search}${url.hash}`;
@@ -7462,16 +7457,19 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   }
   function parseTimestamp(value) {
     if (!value) return 0;
-    if (value instanceof Date) {
-      const ms = value.getTime();
-      return Number.isFinite(ms) ? ms : 0;
+    let ms = NaN;
+    if (typeof value === "object") {
+      try {
+        ms = Date.prototype.getTime.call(value);
+      } catch {
+        ms = NaN;
+      }
+    } else if (typeof value === "number") {
+      ms = value;
+    } else if (typeof value === "string") {
+      ms = Date.parse(value);
     }
-    if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-    if (typeof value === "string") {
-      const ms = Date.parse(value);
-      return Number.isFinite(ms) ? ms : 0;
-    }
-    return 0;
+    return Number.isFinite(ms) ? ms : 0;
   }
   function formatRelativeChatTime(timestamp, now = Date.now()) {
     if (!Number.isFinite(timestamp) || timestamp <= 0) return "";
@@ -7807,15 +7805,30 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   }
   async function markAllHubChannelsRead(context, channels2) {
     const unread = channels2.filter((ch) => ch.unreadCount > 0 || ch.mentionCount > 0);
-    if (!unread.length) return 0;
+    if (!unread.length) return { total: 0, succeeded: 0, failed: 0 };
     const api = context?.chatApi;
     if (api && typeof api.markAllChannelsAsRead === "function") {
-      await api.markAllChannelsAsRead();
-      return unread.length;
+      try {
+        await api.markAllChannelsAsRead();
+        return { total: unread.length, succeeded: unread.length, failed: 0 };
+      } catch (error) {
+        if (error?.status !== 429) return { total: unread.length, succeeded: 0, failed: unread.length };
+      }
     }
-    await Promise.all(unread.map((ch) => markHubChannelRead(context, ch).catch(() => {
-    })));
-    return unread.length;
+    let succeeded = 0, failed = 0;
+    for (let i = 0; i < unread.length; i++) {
+      try {
+        await markHubChannelRead(context, unread[i]);
+        succeeded++;
+      } catch (error) {
+        failed++;
+        if (error?.status === 429) {
+          failed += unread.length - i - 1;
+          break;
+        }
+      }
+    }
+    return { total: unread.length, succeeded, failed };
   }
   async function syncHubChannelStarred(context, channel, nextStarred) {
     if (!channel?.id) return false;
@@ -8291,19 +8304,6 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   function csrfToken2(runtime = null) {
     return runtime?.session?.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || "";
   }
-  function parseTimestamp2(value) {
-    if (!value) return 0;
-    if (value instanceof Date) {
-      const ms = value.getTime();
-      return Number.isFinite(ms) ? ms : 0;
-    }
-    if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-    if (typeof value === "string") {
-      const ms = Date.parse(value);
-      return Number.isFinite(ms) ? ms : 0;
-    }
-    return 0;
-  }
   function safeUrl(raw) {
     if (typeof raw !== "string" || !raw.trim()) return "";
     try {
@@ -8328,31 +8328,51 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         headers["Content-Type"] = "application/json";
       }
     }
-    const response = await fetch(url, {
-      credentials: "same-origin",
-      cache: "no-store",
-      ...options,
-      method,
-      headers,
-      signal: signal || options.signal
-    });
-    if (!response.ok) {
-      let data = null;
-      let detail = "";
-      try {
-        data = await response.json();
-        detail = data?.errors?.[0] || data?.error || "";
-      } catch {
+    const external = signal || options.signal;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const timeout = setTimeout(abort, 15e3);
+    if (external) {
+      if (external.aborted) {
+        clearTimeout(timeout);
+        throw new DOMException("已取消", "AbortError");
       }
-      const err = new Error(detail || `请求失败（HTTP ${response.status}）`);
-      err.status = response.status;
-      if (response.status === 429) {
-        err.retryAfter = retryAfterDelay(response.headers?.get?.("retry-after"), data) ?? 1e4;
-      }
-      throw err;
+      external.addEventListener("abort", abort, { once: true });
     }
-    const text = await response.text();
-    return text ? JSON.parse(text) : {};
+    try {
+      const response = await fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        ...options,
+        method,
+        headers,
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        let data = null;
+        let detail = "";
+        try {
+          data = await response.json();
+          detail = data?.errors?.[0] || data?.error || "";
+        } catch {
+        }
+        const err = new Error(detail || `请求失败（HTTP ${response.status}）`);
+        err.status = response.status;
+        if (response.status === 429) {
+          err.retryAfter = retryAfterDelay(response.headers?.get?.("retry-after"), data) ?? 1e4;
+        }
+        throw err;
+      }
+      const text = await response.text();
+      return text ? JSON.parse(text) : {};
+    } catch (error) {
+      if (external?.aborted) throw error;
+      if (controller.signal.aborted) throw new Error("请求超时，请重试。", { cause: error });
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      external?.removeEventListener("abort", abort);
+    }
   }
   function isFullPageChatRoute() {
     if (document.documentElement.matches(".mobile-view, .has-full-page-chat") || document.body?.matches?.(".mobile-view, .has-full-page-chat")) return true;
@@ -8486,7 +8506,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const replyCount = Math.max(0, Number(preview.reply_count ?? preview.replyCount ?? raw.replies_count ?? raw.repliesCount ?? 0) || 0);
     const participantUsers = Array.isArray(preview.participant_users || preview.participantUsers) ? (preview.participant_users || preview.participantUsers).map(chatUser).filter(Boolean) : [];
     const lastReplyId = positiveId(preview.last_reply_id ?? preview.lastReplyId);
-    const lastReplyCreatedAt = parseTimestamp2(preview.last_reply_created_at ?? preview.lastReplyCreatedAt);
+    const lastReplyCreatedAt = parseTimestamp(preview.last_reply_created_at ?? preview.lastReplyCreatedAt);
     const lastReplyExcerpt = stripMessageHtml(preview.last_reply_excerpt ?? preview.lastReplyExcerpt ?? "");
     return {
       id,
@@ -8516,8 +8536,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const inReplyTo = normalizeChatReplyTo(raw.in_reply_to || raw.inReplyTo);
     const thread = normalizeChatThread(raw.thread);
     const threadId = positiveId(raw.thread_id ?? raw.threadId ?? thread?.id);
-    const createdAt = parseTimestamp2(raw.created_at ?? raw.createdAt) || Date.now();
-    const deletedAt = parseTimestamp2(raw.deleted_at ?? raw.deletedAt);
+    const createdAt = parseTimestamp(raw.created_at ?? raw.createdAt) || Date.now();
+    const deletedAt = parseTimestamp(raw.deleted_at ?? raw.deletedAt);
     return {
       id: id || 0,
       stagedId,
@@ -8533,7 +8553,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       excerpt: stripMessageHtml(raw.excerpt || cooked || message || ""),
       createdAt,
       edited: Boolean(raw.edited || raw.edited_at || raw.editedAt),
-      editedAt: parseTimestamp2(raw.edited_at ?? raw.editedAt),
+      editedAt: parseTimestamp(raw.edited_at ?? raw.editedAt),
       deletedAt,
       deleted: deletedAt > 0,
       deletedById: positiveId(raw.deleted_by_id ?? raw.deletedById) || 0,
@@ -8818,6 +8838,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       return await new Promise((resolve, reject) => {
         let settled = false;
         let idleTimer = 0;
+        let hardTimer = 0;
         const finish = (ok, val) => {
           if (settled) return;
           settled = true;
@@ -8834,7 +8855,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           return;
         }
         signal?.addEventListener?.("abort", onAbort, { once: true });
-        const hardTimer = setTimeout(() => {
+        hardTimer = setTimeout(() => {
           finish(true, { html: busLatest, algorithm: busAlgorithm, updated_at: busUpdatedAt });
         }, 45e3);
         const bumpIdle = () => {
@@ -9342,7 +9363,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (type === "delete") {
         const mid = positiveId(payload.deleted_id ?? rawMsg?.id);
         if (!mid) return;
-        const deletedAt = parseTimestamp2(payload.deleted_at) || Date.now();
+        const deletedAt = parseTimestamp(payload.deleted_at) || Date.now();
         for (const stream of [mainStream, threadStream]) {
           const msg = stream?.byId.get(mid);
           if (msg) {
@@ -9356,7 +9377,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       }
       if (type === "bulk_delete" && Array.isArray(payload.deleted_ids)) {
         const ids = payload.deleted_ids.map(positiveId).filter(Boolean);
-        const deletedAt = parseTimestamp2(payload.deleted_at) || Date.now();
+        const deletedAt = parseTimestamp(payload.deleted_at) || Date.now();
         for (const stream of [mainStream, threadStream]) {
           if (!stream) continue;
           let hit = false;
@@ -9826,7 +9847,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         const updated = res?.message && typeof res.message === "object" ? res.message : res;
         existing.message = typeof updated?.message === "string" ? updated.message : newMessage;
         existing.edited = true;
-        existing.editedAt = parseTimestamp2(updated?.edited_at ?? updated?.editedAt) || Date.now();
+        existing.editedAt = parseTimestamp(updated?.edited_at ?? updated?.editedAt) || Date.now();
         if (typeof updated?.cooked === "string") existing.cooked = updated.cooked;
         const user = chatUser(updated?.user);
         if (user && user.id === existing.user?.id) {
@@ -9929,7 +9950,6 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       if (!cid || !mid || destroyed) return;
       if (!options?.explicit && typeof deps.canMarkRead === "function" && !deps.canMarkRead({ channelId: cid, messageId: mid, options })) return;
       if (Date.now() < readCooldownUntil) return;
-      if (readInFlight.has(cid)) return;
       const runtime = readRuntimeFn();
       if (!runtime) return;
       if (readChannelAlreadyUpToDate(runtime, cid, mid, options)) {
@@ -9948,20 +9968,34 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         options: { ...options },
         anchor: streams.get(streamKeyOf(cid))?.unreadAnchor
       };
+      armReadTimer();
+    }
+    function mergeReadTask(a, b) {
+      if (!a) return b;
+      if (!b || a.channelId !== b.channelId) return b;
+      const [base, tip] = b.messageId >= a.messageId ? [a, b] : [b, a];
+      if (tip.options?.explicit || !base.options?.explicit) return tip;
+      return base;
+    }
+    function armReadTimer() {
+      if (!pendingRead || destroyed) return;
       clearTimeout(lastReadTimer);
-      const lastSentAt = lastReadAtByChannel.get(cid) || 0;
+      const lastSentAt = lastReadAtByChannel.get(pendingRead.channelId) || 0;
       const gapWait = Math.max(0, lastSentAt + READ_MIN_CHANNEL_GAP_MS - Date.now());
       const delay = Math.max(READ_DEBOUNCE_MS, gapWait);
-      lastReadTimer = setTimeout(async () => {
+      lastReadTimer = setTimeout(() => {
+        lastReadTimer = 0;
         const task = pendingRead;
         pendingRead = null;
-        lastReadTimer = 0;
         if (!task || destroyed || Date.now() < readCooldownUntil) return;
         if (!task.options?.explicit && typeof deps.canMarkRead === "function" && !deps.canMarkRead(task)) {
           deps.onMarkReadBlocked?.(task);
           return;
         }
-        if (readInFlight.has(task.channelId)) return;
+        if (readInFlight.has(task.channelId)) {
+          pendingRead = pendingRead ? mergeReadTask(task, pendingRead) : task;
+          return;
+        }
         const rt = readRuntimeFn();
         if (!rt || readChannelAlreadyUpToDate(rt, task.channelId, task.messageId, task.options)) return;
         readInFlight.add(task.channelId);
@@ -9970,25 +10004,29 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
           if (now - at >= READ_MIN_CHANNEL_GAP_MS) lastReadAtByChannel.delete(id);
         }
         lastReadAtByChannel.set(task.channelId, now);
-        try {
-          const res = await markReadFn(rt, task.channelId, task.messageId, task.options);
-          const ok = typeof res === "boolean" ? res : Boolean(res?.ok);
-          const status = typeof res === "object" ? Number(res?.status || 0) : 0;
-          if (destroyed) return;
-          if (ok) {
-            rememberLastRead(task.channelId, task.messageId);
-            const stream = streams.get(streamKeyOf(task.channelId));
-            if (task.anchor && stream?.unreadAnchor === task.anchor && task.options?.reachedLatest && !stream.resyncing && (stream.messages.findLast((m) => m.id > 0)?.id || 0) <= task.messageId) {
-              stream.unreadAnchor.readCleared = true;
+        (async () => {
+          try {
+            const res = await markReadFn(rt, task.channelId, task.messageId, task.options);
+            const ok = typeof res === "boolean" ? res : Boolean(res?.ok);
+            const status = typeof res === "object" ? Number(res?.status || 0) : 0;
+            if (destroyed) return;
+            if (ok) {
+              rememberLastRead(task.channelId, task.messageId);
+              const stream = streams.get(streamKeyOf(task.channelId));
+              if (task.anchor && stream?.unreadAnchor === task.anchor && task.options?.reachedLatest && !stream.resyncing && (stream.messages.findLast((m) => m.id > 0)?.id || 0) <= task.messageId) {
+                stream.unreadAnchor.readCleared = true;
+              }
+              emit({ type: "channels-dirty", channelId: task.channelId, reason: "read" });
+            } else if (status === 429) {
+              const retryAfter = typeof res === "object" ? Number(res?.retryAfter || 0) : 0;
+              readCooldownUntil = Date.now() + Math.max(READ_RATE_LIMIT_COOLDOWN_MS, retryAfter);
             }
-            emit({ type: "channels-dirty", channelId: task.channelId, reason: "read" });
-          } else if (status === 429) {
-            const retryAfter = typeof res === "object" ? Number(res?.retryAfter || 0) : 0;
-            readCooldownUntil = Date.now() + Math.max(READ_RATE_LIMIT_COOLDOWN_MS, retryAfter);
+          } catch {
+          } finally {
+            readInFlight.delete(task.channelId);
+            if (!destroyed && pendingRead) armReadTimer();
           }
-        } finally {
-          readInFlight.delete(task.channelId);
-        }
+        })();
       }, delay);
     }
     function getStream(channelId, threadId = null) {
@@ -11381,6 +11419,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   var hideTopLayer = forum["src/ui/floating.js"].hideTopLayer;
   var resolvePopoverOrigin = forum["src/ui/floating.js"].resolvePopoverOrigin;
   var showTopLayer = forum["src/ui/floating.js"].showTopLayer;
+  var viewportBox = forum["src/ui/floating.js"].viewportBox;
 
   // ldt-forum-ref:src/ui/magnetic-pill.js
   var positionMagneticPill = forum["src/ui/magnetic-pill.js"].positionMagneticPill;
@@ -11401,15 +11440,16 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // src/features/chat-hub/channel-popovers.js
   function positionPopover(panel, anchorEl, preferRight = false) {
     const pad = 10;
-    const vw = document.documentElement.clientWidth || window.innerWidth;
-    const vh = document.documentElement.clientHeight || window.innerHeight;
+    const vp = viewportBox();
+    const vw = vp.left + vp.width;
+    const vh = vp.top + vp.height;
     panel.style.left = "0px";
     panel.style.top = "0px";
     const anchor = anchorEl?.getBoundingClientRect?.() || { left: 40, right: 340, bottom: 80, top: 40, width: 300 };
     const isPins = panel.classList.contains("pins-pop");
     if (isPins) {
-      const space = Math.max(anchor.top, vh - anchor.bottom) - pad - 8;
-      panel.style.maxHeight = Math.min(480, Math.max(135, space), vh - 2 * pad) + "px";
+      const space = Math.max(anchor.top - vp.top, vh - anchor.bottom) - pad - 8;
+      panel.style.maxHeight = Math.min(480, Math.max(135, space), vp.height - 2 * pad) + "px";
     }
     const originRect = panel.getBoundingClientRect();
     const originX = originRect.left || 0;
@@ -11418,6 +11458,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       anchor,
       width: originRect.width || 300,
       height: originRect.height || 320,
+      viewportLeft: vp.left,
+      viewportTop: vp.top,
       viewportWidth: vw,
       viewportHeight: vh,
       pad,
@@ -15841,7 +15883,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   }
   function inlineImage(source, alt) {
     const match = /^data:(image\/[-+\w.]+);base64,([\s\da-z+/=]+)$/i.exec(source || "");
-    if (!match) return null;
+    if (!match || match[2].length > 4 * 1024 * 1024) return null;
     try {
       const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
       return new File([bytes], normalizeImageEmojiName(alt || "") || "粘贴的图片", { type: match[1].toLowerCase() });
@@ -20547,14 +20589,15 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
       const rect = menu2.getBoundingClientRect();
       const w = menu2.offsetWidth || rect.width || 228;
       const h = menu2.offsetHeight || rect.height || 260;
-      const vw = document.documentElement.clientWidth || window.innerWidth;
-      const vh = document.documentElement.clientHeight || window.innerHeight;
+      const vp = viewportBox();
+      const vw = vp.left + vp.width;
+      const vh = vp.top + vp.height;
       const pad = 8;
       const flipX = clientX + w + pad > vw;
       const flipY = clientY + h + pad > vh;
       lastFlipY = flipY;
-      const x = Math.max(pad, Math.min(flipX ? clientX - w : clientX, Math.max(pad, vw - w - pad)));
-      const y = Math.max(pad, Math.min(flipY ? clientY - h : clientY, Math.max(pad, vh - h - pad)));
+      const x = Math.max(vp.left + pad, Math.min(flipX ? clientX - w : clientX, Math.max(vp.left + pad, vw - w - pad)));
+      const y = Math.max(vp.top + pad, Math.min(flipY ? clientY - h : clientY, Math.max(vp.top + pad, vh - h - pad)));
       menu2.style.left = `${Math.round(x - originX)}px`;
       menu2.style.top = `${Math.round(y - originY)}px`;
       menu2.style.transformOrigin = `${flipY ? "bottom" : "top"} ${flipX ? "right" : "left"}`;
@@ -20924,15 +20967,16 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         return;
       }
       const pad = 10;
-      const vw = document.documentElement.clientWidth || window.innerWidth;
-      const vh = document.documentElement.clientHeight || window.innerHeight;
+      const vp = viewportBox();
+      const vw = vp.left + vp.width;
+      const vh = vp.top + vp.height;
       const { originX, originY } = resolvePopoverOrigin(popover, supportsPopover);
       const rect = popover.getBoundingClientRect();
       const w = popover.offsetWidth || rect.width || 220;
       const h = popover.offsetHeight || rect.height || 110;
       let x = anchor.left + anchor.width / 2 - w / 2;
-      x = Math.max(pad, Math.min(x, Math.max(pad, vw - w - pad)));
-      const spaceAbove = anchor.top - pad;
+      x = Math.max(vp.left + pad, Math.min(x, Math.max(vp.left + pad, vw - w - pad)));
+      const spaceAbove = anchor.top - vp.top - pad;
       const spaceBelow = vh - anchor.bottom - pad;
       let y;
       let originYStr;
@@ -20946,7 +20990,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         y = anchor.top - h - 8;
         originYStr = "bottom";
       }
-      y = Math.max(pad, Math.min(y, Math.max(pad, vh - h - pad)));
+      y = Math.max(vp.top + pad, Math.min(y, Math.max(vp.top + pad, vh - h - pad)));
       popover.style.left = `${Math.round(x - originX)}px`;
       popover.style.top = `${Math.round(y - originY)}px`;
       popover.style.transformOrigin = `${originYStr} center`;
@@ -23702,7 +23746,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
   // package.json with { type: 'json' }
   var package_default = {
     name: "ld-tweaks",
-    version: "1.162.1",
+    version: "1.167.0",
     private: true,
     description: "Linux DO 上的 Discourse 体验增强用户脚本",
     author: "0xyk3r",
@@ -24790,7 +24834,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     now = Date.now()
   } = {}) {
     const ordered = orderAndDedupeMessages(messages);
-    const serialized = ordered.map((m) => serializeExportMessage(m, { includeCooked }));
+    const serialized2 = ordered.map((m) => serializeExportMessage(m, { includeCooked }));
     const participantMap = /* @__PURE__ */ new Map();
     for (const msg of ordered) {
       const u = serializeUser(msg.user);
@@ -24801,8 +24845,8 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
     const timezone = resolveTimezone();
     const relativeUrl = channel ? channelPath(channel, null, thread?.id || null) : "";
     const fullUrl = origin && relativeUrl ? `${origin}${relativeUrl}` : relativeUrl;
-    const firstMsg = serialized[0] || null;
-    const lastMsg = serialized[serialized.length - 1] || null;
+    const firstMsg = serialized2[0] || null;
+    const lastMsg = serialized2[serialized2.length - 1] || null;
     return {
       schema: CHAT_EXPORT_SCHEMA,
       schema_version: CHAT_EXPORT_SCHEMA_VERSION,
@@ -24851,7 +24895,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         }
       } : {},
       stats: {
-        message_count: serialized.length,
+        message_count: serialized2.length,
         participant_count: participantMap.size,
         first_message_id: firstMsg?.id || null,
         last_message_id: lastMsg?.id || null,
@@ -24861,7 +24905,7 @@ ${user.id}|${user.username}|${user.name || ""}|${user.avatar || ""}|${user.typin
         ...truncated ? { truncated: true } : {}
       },
       participants: [...participantMap.values()],
-      messages: serialized
+      messages: serialized2
     };
   }
   function serializeCompactJsonlMessage(msg) {
@@ -25382,6 +25426,8 @@ ${titleLine}${mergedBody}
     const threadAuthors = /* @__PURE__ */ new Map();
     let aiAbort = null;
     let aiCopyTimer = 0;
+    let aiChunkTimer = 0;
+    let aiPendingChunk = "";
     let lastAiPlainText = "";
     let activeAiHours = 6;
     let exportContext = null;
@@ -25491,6 +25537,7 @@ ${titleLine}${mergedBody}
       threadAuthors.clear();
       aiAbort?.abort();
       aiAbort = null;
+      cancelAiChunk();
       lastAiPlainText = "";
       aiCopyBtn.hidden = true;
       resetAiCopyBtn();
@@ -25643,6 +25690,22 @@ ${titleLine}${mergedBody}
       lastAiPlainText = plain;
       aiCopyBtn.hidden = !plain || streaming;
     }
+    function cancelAiChunk() {
+      clearTimeout(aiChunkTimer);
+      aiChunkTimer = 0;
+      aiPendingChunk = "";
+    }
+    function scheduleAiChunk(html) {
+      if (!html || aiOverlay.hidden) return;
+      aiPendingChunk = html;
+      if (aiChunkTimer) return;
+      aiChunkTimer = setTimeout(() => {
+        aiChunkTimer = 0;
+        const latest = aiPendingChunk;
+        aiPendingChunk = "";
+        if (latest && !aiOverlay.hidden) renderAiHtml(latest, null, { streaming: true });
+      }, 120);
+    }
     async function runAiSummary(hours) {
       activeAiHours = hours;
       for (const btn of aiControls.querySelectorAll(".ldt-sc-chip")) {
@@ -25651,6 +25714,7 @@ ${titleLine}${mergedBody}
         btn.setAttribute("aria-pressed", String(activeChip));
       }
       aiAbort?.abort();
+      cancelAiChunk();
       aiAbort = new AbortController();
       lastAiPlainText = "";
       aiCopyBtn.hidden = true;
@@ -25658,8 +25722,9 @@ ${titleLine}${mergedBody}
       aiBody.replaceChildren(buildAiSkeleton(hours));
       try {
         const data = await callbacks.onFetchAiSummary?.(hours, aiAbort.signal, (chunkHtml) => {
-          if (chunkHtml && !aiOverlay.hidden) renderAiHtml(chunkHtml, null, { streaming: true });
+          scheduleAiChunk(chunkHtml);
         });
+        cancelAiChunk();
         const html = data?.html || data?.summary?.summarized_text || data?.summarized_text || data?.cooked || "";
         if (!html) {
           aiBody.replaceChildren(buildOverlayState({
@@ -25672,6 +25737,7 @@ ${titleLine}${mergedBody}
         }
         renderAiHtml(html, data, { streaming: false });
       } catch (err) {
+        cancelAiChunk();
         if (err?.name === "AbortError") return;
         const box = buildOverlayState({
           icon: "aiSpark",
@@ -26434,6 +26500,7 @@ ${titleLine}${mergedBody}
       destroy() {
         closeOverlays(true);
         clearTimeout(aiCopyTimer);
+        cancelAiChunk();
       }
     };
   }
@@ -28326,6 +28393,12 @@ ${titleLine}${mergedBody}
     shadow.append(card);
     const cache = /* @__PURE__ */ new Map();
     const failedCards = /* @__PURE__ */ new Map();
+    const maxCachedCards = 80;
+    function rememberProfile(map, key, value) {
+      map.delete(key);
+      map.set(key, value);
+      while (map.size > maxCachedCards) map.delete(map.keys().next().value);
+    }
     let rateLimitUntil = 0;
     const avatarCache = /* @__PURE__ */ new Map();
     const avatarInFlight = /* @__PURE__ */ new Map();
@@ -28437,11 +28510,12 @@ ${titleLine}${mergedBody}
       const scroll = card.firstElementChild;
       scroll.tabIndex = scroll.scrollHeight > scroll.clientHeight ? 0 : -1;
       const pad = 10;
-      const vw = document.documentElement.clientWidth || window.innerWidth;
-      const vh = document.documentElement.clientHeight || window.innerHeight;
+      const vp = viewportBox();
+      const vw = vp.left + vp.width;
+      const vh = vp.top + vp.height;
       const w = card.offsetWidth || 318;
       const h = card.offsetHeight || 300;
-      const anchor = anchorNode?.getBoundingClientRect?.() || { left: vw / 2 - 20, right: vw / 2 + 20, top: vh / 2 - 20 };
+      const anchor = anchorNode?.getBoundingClientRect?.() || { left: vp.left + vp.width / 2 - 20, right: vp.left + vp.width / 2 + 20, top: vp.top + vp.height / 2 - 20 };
       let x = anchor.right + 10;
       let y = anchor.top - 12;
       let originX = "left";
@@ -28449,12 +28523,12 @@ ${titleLine}${mergedBody}
         x = anchor.left - w - 10;
         originX = "right";
       }
-      if (x < pad || x + w + pad > vw) {
-        x = Math.max(pad, Math.min(anchor.left, vw - w - pad));
+      if (x < vp.left + pad || x + w + pad > vw) {
+        x = Math.max(vp.left + pad, Math.min(anchor.left, vw - w - pad));
         originX = "center";
       }
-      if (y + h + pad > vh) y = Math.max(pad, vh - h - pad);
-      if (y < pad) y = pad;
+      if (y + h + pad > vh) y = Math.max(vp.top + pad, vh - h - pad);
+      if (y < vp.top + pad) y = vp.top + pad;
       card.style.left = `${Math.round(x)}px`;
       card.style.top = `${Math.round(y)}px`;
       card.style.transformOrigin = `top ${originX}`;
@@ -28834,7 +28908,7 @@ ${titleLine}${mergedBody}
             throw new Error("请求过于频繁，请稍后再试");
           }
           const message = "暂无法加载详细资料";
-          if ([403, 404].includes(res.status)) failedCards.set(key, { until: Date.now() + CARD_ERROR_TTL, message });
+          if ([403, 404].includes(res.status)) rememberProfile(failedCards, key, { until: Date.now() + CARD_ERROR_TTL, message });
           throw new Error(message);
         }
         const data = await res.json();
@@ -28842,7 +28916,7 @@ ${titleLine}${mergedBody}
         if (user.id && data?.user?.id && user.id !== data.user.id) throw new Error("用户资料已变更");
         if (data?.user) onUserInfo?.(data.user);
         failedCards.delete(key);
-        cache.set(key, { fetchedAt: Date.now(), data });
+        rememberProfile(cache, key, { fetchedAt: Date.now(), data });
         cancelChildAnims();
         renderCard({ seedUser: user, cardData: data, loading: false, error: "", online, isSelf, animateDock: false, animateMeta: true });
         refreshLayout();
@@ -31167,9 +31241,14 @@ ${titleLine}${mergedBody}
           async onMarkAllRead(channels2) {
             const rt = engine.readRuntime();
             if (!rt) return;
-            await markAllHubChannelsRead(rt, channels2);
+            const result = await markAllHubChannelsRead(rt, channels2);
+            if (!result.succeeded) {
+              notify?.(result.failed ? "标记已读失败，请稍后重试" : "当前没有未读会话");
+              scheduleRender();
+              return;
+            }
             for (const ch of channels2 || []) engine.clearStreamUnreadAnchor(ch.id, null);
-            notify?.("已将全部未读会话标为已读");
+            notify?.(result.failed ? `已标记 ${result.succeeded} 个会话，${result.failed} 个失败` : "已将全部未读会话标为已读");
             scheduleRender();
           },
           onOpenNewTab(channel) {
@@ -31423,7 +31502,7 @@ ${titleLine}${mergedBody}
           },
           onJumpToMessage(msgId) {
             if (!msgId || !activeChannelId) return;
-            if (!messageList2?.jumpToMessage(msgId)) {
+            if (!messageList2?.scrollToMessageId(msgId)) {
               engine?.loadStream(activeChannelId, { threadId: activeThreadId, targetMessageId: msgId });
             }
           },
@@ -32527,6 +32606,7 @@ ${titleLine}${mergedBody}
       if (previous) clearTimeout(previous);
       const id = setTimeout(() => {
         trimTimers.delete(pane);
+        history2.trimTimers.delete(id);
         if (history2.active && !pending.has(pane)) tryTrimIdleHistory(pane);
       }, trimIdleDelayMs);
       trimTimers.set(pane, id);
@@ -33176,7 +33256,7 @@ ${titleLine}${mergedBody}
     const style = document.createElement("style");
     style.id = "ld-tweaks-header-settings-style";
     style.textContent = entry_default;
-    let actions, observedHeader = null, observedActions = null, observedSubtree = false, frame = 0, enabled = false;
+    let actions, observedHeader = null, observedParent = null, observedActions = null, observedSubtree = false, frame = 0, enabled = false;
     let lastRepairActions = null, repairTimes = [];
     function matchesItem(item, selector) {
       return item !== entry && (item.matches(selector) || !!item.querySelector(selector));
@@ -33194,20 +33274,24 @@ ${titleLine}${mergedBody}
     function rebindObserver(needSubtree = true) {
       if (!enabled) return;
       if (actions?.isConnected) {
-        const headerParent = actions.closest(".d-header")?.parentElement || actions.parentElement;
-        if (observedActions === actions && observedHeader === headerParent && observedSubtree === needSubtree) return;
+        const header = actions.closest(".d-header");
+        const parent = header?.parentElement || actions.parentElement;
+        if (observedActions === actions && observedHeader === header && observedParent === parent && observedSubtree === needSubtree) return;
         observer.disconnect();
         observedActions = actions;
-        observedHeader = headerParent;
+        observedHeader = header;
+        observedParent = parent;
         observedSubtree = needSubtree;
         observer.observe(actions, { childList: true, subtree: needSubtree });
-        if (headerParent && headerParent !== actions) observer.observe(headerParent, { childList: true });
+        if (header && header !== actions) observer.observe(header, { childList: true, subtree: true });
+        if (parent && parent !== actions && parent !== header) observer.observe(parent, { childList: true });
         return;
       }
       if (observedActions === null && observedHeader === document.body) return;
       observer.disconnect();
       observedActions = null;
       observedHeader = document.body;
+      observedParent = null;
       observedSubtree = true;
       observer.observe(document.body, { childList: true, subtree: true });
     }
@@ -33239,7 +33323,7 @@ ${titleLine}${mergedBody}
     }
     const observer = new MutationObserver((records) => {
       if (frame) return;
-      const headerChanged = actions ? !actions.isConnected || records.some((record) => actions.contains(record.target)) : records.some((record) => [...record.addedNodes].some((node) => node.nodeType === Node.ELEMENT_NODE && (node.matches(actionsSelector2) || node.querySelector(actionsSelector2))));
+      const headerChanged = actions ? !actions.isConnected || records.some((record) => actions.contains(record.target) || [...record.addedNodes].some((node) => node.nodeType === Node.ELEMENT_NODE && (node.matches(actionsSelector2) || !!node.querySelector?.(actionsSelector2)))) : records.some((record) => [...record.addedNodes].some((node) => node.nodeType === Node.ELEMENT_NODE && (node.matches(actionsSelector2) || node.querySelector(actionsSelector2))));
       if (headerChanged) frame = requestAnimationFrame(sync);
     });
     function applySetting() {
@@ -33254,6 +33338,7 @@ ${titleLine}${mergedBody}
         quickMenu.close();
         observer.disconnect();
         observedHeader = null;
+        observedParent = null;
         observedActions = null;
         cancelAnimationFrame(frame);
         frame = 0;
@@ -33701,6 +33786,15 @@ ${titleLine}${mergedBody}
   // ldt-forum-ref:src/features/selection-actions/index.js
   var initializeSelectionActions = forum["src/features/selection-actions/index.js"].initializeSelectionActions;
 
+  // ldt-forum-ref:src/features/post-actions/index.js
+  var initializePostActions = forum["src/features/post-actions/index.js"].initializePostActions;
+
+  // ldt-forum-ref:src/features/post-actions/actions.js
+  var normalizePostActions = forum["src/features/post-actions/actions.js"].normalizePostActions;
+  var onPostActionsChanged = forum["src/features/post-actions/actions.js"].onPostActionsChanged;
+  var postActionsFor = forum["src/features/post-actions/actions.js"].postActionsFor;
+  var registerPostAction = forum["src/features/post-actions/actions.js"].registerPostAction;
+
   // ldt-forum-ref:src/features/wide-reading/index.js
   var initializeWideReading = forum["src/features/wide-reading/index.js"].initializeWideReading;
 
@@ -33709,6 +33803,12 @@ ${titleLine}${mergedBody}
 
   // ldt-forum-ref:src/features/topic-performance/index.js
   var initializeTopicPerformance = forum["src/features/topic-performance/index.js"].initializeTopicPerformance;
+
+  // ldt-forum-ref:src/features/user-card-cover/index.js
+  var initializeUserCardCover = forum["src/features/user-card-cover/index.js"].initializeUserCardCover;
+
+  // ldt-forum-ref:src/features/user-menu-coast/index.js
+  var initializeUserMenuCoast = forum["src/features/user-menu-coast/index.js"].initializeUserMenuCoast;
 
   // ldt-forum-ref:src/features/user-history/index.js
   var initializeUserHistory = forum["src/features/user-history/index.js"].initializeUserHistory;
@@ -34144,7 +34244,7 @@ ${titleLine}${mergedBody}
   var initializeUserStyles = forum["src/features/user-styles/index.js"].initializeUserStyles;
 
   // package.json
-  var version = "1.162.1";
+  var version = "1.167.0";
 
   // src/features/updates/version.js
   function parseVersion(value) {
@@ -35547,6 +35647,10 @@ ${body}
   }
   function waitForAttachments(uploads, signal) {
     return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        resolve();
+        return;
+      }
       const observer = new MutationObserver(() => {
         if (!uploads.querySelector(".chat-composer-upload--in-progress")) finish();
       });
@@ -36273,6 +36377,7 @@ ${body}
       destroy() {
         setOpen(false);
         hideHoverPreview();
+        tileMenu.close();
         groupAffordance.destroy();
         menu2.removeEventListener("click", onNativeClick, true);
         picker.removeAttribute("data-ldt-image-emoji");
@@ -39691,13 +39796,7 @@ ${body}
   // ldt-asset-ref:src/features/red-packets/types-editor.css
   var types_editor_default = readAsset("src/features/red-packets/types-editor.css");
 
-  // ldt-forum-ref:src/features/selection-actions/actions.js
-  var actionVisible = forum["src/features/selection-actions/actions.js"].actionVisible;
-  var actionsForEditor = forum["src/features/selection-actions/actions.js"].actionsForEditor;
-  var conditionsFor = forum["src/features/selection-actions/actions.js"].conditionsFor;
-  var decodeBase64 = forum["src/features/selection-actions/actions.js"].decodeBase64;
-
-  // src/features/selection-actions/sorter.js
+  // src/ui/action-sorter.js
   function reorder(items, from, to) {
     const next = items.slice();
     next.splice(to, 0, ...next.splice(from, 1));
@@ -39831,14 +39930,125 @@ ${body}
     } };
   }
 
+  // src/ui/action-editor.js
+  function createRow(item, change, { actionIcon: actionIcon2, sourceFor, conditionsFor: conditionsFor2, conditionIcon: conditionIcon2, optionKey, optionTitle }) {
+    const { id, label } = item;
+    const row = el3("li", "sa-item");
+    row.dataset.id = id;
+    const card = el3("div", "sa-card");
+    const grip = el3("button", "sa-grip");
+    grip.type = "button";
+    grip.setAttribute("role", "slider");
+    grip.setAttribute("aria-orientation", "vertical");
+    grip.setAttribute("aria-label", label + "的位置");
+    grip.setAttribute("aria-valuemin", "1");
+    grip.dataset.tip = "拖动排序，或按 ↑ ↓ 移动";
+    grip.append(createSvgIcon("M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01", { className: "icon", strokeWidth: 3.5 }));
+    const icon = el3("span", "sa-glyph");
+    icon.append(actionIcon2(id, item));
+    const name2 = el3("span", "sa-name", label);
+    name2.dataset.tip = label;
+    const source = el3("span", "sa-source");
+    const choices = conditionsFor2(id);
+    const condition = choices && createDropdown(label + "的" + optionTitle, choices, "filter", conditionIcon2);
+    condition?.addEventListener("change", () => change(id, { [optionKey]: condition.value }));
+    const eye = el3("button", "sa-eye");
+    eye.type = "button";
+    eye.setAttribute("aria-label", "显示" + label);
+    eye.append(uiIcon("eye"), createSvgIcon("M3 3l18 18", { className: "icon sa-slash", strokeWidth: 2 }));
+    eye.addEventListener("click", () => change(id, { enabled: eye.getAttribute("aria-pressed") !== "true" }));
+    card.append(grip, icon, name2, source);
+    if (condition) card.append(condition, eye);
+    else card.append(el3("span", "sa-automatic", "按需显示"));
+    row.append(card);
+    function sync(item2, index, count) {
+      grip.setAttribute("aria-valuenow", index + 1);
+      grip.setAttribute("aria-valuemax", count);
+      grip.setAttribute("aria-valuetext", "第 " + (index + 1) + " 项，共 " + count + " 项");
+      row.dataset.enabled = item2.enabled;
+      const origin = sourceFor(item2);
+      if (source.textContent !== origin) {
+        source.textContent = origin;
+        if (origin === "插件") source.prepend(uiIcon("spark"));
+      }
+      if (!condition) return;
+      setDropdownValue(condition, item2[optionKey]);
+      condition.disabled = !item2.enabled;
+      eye.setAttribute("aria-pressed", item2.enabled);
+      eye.dataset.tip = (item2.enabled ? "隐藏" : "显示") + label;
+    }
+    return { row, grip, label, sync };
+  }
+  function createActionEditor(options) {
+    const { onChange, createPreview: createPreview3, itemsFor } = options;
+    const element3 = el3("fieldset", "sa-editor");
+    const rows = /* @__PURE__ */ new Map();
+    const preview = createPreview3((id) => {
+      const { grip, row } = rows.get(id);
+      grip.focus({ preventScroll: true });
+      revealRow(row);
+      springSurface(row.querySelector(".sa-glyph"), {}, { from: { scale: 0.72 }, preset: "pop", reset: true });
+    });
+    const list = el3("ol", "sa-list");
+    list.addEventListener("focusin", (event) => preview.highlight(event.target.closest("li").dataset.id));
+    list.addEventListener("focusout", () => preview.highlight(null));
+    element3.append(preview.element, list);
+    let items = [];
+    const sorter = createActionSorter(list, {
+      preview: preview.update,
+      commit: onChange,
+      getItems: () => items
+    });
+    function change(id, patch) {
+      onChange(items.map((item) => item.id === id ? { ...item, ...patch } : item));
+    }
+    function suspend() {
+      sorter.cancel();
+      preview.suspend?.();
+    }
+    return {
+      element: element3,
+      sync(settings, { disabled }) {
+        element3.disabled = disabled;
+        const next = itemsFor(settings);
+        if (sorter.dragging) {
+          if (!disabled && JSON.stringify(items) === JSON.stringify(next)) return;
+          sorter.cancel();
+        }
+        items = next;
+        for (const [id, entry] of rows) {
+          if (!items.some((item) => item.id === id && item.label === entry.label)) {
+            entry.row.remove();
+            rows.delete(id);
+          }
+        }
+        items.forEach((item, index) => {
+          if (!rows.has(item.id)) rows.set(item.id, createRow(item, change, options));
+          const entry = rows.get(item.id);
+          entry.sync(item, index, items.length);
+          if (list.children[index] !== entry.row) list.insertBefore(entry.row, list.children[index] || null);
+        });
+        preview.update(items);
+      },
+      suspend,
+      destroy: suspend
+    };
+  }
+
+  // ldt-forum-ref:src/features/selection-actions/actions.js
+  var actionVisible = forum["src/features/selection-actions/actions.js"].actionVisible;
+  var actionsForEditor = forum["src/features/selection-actions/actions.js"].actionsForEditor;
+  var conditionsFor = forum["src/features/selection-actions/actions.js"].conditionsFor;
+  var decodeBase64 = forum["src/features/selection-actions/actions.js"].decodeBase64;
+
   // src/features/selection-actions/editor.js
   var glyphs = {
-    quote: "M10 5c-5 1-7 4-7 9v4h7v-7H6c0-2 2-4 4-4ZM21 5c-5 1-7 4-7 9v4h7v-7h-4c0-2 2-4 4-4Z",
     "share-x": "M4 3h5l12 18h-5L4 3ZM20 3l-7 8m-2 3-7 7",
     "share-email": "M3 5h18v14H3z M3 6l9 7 9-7",
     base64: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"
   };
   function actionIcon(id) {
+    if (id === "quote") return uiIcon("quote");
     if (glyphs[id]) return createSvgIcon(glyphs[id], { className: "icon" });
     return uiIcon(id === "edit" ? "pencil" : id === "copy-quote" ? "clipboard" : "bubbles");
   }
@@ -39935,99 +40145,139 @@ ${body}
     }
     return { element: element3, update, highlight };
   }
-  function createRow({ id, label }, change) {
-    const row = el3("li", "sa-item");
-    row.dataset.id = id;
-    const card = el3("div", "sa-card");
-    const grip = el3("button", "sa-grip");
-    grip.type = "button";
-    grip.setAttribute("role", "slider");
-    grip.setAttribute("aria-orientation", "vertical");
-    grip.setAttribute("aria-label", label + "的位置");
-    grip.setAttribute("aria-valuemin", "1");
-    grip.dataset.tip = "拖动排序，或按 ↑ ↓ 移动";
-    grip.append(createSvgIcon("M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01", { className: "icon", strokeWidth: 3.5 }));
-    const icon = el3("span", "sa-glyph");
-    icon.append(actionIcon(id));
-    const name2 = el3("span", "sa-name", label);
-    name2.dataset.tip = label;
-    const source = el3("span", "sa-source");
-    if (id === "base64") source.append(uiIcon("spark"), "插件");
-    else source.textContent = "论坛原生";
-    const condition = createDropdown(label + "的显示条件", conditionsFor(id), "filter", conditionIcon);
-    condition.addEventListener("change", () => change(id, { condition: condition.value }));
-    const eye = el3("button", "sa-eye");
-    eye.type = "button";
-    eye.setAttribute("aria-label", "显示" + label);
-    eye.append(uiIcon("eye"), createSvgIcon("M3 3l18 18", { className: "icon sa-slash", strokeWidth: 2 }));
-    eye.addEventListener("click", () => change(id, { enabled: eye.getAttribute("aria-pressed") !== "true" }));
-    card.append(grip, icon, name2, source, condition, eye);
-    row.append(card);
-    function sync(item, index, count) {
-      grip.setAttribute("aria-valuenow", index + 1);
-      grip.setAttribute("aria-valuemax", count);
-      grip.setAttribute("aria-valuetext", "第 " + (index + 1) + " 项，共 " + count + " 项");
-      row.dataset.enabled = item.enabled;
-      setDropdownValue(condition, item.condition);
-      condition.disabled = !item.enabled;
-      eye.setAttribute("aria-pressed", item.enabled);
-      eye.dataset.tip = (item.enabled ? "隐藏" : "显示") + label;
-    }
-    return { row, grip, label, sync };
-  }
   function createSelectionActionsEditor({ onChange }) {
-    const element3 = el3("fieldset", "sa-editor");
-    const rows = /* @__PURE__ */ new Map();
-    const preview = createPreview((id) => {
-      const { grip, row } = rows.get(id);
-      grip.focus({ preventScroll: true });
-      revealRow(row);
-      springSurface(row.querySelector(".sa-glyph"), {}, { from: { scale: 0.72 }, preset: "pop", reset: true });
+    return createActionEditor({
+      onChange,
+      createPreview,
+      actionIcon,
+      conditionIcon,
+      conditionsFor,
+      itemsFor: (settings) => actionsForEditor(settings.selectionActions),
+      sourceFor: (item) => item.id === "base64" ? "插件" : "论坛原生",
+      optionKey: "condition",
+      optionTitle: "显示条件"
     });
-    const list = el3("ol", "sa-list");
-    list.addEventListener("focusin", (event) => preview.highlight(event.target.closest("li").dataset.id));
-    list.addEventListener("focusout", () => preview.highlight(null));
-    element3.append(preview.element, list);
-    let items = [];
-    const sorter = createActionSorter(list, {
-      preview: preview.update,
-      commit: onChange,
-      getItems: () => items
-    });
-    function change(id, patch) {
-      onChange(items.map((item) => item.id === id ? { ...item, ...patch } : item));
-    }
-    return {
-      element: element3,
-      sync(settings, { disabled }) {
-        element3.disabled = disabled;
-        const next = actionsForEditor(settings.selectionActions);
-        if (sorter.dragging) {
-          if (!disabled && JSON.stringify(items) === JSON.stringify(next)) return;
-          sorter.cancel();
-        }
-        items = next;
-        for (const [id, entry] of rows) {
-          if (!items.some((item) => item.id === id && item.label === entry.label)) {
-            entry.row.remove();
-            rows.delete(id);
-          }
-        }
-        items.forEach((item, index) => {
-          if (!rows.has(item.id)) rows.set(item.id, createRow(item, change));
-          const entry = rows.get(item.id);
-          entry.sync(item, index, items.length);
-          if (list.children[index] !== entry.row) list.insertBefore(entry.row, list.children[index] || null);
-        });
-        preview.update(items);
-      },
-      suspend: sorter.cancel,
-      destroy: sorter.cancel
-    };
   }
 
   // ldt-asset-ref:src/features/selection-actions/editor.css
   var editor_default3 = readAsset("src/features/selection-actions/editor.css");
+
+  // ldt-forum-ref:src/features/post-actions/popup.js
+  var createMorePopup = forum["src/features/post-actions/popup.js"].createMorePopup;
+
+  // src/features/post-actions/editor.js
+  function createPreview2(locate) {
+    const element3 = el3("div", "sa-preview pa-preview");
+    const head = el3("div", "sa-head");
+    const title = el3("span", "sa-caption");
+    title.append(uiIcon("eye"), "布局预览");
+    head.append(title, el3("span", "pa-note", "实际按钮按楼层权限和功能开关显示"));
+    const bar = el3("div", "pa-bar");
+    const details = el3("div", "pa-details");
+    bar.hidden = true;
+    const empty = el3("span", "sa-empty", "没有可显示的按钮");
+    element3.append(head, bar, details, empty);
+    const popup = createMorePopup();
+    function toggle(event) {
+      const anchor = event.currentTarget;
+      if (anchor.getAttribute("aria-expanded") === "true") popup.close();
+      else popup.open(anchor, [...details.children], event.detail === 0);
+    }
+    function command({ id, icon, label }) {
+      const button3 = el3("button", "sa-command");
+      button3.type = "button";
+      button3.dataset.action = id;
+      if (id === "more") button3.setAttribute("aria-expanded", "false");
+      button3.dataset.tip = id === "more" ? "打开或收起悬浮条" : "定位到「" + label + "」";
+      button3.setAttribute("aria-label", button3.dataset.tip);
+      button3.addEventListener("click", id === "more" ? toggle : () => {
+        popup.close();
+        locate(id);
+      });
+      button3.append(uiIcon(icon), el3("span", "", label));
+      return button3;
+    }
+    function update(items) {
+      const visible = items.filter((item) => item.enabled && !item.inactive && !item.hiddenBy);
+      const secondary = visible.filter((item) => item.placement === "more");
+      const primary = visible.filter((item) => item.placement === "bar" && (item.id !== "more" || secondary.length));
+      const existing = new Map([...element3.querySelectorAll("button")].map((node) => [node.dataset.action, node]));
+      const buttonFor = (item) => existing.get(item.id) || command(item);
+      const buttons = primary.map(buttonFor);
+      const extras2 = secondary.map(buttonFor);
+      const same = (parent, nodes) => nodes.length === parent.children.length && nodes.every((n, i) => n === parent.children[i]);
+      if (!same(bar, buttons) || !same(details, extras2)) {
+        popup.close(true);
+        const before = new Set(bar.children);
+        flipNodes(buttons.filter((button3) => before.has(button3)), () => {
+          bar.replaceChildren(...buttons);
+          details.replaceChildren(...extras2);
+          bar.hidden = !buttons.length;
+        }, { preset: "snappy" });
+        if (existing.size) {
+          for (const button3 of buttons) {
+            if (!before.has(button3)) springSurface(button3, {}, { from: { scale: 0.92, opacity: 0 }, preset: "snappy" });
+          }
+        }
+      }
+      empty.hidden = !!buttons.length;
+    }
+    function highlight(id) {
+      for (const button3 of element3.querySelectorAll("button")) button3.toggleAttribute("data-active", button3.dataset.action === id);
+    }
+    return { element: element3, update, highlight, suspend() {
+      popup.close(true);
+    } };
+  }
+  function createPostActionsEditor({ onChange }) {
+    let current;
+    const editor = createActionEditor({
+      createPreview: createPreview2,
+      itemsFor: (settings) => postActionsFor(settings).map((item) => ({
+        ...item,
+        inactive: item.requires && !settings[item.requires]
+      })),
+      actionIcon: (_, item) => uiIcon(item.icon),
+      sourceFor(item) {
+        if (item.hiddenBy) return "随" + item.hiddenBy + "隐藏";
+        return item.run ? "自定义" : item.inactive ? "插件 · 未开启" : item.requires ? "插件" : "论坛原生";
+      },
+      optionKey: "placement",
+      optionTitle: "显示位置",
+      conditionsFor: (id) => id === "more" ? null : [["bar", "常驻"], ["more", "更多"]],
+      conditionIcon: (value) => uiIcon(value === "bar" ? "pin" : "more"),
+      onChange(items) {
+        const next = normalizePostActions(items);
+        current.postActions.forEach((rule, index) => {
+          if (!next.some((item) => item.id === rule.id)) next.splice(index, 0, rule);
+        });
+        onChange(next);
+      }
+    });
+    const off = onPostActionsChanged(() => {
+      if (current) editor.sync(current, { disabled: editor.element.disabled });
+    });
+    return {
+      ...editor,
+      sync(settings, state) {
+        current = settings;
+        editor.sync(settings, state);
+      },
+      destroy() {
+        off();
+        editor.destroy();
+      }
+    };
+  }
+
+  // ldt-asset-ref:src/features/post-actions/editor.css
+  var editor_default4 = readAsset("src/features/post-actions/editor.css");
+
+  // ldt-asset-ref:src/features/post-actions/floating.css
+  var floating_default = readAsset("src/features/post-actions/floating.css");
+
+  // ldt-asset-ref:src/ui/action-editor.css
+  var action_editor_default = readAsset("src/ui/action-editor.css");
 
   // ldt-forum-ref:src/features/user-styles/decorations.js
   var createAvatarFlair = forum["src/features/user-styles/decorations.js"].createAvatarFlair;
@@ -40421,7 +40671,7 @@ ${body}
   }
 
   // ldt-asset-ref:src/features/user-styles/editor.css
-  var editor_default4 = readAsset("src/features/user-styles/editor.css");
+  var editor_default5 = readAsset("src/features/user-styles/editor.css");
 
   // ldt-asset-ref:src/features/user-styles/styles.css
   var styles_default4 = readAsset("src/features/user-styles/styles.css");
@@ -40698,7 +40948,7 @@ ${body}
   // src/ui/panel-editors.js
   var panelEditorStyles = [
     styles_default4,
-    editor_default4,
+    editor_default5,
     editor_default2,
     editor_default,
     shortcut_editor_default,
@@ -40706,12 +40956,17 @@ ${body}
     filter_editor_default,
     keywords_editor_default,
     types_editor_default,
-    editor_default3
+    action_editor_default,
+    editor_default3,
+    editor_default4,
+    floating_default
   ];
   function createPanelCustomControl(config, { onChange, actions, getUserStyleEditor }) {
     switch (config.type) {
       case "selection-actions":
         return createSelectionActionsEditor({ onChange });
+      case "post-actions":
+        return createPostActionsEditor({ onChange });
       case "chat-style-preset":
         return createChatStylePicker({ onChange });
       case "chat-style-colors":
@@ -40880,6 +41135,7 @@ ${body}
     });
     resetActions.append(resetBtn);
     resetRow.append(resetLabel, resetActions);
+    resetBtn.addEventListener("blur", clearResetConfirm);
     body.append(transferRow, resetRow);
     container.append(header, body);
     return { element: container, clearResetConfirm };
@@ -40959,6 +41215,7 @@ ${body}
       toast.setAttribute("role", "status");
       toast.setAttribute("aria-atomic", "true");
       toast.title = "点击收起提示";
+      toast.tabIndex = 0;
       iconSlot = uiIcon("check");
       textNode = document.createElement("span");
       textNode.className = "toast-text";
@@ -40966,15 +41223,15 @@ ${body}
       queueBadge.className = "toast-queue";
       queueBadge.hidden = true;
       toast.append(iconSlot, textNode, queueBadge);
-      toast.addEventListener("pointerenter", () => {
+      const pause = () => {
         if (toast.dataset.visible !== "true" || paused) return;
         paused = true;
         toast.dataset.paused = "true";
         clearTimeout(timer);
         const elapsed = Date.now() - startedAt;
         remaining = Math.max(800, remaining - elapsed);
-      });
-      toast.addEventListener("pointerleave", () => {
+      };
+      const resume = () => {
         if (!paused) return;
         paused = false;
         delete toast.dataset.paused;
@@ -40982,8 +41239,17 @@ ${body}
           startedAt = Date.now();
           timer = setTimeout(advanceOrHide, remaining);
         }
-      });
+      };
+      toast.addEventListener("pointerenter", pause);
+      toast.addEventListener("pointerleave", resume);
+      toast.addEventListener("focusin", pause);
+      toast.addEventListener("focusout", resume);
       toast.addEventListener("click", () => {
+        if (toast.dataset.visible === "true") advanceOrHide();
+      });
+      toast.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
         if (toast.dataset.visible === "true") advanceOrHide();
       });
     }
@@ -41119,6 +41385,11 @@ ${body}
     svg.append(track, progress);
     return { svg, progress };
   }
+  function isOtherEditableTarget(target, searchField) {
+    if (!target || target === searchField || target.contains?.(searchField)) return false;
+    if (target.isContentEditable) return true;
+    return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT";
+  }
   function setHighlightedText(node, text, terms) {
     if (!terms?.length || !text) {
       node.textContent = text || "";
@@ -41207,6 +41478,7 @@ ${body}
       toastController.syncMount();
     }
     function showNotice(message, options) {
+      syncTheme();
       toastController.show(message, options);
     }
     function setSaveState(text, { error = false, flash = false } = {}) {
@@ -41689,6 +41961,9 @@ ${body}
       previewToggle.disabled = !previews.length;
       previewToggle.hidden = !previews.length;
       if (!previews.length) {
+        previewTabs.replaceChildren();
+        previewBody.replaceChildren();
+        previewTabs.hidden = true;
         syncPreviewVisibility();
         return;
       }
@@ -42015,11 +42290,13 @@ ${body}
           if (exitAnim) {
             sectionAnimations.push(exitAnim);
             exitAnim.finished.then(() => {
+              exitAnim.cancel?.();
               if (outgoingStage === ghost) {
                 ghost.remove();
                 outgoingStage = null;
               }
             }, () => {
+              exitAnim.cancel?.();
               ghost.remove();
             });
           } else {
@@ -42412,7 +42689,7 @@ ${body}
             search2.focus();
             search2.select();
           }
-        } else if (event.key === "Escape" && search2.value) {
+        } else if (event.key === "Escape" && search2.value && !isOtherEditableTarget(event.target, search2)) {
           event.preventDefault();
           event.stopPropagation();
           search2.value = "";
@@ -42445,6 +42722,7 @@ ${body}
           return;
         }
         if (search2.value) {
+          if (isOtherEditableTarget(event.target, search2)) return;
           search2.value = "";
           renderSection(true, -1);
           return;
@@ -42527,7 +42805,14 @@ ${body}
       }
     });
     const chatAppearance = createChatAppearanceSession();
-    const context = { settingsStore, chatAppearance, emojiCache: emojiCache.catalog, notify: panel.showNotice, openSettings };
+    const context = {
+      settingsStore,
+      chatAppearance,
+      emojiCache: emojiCache.catalog,
+      notify: panel.showNotice,
+      openSettings,
+      registerPostAction
+    };
     const imageEmoji = initializeImageEmoji(context);
     const deletedReplies = initializeDeletedReplies(context);
     const redPackets = initializeRedPackets(context);
@@ -42555,10 +42840,13 @@ ${body}
       initializeCopyMarkdown(context),
       initializeSelectionActions(context),
       topicTools,
+      initializePostActions(context),
       initializeTopicAge(context),
       initializeWideReading(context),
       initializePostTimeDisplay(context),
       initializeTopicPerformance(context),
+      initializeUserCardCover(context),
+      initializeUserMenuCoast(context),
       initializeUserHistory(context),
       initializePendingActivityEntry(context),
       initializeUserStyles(context),
