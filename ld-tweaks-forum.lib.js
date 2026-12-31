@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         LD Tweaks Forum
 // @namespace    urn:ld-tweaks:discourse
-// @version      1.167.0
-// @description  LD Tweaks 的 Boost、阅读增强、回帖留存、用户装扮与发放提醒功能库（供主脚本通过 @require 引入，内容指纹 7b301a7aa07c）。
+// @version      1.168.0
+// @description  LD Tweaks 的 Boost、阅读增强、回帖留存、用户装扮与发放提醒功能库（供主脚本通过 @require 引入，内容指纹 f12c3cd06455）。
 // @author       0xyk3r
 // @license      MIT
 // ==/UserScript==
@@ -34,7 +34,7 @@ THE SOFTWARE.
 (() => {
   const host = typeof window !== "undefined" ? window : globalThis;
   Object.defineProperty(host, "__LD_TWEAKS_FORUM__", {
-    value: Object.freeze({ digest: "7b301a7aa07c", create }),
+    value: Object.freeze({ digest: "f12c3cd06455", create }),
     configurable: true,
   });
   function create(loadAsset) {
@@ -1695,6 +1695,7 @@ ${extra}` : title).toLowerCase();
   var maxRedPacketInterval = 600;
   var defaultTopicAgeDays = 180;
   var defaultPinDays = 7;
+  var topicFeedLayouts = [["list", "精致列表"], ["compact", "紧凑列表"], ["cards", "摘要卡片"]];
   function minRedPacketIntervalFor(settings) {
     return settings?.lotteryAlerts ? minDualEndpointRedPacketInterval : minRedPacketInterval;
   }
@@ -2618,7 +2619,7 @@ ${extra}` : title).toLowerCase();
       title: "界面重构",
       icon: "compare",
       family: "个性化",
-      caption: "菜单、卡片与操作栏",
+      caption: "首页、菜单与操作栏",
       mood: "#ed8550",
       description: "选择想换上新布局的论坛界面。",
       groups: [
@@ -2638,6 +2639,26 @@ ${extra}` : title).toLowerCase();
             title: "封面式用户卡片",
             help: "点击头像或用户名，用封面名片查看用户资料、关注情况和最近活动。",
             keywords: "阅读体验 浏览与交互 用户卡片 封面名片 个人资料面板 头像卡片 user-card 关注者 粉丝 认可 最近发布 最近活跃"
+          }
+        ] },
+        { id: "topic-feed", title: "首页重构", icon: "reading", controls: [
+          {
+            key: "topicFeed",
+            type: "switch",
+            initial: false,
+            title: "海岸首页",
+            help: "为搜索区、公告、筛选栏和话题列表换上海岸主题。",
+            keywords: "首页话题列表 海岸话题列表 信息流 预览 展开 分类 类别 标签 筛选 导航 社区公告 欢迎 搜索 话题速览 首帖 首条未读 最新回复"
+          },
+          {
+            key: "topicFeedLayout",
+            type: "choice",
+            initial: "list",
+            requires: "topicFeed",
+            title: "话题布局",
+            help: "也可在列表顶部切换布局。",
+            choices: topicFeedLayouts,
+            keywords: "精致列表 紧凑列表 摘要卡片 缩略图 行高 密度"
           }
         ] },
         { id: "post-actions", title: "楼层操作栏", icon: "more", controls: [
@@ -5423,6 +5444,7 @@ ${extra}` : title).toLowerCase();
     memory: "M3 4h18v5H3V4Z M5 9v12h14V9 M9 13h6",
     chat: "M4 4h16v12H9l-5 4V4Z M8 8h8 M8 12h5",
     bubbles: "M3 3h13v10H7l-4 3V3Z M16 8h5v13l-4-3h-7v-5",
+    chart: "M5 19v-6m7 6V5m7 14V9",
     people: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 3a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-3.87",
     cursor: "m4 3 7 18 3-7 7-3L4 3Z M14 14l6 6",
     clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7v5l3 2",
@@ -11467,6 +11489,772 @@ ${text2}
     } };
   }
 
+  // src/platform/image-source.js
+  function webUrl(value) {
+    if (!value) return "";
+    try {
+      const url = new URL(value, location.href);
+      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+  function originalImageUrl(image2) {
+    if (!image2) return "";
+    const lightbox = image2.closest("a.lightbox[href], .lightbox-wrapper a[href]");
+    return webUrl(image2.getAttribute("data-large-src")) || webUrl(lightbox?.getAttribute("href")) || webUrl(image2.getAttribute("data-original-src")) || webUrl(image2.currentSrc) || webUrl(image2.getAttribute("src"));
+  }
+
+  // src/platform/image-context.js
+  function imageContextActions(imageUrl2) {
+    const actions = [{ id: "copy-image", label: "复制图片", type: "image" }];
+    if (imageUrl2) actions.push(
+      { id: "copy-image-url", label: "复制图片链接", type: "text", text: imageUrl2 },
+      { id: "open-image", label: "在新标签页打开图片", type: "open", url: imageUrl2 }
+    );
+    return actions;
+  }
+  function canvasPng(source) {
+    const width = source.naturalWidth || source.width, height = source.naturalHeight || source.height;
+    if (!width || !height || width * height > 32e6) throw new Error("Image unavailable or too large");
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d").drawImage(source, 0, 0);
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image encoding failed")), "image/png");
+    });
+  }
+  async function imagePng(target, signal, valid) {
+    const check = () => {
+      if (signal.aborted || !valid()) throw new DOMException("Cancelled", "AbortError");
+    };
+    check();
+    if (target.image?.complete && (!target.imageUrl || target.imageUrl === webUrl(target.imageSource))) {
+      try {
+        const blob = await canvasPng(target.image);
+        check();
+        return blob;
+      } catch (error) {
+        if (error.name === "AbortError") throw error;
+      }
+    }
+    check();
+    if (!target.imageUrl || typeof createImageBitmap !== "function") throw new Error("Image unavailable");
+    const request2 = new AbortController();
+    const cancel = () => request2.abort();
+    signal.addEventListener("abort", cancel, { once: true });
+    const timeout = setTimeout(() => request2.abort(new DOMException("Image request timed out", "TimeoutError")), 15e3);
+    let file;
+    try {
+      const response = await fetch(target.imageUrl, { signal: request2.signal, mode: "cors", credentials: "same-origin" });
+      if (!response.ok) throw new Error("Image request failed");
+      file = await response.blob();
+      check();
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", cancel);
+    }
+    if (!file.type.startsWith("image/")) throw new Error("Not an image");
+    const bitmap = await createImageBitmap(file);
+    try {
+      check();
+      const blob = await canvasPng(bitmap);
+      check();
+      return blob;
+    } finally {
+      bitmap.close();
+    }
+  }
+  function performContextAction(action2, target, { signal, valid }) {
+    if (!valid() || signal.aborted) return Promise.reject(new DOMException("Cancelled", "AbortError"));
+    if (action2.type === "open") {
+      if (!webUrl(action2.url)) return Promise.reject(new Error("Invalid URL"));
+      window.open(action2.url, "_blank", "noopener,noreferrer");
+      return Promise.resolve();
+    }
+    if (action2.type === "text") {
+      if (!navigator.clipboard?.writeText) return Promise.reject(new Error("Clipboard unavailable"));
+      return navigator.clipboard.writeText(action2.text);
+    }
+    if (!navigator.clipboard?.write || typeof ClipboardItem !== "function") return Promise.reject(new Error("Image clipboard unavailable"));
+    const png = imagePng(target, signal, valid);
+    png.catch(() => {
+    });
+    return navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+  }
+
+  // src/platform/chat-context.js
+  var excluded = 'button, input, textarea, select, label, summary, [role="button"], [contenteditable]:not([contenteditable="false"]), video, audio, iframe, .spoiler, .chat-message-actions-container, .chat-message-reaction-list, .chat-message-avatar, .chat-message-info';
+  function emojiText(image2) {
+    if (!image2?.matches("img.emoji, img[data-emoji]")) return "";
+    const name = image2.dataset.emoji || image2.getAttribute("alt") || image2.getAttribute("title") || "";
+    const code = name.replace(/^:+|:+$/g, "");
+    return /^[a-z0-9_+:-]+$/i.test(code) ? `:${code}:` : name;
+  }
+  function plainText(node) {
+    const copy = node.cloneNode(true);
+    for (const image2 of copy.querySelectorAll("img")) image2.replaceWith(emojiText(image2) || image2.alt || "");
+    for (const br of copy.querySelectorAll("br")) br.replaceWith("\n");
+    for (const block of copy.querySelectorAll("p, div, pre, li, blockquote")) block.append("\n");
+    return copy.textContent.trim();
+  }
+  function readChatContextTarget(current, target, selection = null) {
+    if (!target?.isConnected || target.closest(".chat-message-container") !== current.element) return null;
+    const body = target.closest(".chat-message-text");
+    if (body && !current.element.querySelector(":scope > .chat-message > .chat-message-content")?.contains(body)) return null;
+    if (!body && target.closest('a, img, pre, code, [role="link"]')) return null;
+    const image2 = body && target.closest("img");
+    const blocked = target.closest(excluded);
+    if (blocked && !(body && blocked.matches("a[href]") && !blocked.parentElement?.closest(excluded))) return null;
+    const link = body && target.closest("a[href]");
+    const ranges = selection && !selection.isCollapsed ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i)) : [];
+    return chatContentTarget(target, { image: image2, link, raw: current.message.message, row: current.element, ranges });
+  }
+  function chatContentTarget(target, { image: image2, link, raw = "", row, ranges = [] }) {
+    const parts = [];
+    for (const range of ranges) {
+      if (!row.contains(range.startContainer) || !row.contains(range.endContainer)) return null;
+      parts.push(plainText(range.cloneContents()));
+    }
+    return {
+      target,
+      image: image2,
+      link,
+      emoji: emojiText(image2),
+      imageSource: image2?.currentSrc || image2?.getAttribute("src") || "",
+      imageUrl: originalImageUrl(image2),
+      linkUrl: webUrl(link?.getAttribute("href")),
+      linkText: link ? plainText(link) : "",
+      raw: typeof raw === "string" ? raw : "",
+      selected: parts.join("\n")
+    };
+  }
+  function sameChatContextTarget(expected, current) {
+    return !!current && ["target", "image", "link", "emoji", "imageSource", "imageUrl", "linkUrl", "linkText", "raw"].every((key) => expected[key] === current[key]);
+  }
+  function chatContextActions(target) {
+    const actions = [];
+    const copy = (id2, label, text2) => {
+      if (text2) actions.push({ id: id2, label, type: "text", text: text2 });
+    };
+    const open = (id2, label, url) => {
+      if (url) actions.push({ id: id2, label, type: "open", url });
+    };
+    copy("copy-selection", "复制所选内容", target.selected);
+    if (target.emoji) copy("copy-emoji", "复制表情", target.emoji);
+    if (target.link && !target.image) copy("copy-link-text", "复制链接文字", target.linkText);
+    if (target.image && !target.emoji) actions.push(...imageContextActions(target.imageUrl));
+    if (target.linkUrl && (!target.image || target.linkUrl !== target.imageUrl || target.emoji)) {
+      copy("copy-link-url", "复制链接地址", target.linkUrl);
+      open("open-link", "在新标签页打开链接", target.linkUrl);
+    }
+    copy("copy-message", "复制消息原文", target.raw);
+    return actions;
+  }
+
+  // src/features/chat-standalone/context-menu.js
+  var editableInputTypes = /* @__PURE__ */ new Set([
+    "text",
+    "search",
+    "url",
+    "tel",
+    "email",
+    "password",
+    "number",
+    "date",
+    "time",
+    "datetime-local",
+    "month",
+    "week"
+  ]);
+  function needsNativeMenu(target) {
+    if (target.matches("input")) return editableInputTypes.has(target.type);
+    if (target.closest("textarea, audio, video, a[download], a.attachment, a.sc-upload-file")) return true;
+    return target.isContentEditable ?? !!target.closest("[contenteditable]")?.matches(
+      '[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]'
+    );
+  }
+  function contextSelection(target, event) {
+    const root = target.getRootNode();
+    const selection = root.getSelection?.() || window.getSelection();
+    if (!selection?.rangeCount) return [];
+    const ranges = [];
+    if (!selection.isCollapsed) {
+      for (let i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i));
+    } else if (root.host && selection.getComposedRanges) {
+      for (const part of selection.getComposedRanges({ shadowRoots: [root] })) {
+        if (part.collapsed || !root.contains(part.startContainer) || !root.contains(part.endContainer)) continue;
+        const range = document.createRange();
+        range.setStart(part.startContainer, part.startOffset);
+        range.setEnd(part.endContainer, part.endOffset);
+        ranges.push(range);
+      }
+    }
+    const hit = ranges.some((range) => {
+      if (!range.intersectsNode(target)) return false;
+      if (!range.getClientRects || !event.clientX && !event.clientY) return true;
+      return Array.from(range.getClientRects()).some((rect) => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom);
+    });
+    return hit ? ranges : [];
+  }
+  function messageContentTarget(row, target, ranges = []) {
+    if (!row?.isConnected || !row.contains(target)) return null;
+    const inBody = target.closest(".sc-body-wrap") && !target.closest(".sc-spoiler-blurred");
+    const image2 = inBody ? target.closest("img") || target.closest("a.lightbox, .sc-upload-img-btn")?.querySelector("img") : null;
+    const link = inBody ? target.closest("a[href]") : null;
+    return chatContentTarget(target, { row, image: image2, link, ranges });
+  }
+  function suppressUnusedContextMenu(event) {
+    if (event.defaultPrevented || event.shiftKey || event.pointerType === "touch") return;
+    const origin = event.composedPath()[0];
+    const target = origin.nodeType === 1 ? origin : origin.parentElement;
+    if (!target) return;
+    if (!target.closest('[role="menu"], .sc-hover-bar')) {
+      if (needsNativeMenu(target) || target.closest("a[href]")) return;
+      if (target.matches("img:not(.emoji)") && target.closest(
+        ".sc-body-wrap, .cmp-uploads, .ldt-sc-lightbox, .uc-bio, .ldt-sc-ai-body"
+      )) return;
+      if (contextSelection(target, event).length) return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  // src/ui/styles.js
+  var windowCaches = /* @__PURE__ */ new WeakMap();
+  var fallbackCache = /* @__PURE__ */ new Map();
+  function sheetCacheFor(win) {
+    if (!win || typeof win !== "object") return fallbackCache;
+    let cache = windowCaches.get(win);
+    if (!cache) {
+      cache = /* @__PURE__ */ new Map();
+      windowCaches.set(win, cache);
+    }
+    return cache;
+  }
+  function resolveStyleSheetCtor(win) {
+    return win?.CSSStyleSheet || globalThis.CSSStyleSheet || null;
+  }
+  function canUseConstructableSheets(shadow, win) {
+    if (!shadow || !("adoptedStyleSheets" in shadow)) return false;
+    const Ctor = resolveStyleSheetCtor(win);
+    if (typeof Ctor !== "function") return false;
+    try {
+      return typeof Ctor.prototype?.replaceSync === "function";
+    } catch {
+      return false;
+    }
+  }
+  function getSharedStyleSheet(cssText, win = globalThis.window) {
+    if (typeof cssText !== "string") return null;
+    const cache = sheetCacheFor(win);
+    let sheet = cache.get(cssText);
+    if (sheet) return sheet;
+    const Ctor = resolveStyleSheetCtor(win);
+    if (typeof Ctor !== "function") return null;
+    try {
+      sheet = new Ctor();
+      sheet.replaceSync(cssText);
+      cache.set(cssText, sheet);
+      return sheet;
+    } catch {
+      return null;
+    }
+  }
+  function applyShadowStyles(shadow, cssParts, { preferStyleElement = false } = {}) {
+    const parts = Array.isArray(cssParts) ? cssParts.filter(Boolean) : [cssParts].filter(Boolean);
+    if (!shadow || !parts.length) return null;
+    const doc = shadow.ownerDocument || document;
+    const win = doc?.defaultView || globalThis.window;
+    if (!preferStyleElement && canUseConstructableSheets(shadow, win)) {
+      const sheets = [];
+      let ok = true;
+      for (const part of parts) {
+        const sheet = getSharedStyleSheet(part, win);
+        if (!sheet) {
+          ok = false;
+          break;
+        }
+        sheets.push(sheet);
+      }
+      if (ok) {
+        try {
+          shadow.adoptedStyleSheets = sheets;
+          return null;
+        } catch {
+        }
+      }
+    }
+    const style = doc.createElement("style");
+    style.textContent = parts.join("\n");
+    shadow.prepend(style);
+    return style;
+  }
+
+  // src/features/chat-standalone/lightbox.js
+  var registeredLightboxCss = [];
+  function setLightboxCss(css) {
+    if (Array.isArray(css)) registeredLightboxCss = css.filter((part) => typeof part === "string" && part);
+    else if (typeof css === "string") registeredLightboxCss = css ? [css] : [];
+  }
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var MIN_ZOOM = 0.5;
+  var MAX_ZOOM = 4;
+  var LB_ICON_PATHS = {
+    close: "m7 7 10 10 M17 7 7 17",
+    prev: "M15 6l-6 6 6 6",
+    zoomIn: "M12 5v14 M5 12h14",
+    zoomOut: "M5 12h14",
+    copy: "M9 9h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z M5 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1",
+    check: "m5 12.5 4.5 4.5L19 7",
+    star: "m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z",
+    external: "M14 4h6v6 M10 14 20 4 M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"
+  };
+  function el(tag, className, text2) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text2 !== void 0) node.textContent = text2;
+    return node;
+  }
+  function lbIcon(name) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    for (const [k, v] of Object.entries({
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.85",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true"
+    })) {
+      svg.setAttribute(k, v);
+    }
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", LB_ICON_PATHS[name] || LB_ICON_PATHS.close);
+    svg.append(path);
+    return svg;
+  }
+  var activeClose = null;
+  function closeActiveLightbox(immediate = true) {
+    activeClose?.(immediate);
+  }
+  function deepActiveElement(doc = document) {
+    let active = doc.activeElement;
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement;
+    }
+    return active;
+  }
+  function openImageLightbox(src, {
+    alt = "",
+    filename = "",
+    items = null,
+    index = 0,
+    onFavorite = null,
+    styles = registeredLightboxCss
+  } = {}) {
+    const normalizedItems = Array.isArray(items) && items.length ? items.filter((item) => item?.src).map((item) => ({
+      src: item.src,
+      alt: item.alt || "",
+      filename: item.filename || "",
+      onFavorite: item.onFavorite ?? onFavorite
+    })) : src ? [{ src, alt, filename, onFavorite }] : [];
+    if (!normalizedItems.length) return null;
+    closeActiveLightbox(true);
+    const previouslyFocused = deepActiveElement();
+    let currentIndex = Math.max(0, Math.min(Number(index) || 0, normalizedItems.length - 1));
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let closed = false;
+    let imageEntrance;
+    let copyTimer = 0;
+    const copyAbort = new AbortController();
+    const host = el("div", "ldt-sc-lightbox");
+    host.dataset.ldtOwned = "chat-standalone-lightbox";
+    const supportsPopover = typeof host.showPopover === "function";
+    if (supportsPopover) host.setAttribute("popover", "manual");
+    host.addEventListener("contextmenu", suppressUnusedContextMenu);
+    host.addEventListener("click", (event) => {
+      const origin = event.composedPath?.()[0] || event.target;
+      if (origin === host) close(false);
+    });
+    const shadow = host.attachShadow({ mode: "open" });
+    applyShadowStyles(shadow, styles);
+    const root = el("div", "lb-root ldt-sc-lightbox");
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    root.tabIndex = -1;
+    const head = el("div", "lb-head");
+    const meta = el("div", "lb-meta");
+    const counter = el("span", "lb-counter");
+    const caption = el("span", "lb-caption");
+    const closeBtn = el("button", "lb-close");
+    closeBtn.type = "button";
+    closeBtn.title = "关闭预览 (Esc)";
+    closeBtn.setAttribute("aria-label", "关闭预览");
+    closeBtn.append(lbIcon("close"));
+    head.append(meta, closeBtn);
+    const stage = el("div", "lb-stage");
+    const img = el("img", "lb-img");
+    img.draggable = false;
+    const prevBtn = el("button", "lb-nav is-prev");
+    prevBtn.type = "button";
+    prevBtn.title = "上一张 (←)";
+    prevBtn.setAttribute("aria-label", "上一张图片");
+    prevBtn.append(lbIcon("prev"));
+    const nextBtn = el("button", "lb-nav is-next");
+    nextBtn.type = "button";
+    nextBtn.title = "下一张 (→)";
+    nextBtn.setAttribute("aria-label", "下一张图片");
+    nextBtn.append(lbIcon("prev"));
+    stage.append(prevBtn, img, nextBtn);
+    const foot = el("div", "lb-foot");
+    const bar = el("div", "lb-bar");
+    const zoomOutBtn = el("button", "lb-btn is-icon");
+    zoomOutBtn.type = "button";
+    zoomOutBtn.title = "缩小 (-)";
+    zoomOutBtn.setAttribute("aria-label", "缩小图片");
+    zoomOutBtn.append(lbIcon("zoomOut"));
+    const zoomValBtn = el("button", "lb-btn is-zoom-val", "100%");
+    zoomValBtn.type = "button";
+    zoomValBtn.title = "重置缩放 (0)";
+    zoomValBtn.setAttribute("aria-label", "重置缩放比例");
+    const zoomInBtn = el("button", "lb-btn is-icon");
+    zoomInBtn.type = "button";
+    zoomInBtn.title = "放大 (+)";
+    zoomInBtn.setAttribute("aria-label", "放大图片");
+    zoomInBtn.append(lbIcon("zoomIn"));
+    const sep = el("span", "lb-sep");
+    sep.setAttribute("aria-hidden", "true");
+    const copyBtn = el("button", "lb-btn");
+    copyBtn.type = "button";
+    copyBtn.dataset.action = "copy-image";
+    copyBtn.append(lbIcon("copy"), el("span", "", "复制图片"));
+    let favBtn = null;
+    if (normalizedItems.some((item) => item.onFavorite)) {
+      favBtn = el("button", "lb-btn is-accent");
+      favBtn.type = "button";
+      favBtn.dataset.action = "favorite-image";
+      favBtn.append(lbIcon("star"), el("span", "", "收藏表情"));
+    }
+    const openBtn = el("button", "lb-btn");
+    openBtn.type = "button";
+    openBtn.dataset.action = "open-original";
+    openBtn.append(lbIcon("external"), el("span", "", "原图"));
+    bar.append(zoomOutBtn, zoomValBtn, zoomInBtn, sep, copyBtn);
+    if (favBtn) bar.append(favBtn);
+    bar.append(openBtn);
+    foot.append(bar);
+    root.append(head, stage, foot);
+    shadow.append(root);
+    function currentItem() {
+      return normalizedItems[currentIndex];
+    }
+    function applyTransform() {
+      if (zoom <= 1) {
+        panX = 0;
+        panY = 0;
+      }
+      img.style.transform = `translate3d(${Math.round(panX)}px, ${Math.round(panY)}px, 0) scale(${zoom})`;
+      stage.dataset.zoomed = zoom > 1 ? "on" : "off";
+      zoomValBtn.textContent = `${Math.round(zoom * 100)}%`;
+      zoomOutBtn.disabled = zoom <= MIN_ZOOM + 0.01;
+      zoomInBtn.disabled = zoom >= MAX_ZOOM - 0.01;
+    }
+    function setZoom(next) {
+      imageEntrance?.cancel();
+      imageEntrance = null;
+      zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(next * 100) / 100));
+      applyTransform();
+    }
+    function resetActionButtons() {
+      clearTimeout(copyTimer);
+      copyTimer = 0;
+      copyBtn.disabled = false;
+      copyBtn.classList.remove("is-done");
+      copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制图片"));
+      if (favBtn) {
+        favBtn.disabled = false;
+        favBtn.classList.remove("is-done");
+        favBtn.replaceChildren(lbIcon("star"), el("span", "", "收藏表情"));
+      }
+    }
+    function renderCurrent() {
+      const item = currentItem();
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+      resetActionButtons();
+      if (favBtn) favBtn.hidden = !item.onFavorite;
+      img.src = item.src;
+      const label = item.filename || item.alt || "图片预览";
+      img.alt = label;
+      root.setAttribute("aria-label", label);
+      meta.replaceChildren();
+      const multi = normalizedItems.length > 1;
+      prevBtn.hidden = !multi;
+      nextBtn.hidden = !multi;
+      if (multi) {
+        counter.textContent = `${currentIndex + 1} / ${normalizedItems.length}`;
+        meta.append(counter);
+      }
+      const textCaption = item.filename || item.alt;
+      if (textCaption) {
+        caption.textContent = textCaption;
+        meta.append(caption);
+      }
+    }
+    function stepGallery(delta) {
+      if (normalizedItems.length < 2) return;
+      currentIndex = (currentIndex + delta + normalizedItems.length) % normalizedItems.length;
+      renderCurrent();
+      imageEntrance = springSurface(img, {}, { from: { x: delta * 18, opacity: 0.35 }, preset: "snappy", reset: true });
+    }
+    let dragging = false;
+    let movedDuringDrag = false;
+    let startX = 0;
+    let startY = 0;
+    let basePanX = 0;
+    let basePanY = 0;
+    img.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      movedDuringDrag = false;
+      startX = event.clientX;
+      startY = event.clientY;
+      if (zoom <= 1) return;
+      event.preventDefault();
+      dragging = true;
+      basePanX = panX;
+      basePanY = panY;
+      stage.dataset.panning = "on";
+      img.setPointerCapture?.(event.pointerId);
+    });
+    img.addEventListener("pointermove", (event) => {
+      if (!dragging || !event.isPrimary) return;
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (!movedDuringDrag && Math.hypot(dx, dy) > 3) movedDuringDrag = true;
+      panX = basePanX + dx;
+      panY = basePanY + dy;
+      applyTransform();
+    });
+    const endPan = () => {
+      if (!dragging) return;
+      dragging = false;
+      stage.removeAttribute("data-panning");
+    };
+    img.addEventListener("pointerup", (event) => {
+      if (!event.isPrimary) return;
+      if (dragging) return endPan();
+      if (event.pointerType !== "touch" || normalizedItems.length < 2) return;
+      const dx = event.clientX - startX;
+      if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(event.clientY - startY)) return;
+      movedDuringDrag = true;
+      stepGallery(dx < 0 ? 1 : -1);
+    });
+    img.addEventListener("pointercancel", endPan);
+    img.addEventListener("dblclick", (event) => {
+      event.stopPropagation();
+      setZoom(zoom > 1.05 ? 1 : 2);
+    });
+    img.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (movedDuringDrag) {
+        movedDuringDrag = false;
+        return;
+      }
+      if (zoom <= 1) setZoom(1.75);
+    });
+    stage.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const factor = event.deltaY < 0 ? 1.18 : 1 / 1.18;
+      setZoom(zoom * factor);
+    }, { passive: false });
+    stage.addEventListener("click", (event) => {
+      if (event.target === stage) close(false);
+    });
+    root.addEventListener("click", (event) => {
+      if (event.target === root) close(false);
+    });
+    prevBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      stepGallery(-1);
+    });
+    nextBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      stepGallery(1);
+    });
+    zoomOutBtn.addEventListener("click", () => setZoom(zoom / 1.25));
+    zoomInBtn.addEventListener("click", () => setZoom(zoom * 1.25));
+    zoomValBtn.addEventListener("click", () => setZoom(1));
+    closeBtn.addEventListener("click", () => close(false));
+    openBtn.addEventListener("click", () => {
+      const item = currentItem();
+      if (item?.src) window.open(item.src, "_blank", "noopener,noreferrer");
+    });
+    copyBtn.addEventListener("click", async () => {
+      const item = currentItem();
+      if (!item?.src) return;
+      copyBtn.disabled = true;
+      copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制中…"));
+      try {
+        await performContextAction(
+          { id: "copy-image", type: "image", label: "复制图片" },
+          { image: img, imageUrl: item.src, imageSource: img.currentSrc || item.src },
+          { signal: copyAbort.signal, valid: () => !closed && currentItem() === item }
+        );
+        if (closed || currentItem() !== item) return;
+        copyBtn.classList.add("is-done");
+        copyBtn.replaceChildren(lbIcon("check"), el("span", "", "已复制"));
+        copyTimer = setTimeout(() => {
+          if (closed) return;
+          copyBtn.disabled = false;
+          copyBtn.classList.remove("is-done");
+          copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制图片"));
+        }, 1800);
+      } catch {
+        if (closed || currentItem() !== item) return;
+        copyBtn.disabled = false;
+        copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制失败"));
+        copyTimer = setTimeout(() => {
+          if (!closed) copyBtn.replaceChildren(lbIcon("copy"), el("span", "", "复制图片"));
+        }, 1800);
+      }
+    });
+    if (favBtn) {
+      favBtn.addEventListener("click", async () => {
+        const item = currentItem();
+        if (!item?.src) return;
+        favBtn.disabled = true;
+        favBtn.replaceChildren(lbIcon("star"), el("span", "", "收藏中…"));
+        try {
+          await item.onFavorite(item.src, item.filename || item.alt);
+          if (closed || currentItem() !== item) return;
+          favBtn.classList.add("is-done");
+          favBtn.replaceChildren(lbIcon("check"), el("span", "", "已收藏"));
+        } catch {
+          if (closed || currentItem() !== item) return;
+          favBtn.disabled = false;
+          favBtn.replaceChildren(lbIcon("star"), el("span", "", "收藏失败"));
+        }
+      });
+    }
+    function focusables() {
+      return [...shadow.querySelectorAll("button:not([hidden]):not(:disabled)")];
+    }
+    function onKey(event) {
+      if (closed) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close(false);
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        event.stopPropagation();
+        stepGallery(-1);
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        event.stopPropagation();
+        stepGallery(1);
+        return;
+      }
+      if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        setZoom(zoom * 1.25);
+        return;
+      }
+      if (event.key === "-") {
+        event.preventDefault();
+        setZoom(zoom / 1.25);
+        return;
+      }
+      if (event.key === "0") {
+        event.preventDefault();
+        setZoom(1);
+        return;
+      }
+      if (event.key === "Tab") {
+        const list = focusables();
+        if (!list.length) return;
+        const cur = shadow.activeElement;
+        const idx = list.indexOf(cur);
+        event.preventDefault();
+        const next = event.shiftKey ? list[(idx <= 0 ? list.length : idx) - 1] : list[(idx + 1) % list.length];
+        next?.focus({ preventScroll: true });
+      }
+    }
+    function finishRemove() {
+      if (supportsPopover) {
+        try {
+          host.hidePopover?.();
+        } catch {
+        }
+      }
+      host.remove();
+      if (previouslyFocused && previouslyFocused.isConnected && typeof previouslyFocused.focus === "function") {
+        try {
+          previouslyFocused.focus({ preventScroll: true });
+        } catch {
+        }
+      }
+    }
+    function close(immediate = false) {
+      if (closed) return;
+      closed = true;
+      if (activeClose === close) activeClose = null;
+      clearTimeout(copyTimer);
+      copyAbort.abort();
+      document.removeEventListener("keydown", onKey, true);
+      if (immediate || reducedMotion() || typeof root.animate !== "function") {
+        finishRemove();
+        return;
+      }
+      const anim = animateSurface(root, [{ opacity: 1 }, { opacity: 0 }], {
+        duration: 150,
+        easing: "cubic-bezier(.4, 0, 1, 1)"
+      });
+      animateSurface(img, [
+        { transform: img.style.transform || "scale(1)", opacity: 1 },
+        { transform: `${img.style.transform || "scale(1)"} scale(.95)`, opacity: 0 }
+      ], { duration: 150, easing: "cubic-bezier(.4, 0, 1, 1)" });
+      if (!anim) {
+        finishRemove();
+        return;
+      }
+      anim.finished.then(finishRemove, finishRemove);
+    }
+    activeClose = close;
+    renderCurrent();
+    document.addEventListener("keydown", onKey, true);
+    document.body.append(host);
+    if (supportsPopover) {
+      try {
+        host.showPopover();
+      } catch {
+      }
+    }
+    root.focus({ preventScroll: true });
+    if (!reducedMotion() && typeof root.animate === "function") {
+      animateSurface(root, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "cubic-bezier(.22, 1, .36, 1)" });
+      imageEntrance = animateSurface(img, [
+        { opacity: 0, transform: "scale(.94)" },
+        { opacity: 1, transform: "scale(1)" }
+      ], { duration: 240, easing: "cubic-bezier(.22, 1.15, .36, 1)" });
+      animateSurface(bar, [
+        { opacity: 0, transform: "translate3d(0, 12px, 0) scale(.96)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+      ], { duration: 240, easing: "cubic-bezier(.22, 1.12, .36, 1)" });
+    }
+    return { host, shadow, close };
+  }
+
   // ldt-asset-ref:src/features/clean-mode/clean-mode.css
   var clean_mode_default = readAsset("src/features/clean-mode/clean-mode.css");
 
@@ -11474,7 +12262,7 @@ ${text2}
   var identitySelector = "[data-user-card], [data-username], a[href]";
   var profileIdentitySelector = '[data-user-card], [data-username], a[href*="/u/"], a[href*="/U/"]';
   var namesSelector = ".names, .user-profile-names, .user-main .primary-textual";
-  var excluded = "[data-ldt-owned], [contenteditable='true'], .d-editor-input, .ProseMirror, #ld-tweaks-host";
+  var excluded2 = "[data-ldt-owned], [contenteditable='true'], .d-editor-input, .ProseMirror, #ld-tweaks-host";
   var titleSelector = ".user-title, .user-title--custom, .user-custom-title";
   var shieldSelector = ".d-icon-shield-halved, .d-icon-shield";
   var chatSelector = ".chat-user-avatar, .chat-drawer, .chat-channel, [data-section-name='chat-dms']";
@@ -11585,7 +12373,7 @@ ${text2}
     if (!user || matchUser && !matchUser(user.username)) return;
     const { username } = user;
     for (const header of headers2) {
-      if (header.closest(excluded + ", .cooked, .d-editor-preview")) continue;
+      if (header.closest(excluded2 + ", .cooked, .d-editor-preview")) continue;
       const identity = header.querySelector(":scope > .user-profile-header__main > .user-profile-header__identity");
       const nameRow = identity?.querySelector(":scope > .user-profile-header__name-row");
       const name = nameRow?.querySelector(":scope > .user-profile-header__name");
@@ -11618,7 +12406,7 @@ ${text2}
   function collectUserStyleTargets(root, matchUser = null) {
     const marks = /* @__PURE__ */ new Map(), slots = /* @__PURE__ */ new Map();
     for (const image2 of all(root, "img.avatar, img.prefix-image, img[data-user-card], [data-user-card] img:not(.emoji), img.discourse-boosts__avatar")) {
-      if (image2.closest(excluded)) continue;
+      if (image2.closest(excluded2)) continue;
       const username = avatarUsername(image2);
       if (username && (!matchUser || matchUser(username))) marks.set(image2, {
         username,
@@ -11630,7 +12418,7 @@ ${text2}
       });
     }
     for (const node of all(root, profileIdentitySelector)) {
-      if (node.closest(excluded) || node.matches("img, article") || !node.textContent.trim()) continue;
+      if (node.closest(excluded2) || node.matches("img, article") || !node.textContent.trim()) continue;
       const username = profileUsername(node);
       if (!username || matchUser && !matchUser(username)) continue;
       const nameLike = node.hasAttribute("data-user-card") || node.matches(".username, .name, .user-profile-link, .mention") || node.closest(".username, .full-name, .names, .user-profile-names") || node.textContent.trim().replace(/^@/, "").toLowerCase() === username.toLowerCase();
@@ -11642,7 +12430,7 @@ ${text2}
       }
     }
     for (const group of all(root, namesSelector)) {
-      if (group.closest(excluded + ", .cooked, .d-editor-preview")) continue;
+      if (group.closest(excluded2 + ", .cooked, .d-editor-preview")) continue;
       const username = groupIdentity(group);
       if (!username || matchUser && !matchUser(username)) continue;
       for (const name2 of group.querySelectorAll(".full-name, .second, .username")) {
@@ -12922,9 +13710,9 @@ ${text2}
     function collapsedHeightValue(visibleLines) {
       return `${Math.max(64, visibleLines * 20 + 24)}px`;
     }
-    function isNativeCodeWrapper(el4) {
-      if (!el4 || el4.tagName !== "DIV") return false;
-      return (el4.classList.contains("codeblock-button-wrapper") || el4.classList.contains("codeblock-buttons")) && el4.querySelectorAll(":scope > pre").length === 1;
+    function isNativeCodeWrapper(el5) {
+      if (!el5 || el5.tagName !== "DIV") return false;
+      return (el5.classList.contains("codeblock-button-wrapper") || el5.classList.contains("codeblock-buttons")) && el5.querySelectorAll(":scope > pre").length === 1;
     }
     function setCollapsed(box, pre, state, collapsed, animate = true) {
       const previousHeight = animate && !reducedMotion() ? pre.getBoundingClientRect().height : 0;
@@ -14893,7 +15681,7 @@ ${text2}
   }
 
   // src/ui/floating.js
-  function el(tag, className, text2) {
+  function el2(tag, className, text2) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text2 !== void 0) node.textContent = text2;
@@ -15003,77 +15791,6 @@ ${text2}
       pill.dataset.placed = "1";
     }
     pill.style.opacity = "1";
-  }
-
-  // src/ui/styles.js
-  var windowCaches = /* @__PURE__ */ new WeakMap();
-  var fallbackCache = /* @__PURE__ */ new Map();
-  function sheetCacheFor(win) {
-    if (!win || typeof win !== "object") return fallbackCache;
-    let cache = windowCaches.get(win);
-    if (!cache) {
-      cache = /* @__PURE__ */ new Map();
-      windowCaches.set(win, cache);
-    }
-    return cache;
-  }
-  function resolveStyleSheetCtor(win) {
-    return win?.CSSStyleSheet || globalThis.CSSStyleSheet || null;
-  }
-  function canUseConstructableSheets(shadow, win) {
-    if (!shadow || !("adoptedStyleSheets" in shadow)) return false;
-    const Ctor = resolveStyleSheetCtor(win);
-    if (typeof Ctor !== "function") return false;
-    try {
-      return typeof Ctor.prototype?.replaceSync === "function";
-    } catch {
-      return false;
-    }
-  }
-  function getSharedStyleSheet(cssText, win = globalThis.window) {
-    if (typeof cssText !== "string") return null;
-    const cache = sheetCacheFor(win);
-    let sheet = cache.get(cssText);
-    if (sheet) return sheet;
-    const Ctor = resolveStyleSheetCtor(win);
-    if (typeof Ctor !== "function") return null;
-    try {
-      sheet = new Ctor();
-      sheet.replaceSync(cssText);
-      cache.set(cssText, sheet);
-      return sheet;
-    } catch {
-      return null;
-    }
-  }
-  function applyShadowStyles(shadow, cssParts, { preferStyleElement = false } = {}) {
-    const parts = Array.isArray(cssParts) ? cssParts.filter(Boolean) : [cssParts].filter(Boolean);
-    if (!shadow || !parts.length) return null;
-    const doc = shadow.ownerDocument || document;
-    const win = doc?.defaultView || globalThis.window;
-    if (!preferStyleElement && canUseConstructableSheets(shadow, win)) {
-      const sheets = [];
-      let ok = true;
-      for (const part of parts) {
-        const sheet = getSharedStyleSheet(part, win);
-        if (!sheet) {
-          ok = false;
-          break;
-        }
-        sheets.push(sheet);
-      }
-      if (ok) {
-        try {
-          shadow.adoptedStyleSheets = sheets;
-          return null;
-        } catch {
-        }
-      }
-    }
-    const style = doc.createElement("style");
-    style.textContent = parts.join("\n");
-    shadow.prepend(style);
-    return style;
   }
 
   // src/ui/theme.js
@@ -15234,16 +15951,16 @@ ${text2}
   }
   function mount(anchor, items, keyboard, close) {
     const root = anchor.getRootNode();
-    const host = el("div", "ldt-pa-popup");
+    const host = el2("div", "ldt-pa-popup");
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, popup_default]);
-    const surface = el("div", "surface");
+    const surface = el2("div", "surface");
     surface.setAttribute("popover", "manual");
     surface.setAttribute("aria-hidden", "true");
-    const pill = el("div", "pill");
+    const pill = el2("div", "pill");
     surface.append(pill);
     shadow.append(surface);
-    const positions = el("style");
+    const positions = el2("style");
     positions.id = "ldt-pa-position";
     const dialog = anchor.closest("dialog");
     (dialog || document.body).append(host);
@@ -15303,7 +16020,7 @@ ${text2}
       for (const node of nodes) if (!next.includes(node)) hideControl(node);
       nodes = next;
       nodes.forEach(showControl);
-      cells = nodes.map(() => el("div", "cell"));
+      cells = nodes.map(() => el2("div", "cell"));
       surface.replaceChildren(pill, ...cells);
       position();
     }
@@ -15430,7 +16147,7 @@ ${text2}
   var selector = ".post-controls";
   var watched = selector + ", " + bookmarkMenuSelector;
   function buttonFor(action2) {
-    const button4 = el("button", "btn btn-flat btn-icon");
+    const button4 = el2("button", "btn btn-flat btn-icon");
     button4.type = "button";
     button4.title = action2.label;
     button4.setAttribute("aria-label", action2.label);
@@ -15476,7 +16193,7 @@ ${text2}
   }
   function mount2(nav, actions, notify2, popup) {
     const more = buttonFor({ id: "more", label: "更多操作", icon: "more" });
-    more.append(el("span", "", "更多"));
+    more.append(el2("span", "", "更多"));
     more.dataset.ldtPa = "more";
     more.dataset.ldtSlot = "bar";
     more.setAttribute("aria-expanded", "false");
@@ -15555,7 +16272,7 @@ ${text2}
   function start({ settingsStore, notify: notify2 }) {
     const bars = /* @__PURE__ */ new Map();
     const popup = createMorePopup();
-    const style = el("style");
+    const style = el2("style");
     style.id = "ld-tweaks-post-actions";
     document.head.append(style);
     let restore, rules, extensions, bookmark;
@@ -16467,7 +17184,7 @@ ${text2}
       }
       return readCached(key);
     }
-    function startFetch(topic, floor, key) {
+    function startFetch(topic, floor, key, nextVisible) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 1e4);
       const entry = { controller, waiters: 0, promise: null };
@@ -16498,7 +17215,7 @@ ${text2}
               const normalized = normalizePostData(item, topic, title);
               if (!normalized) continue;
               remember(`${topic}/${normalized.floor}`, normalized);
-              if (normalized.floor === Number(floor)) matched = normalized;
+              if (normalized.floor === Number(floor) || nextVisible && normalized.floor > floor && (!matched || normalized.floor < matched.floor)) matched = normalized;
             }
           }
           if (!matched) {
@@ -16553,16 +17270,16 @@ ${text2}
       const hit = peek(target);
       if (hit) return hit;
       const { topic, floor, sameTopic } = target;
-      const key = `${topic}/${floor}`;
+      const key = `${topic}/${floor}${target.nextVisible ? "+" : ""}`;
       const now = Date.now();
-      if (!force) {
-        if (now < blockedUntil) {
-          if (sameTopic) {
-            const local = retainedFallbackPost(topic, floor);
-            if (local) return local;
-          }
-          throw new Error("HTTP 429");
+      if (now < blockedUntil) {
+        if (sameTopic) {
+          const local = retainedFallbackPost(topic, floor);
+          if (local) return local;
         }
+        throw new Error("HTTP 429");
+      }
+      if (!force) {
         const failUntil = failed.get(key);
         if (failUntil) {
           if (now < failUntil) {
@@ -16578,7 +17295,8 @@ ${text2}
       if (signal?.aborted) {
         throw Object.assign(new Error("Aborted"), { name: "AbortError" });
       }
-      const entry = inflight.get(key) || startFetch(topic, floor, key);
+      const pending = inflight.get(key);
+      const entry = pending && !pending.controller.signal.aborted ? pending : startFetch(topic, floor, key, target.nextVisible);
       try {
         return await awaitInflight(entry, signal);
       } catch (error) {
@@ -16687,15 +17405,17 @@ ${text2}
     for (const spoiler of body.querySelectorAll(".spoiler")) {
       spoiler.setAttribute("role", "button");
       spoiler.setAttribute("tabindex", "0");
+      spoiler.setAttribute("aria-expanded", "false");
       spoiler.title = "点击显示/隐藏剧透内容";
       const toggle = (event) => {
+        if (spoiler.classList.contains("is-revealed") && event.target.closest("a, button, [role=button], summary, video, audio") !== spoiler) return;
+        event.preventDefault();
         event.stopPropagation();
-        spoiler.classList.toggle("is-revealed");
+        spoiler.setAttribute("aria-expanded", String(spoiler.classList.toggle("is-revealed")));
       };
       spoiler.addEventListener("click", toggle);
       spoiler.addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
           toggle(event);
         }
       });
@@ -17672,7 +18392,7 @@ ${text2}
       return "";
     }
   }
-  function el2(tag, className, text2) {
+  function el3(tag, className, text2) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text2 !== void 0 && text2 !== null) node.textContent = String(text2);
@@ -17794,12 +18514,12 @@ ${text2}
     }
     function ensurePopover() {
       if (popover?.isConnected) return popover;
-      popover = el2("section", "ldt-insights-popover");
+      popover = el3("section", "ldt-insights-popover");
       popover.dataset.ldtInsights = "popover";
       popover.setAttribute("role", "dialog");
       popover.setAttribute("aria-label", "楼层数据洞察");
       popover.hidden = true;
-      bodyEl = el2("div", "ldt-insights-body");
+      bodyEl = el3("div", "ldt-insights-body");
       popover.append(bodyEl);
       document.body.append(popover);
       surface = createSurfaceTransition(popover, {
@@ -17872,7 +18592,7 @@ ${text2}
       copyTimers.set(button4, timer);
     }
     function buildLinkRow(link, maxClicks) {
-      const a = el2("a", "ldt-insights-link");
+      const a = el3("a", "ldt-insights-link");
       a.href = link.url;
       if (!link.internal) {
         a.target = "_blank";
@@ -17880,42 +18600,42 @@ ${text2}
       }
       a.title = `${link.title} (${link.url})`;
       if (link.clicks > 0 && maxClicks > 0) {
-        const heat = el2("span", "ldt-insights-link__heat");
+        const heat = el3("span", "ldt-insights-link__heat");
         const ratio = clamp(link.clicks / maxClicks, 0.06, 1);
         heat.style.width = `${Math.round(ratio * 100)}%`;
         heat.dataset.ldtScaleX = "true";
         a.append(heat);
       }
-      const kind = el2(
+      const kind = el3(
         "span",
         `ldt-insights-link__kind${link.reflection ? " ldt-insights-link__kind--reflection" : ""}`,
         link.kindLabel
       );
-      const title = el2("span", "ldt-insights-link__title", link.title);
-      const clicks = el2("span", "ldt-insights-link__clicks", formatInteger(link.clicks));
+      const title = el3("span", "ldt-insights-link__title", link.title);
+      const clicks = el3("span", "ldt-insights-link__clicks", formatInteger(link.clicks));
       a.append(kind, title, clicks);
       return a;
     }
     function renderPopoverContent(data, snapshot = null) {
       const fragment = document.createDocumentFragment();
-      const head = el2("header", "ldt-insights-head");
-      const ident = el2("div", "ldt-insights-ident");
-      ident.append(el2("span", "ldt-insights-floor", `#${data.floor}`));
-      const userBox = el2("div", "ldt-insights-user");
-      userBox.append(el2("span", "ldt-insights-username", data.username ? `@${data.username}` : "匿名用户"));
+      const head = el3("header", "ldt-insights-head");
+      const ident = el3("div", "ldt-insights-ident");
+      ident.append(el3("span", "ldt-insights-floor", `#${data.floor}`));
+      const userBox = el3("div", "ldt-insights-user");
+      userBox.append(el3("span", "ldt-insights-username", data.username ? `@${data.username}` : "匿名用户"));
       if (data.displayName) {
-        userBox.append(el2("span", "ldt-insights-displayname", data.displayName));
+        userBox.append(el3("span", "ldt-insights-displayname", data.displayName));
       }
       ident.append(userBox);
-      const headRight = el2("div", "ldt-insights-head-right");
+      const headRight = el3("div", "ldt-insights-head-right");
       for (const role of data.roleBadges) {
-        headRight.append(el2("span", `ldt-insights-pill ldt-insights-pill--${role.tone}`, role.label));
+        headRight.append(el3("span", `ldt-insights-pill ldt-insights-pill--${role.tone}`, role.label));
       }
       if (data.trustLevel) {
         const tlText = data.trustLevel.label ? `${data.trustLevel.code} ${data.trustLevel.label}` : data.trustLevel.code;
-        headRight.append(el2("span", `ldt-insights-pill ldt-insights-pill--${data.trustLevel.tone}`, tlText));
+        headRight.append(el3("span", `ldt-insights-pill ldt-insights-pill--${data.trustLevel.tone}`, tlText));
       }
-      const closeBtn = el2("button", "ldt-insights-close");
+      const closeBtn = el3("button", "ldt-insights-close");
       closeBtn.type = "button";
       closeBtn.setAttribute("aria-label", "关闭楼层数据洞察");
       closeBtn.append(createCloseIcon());
@@ -17923,78 +18643,78 @@ ${text2}
       headRight.append(closeBtn);
       head.append(ident, headRight);
       fragment.append(head);
-      const hero = el2("div", "ldt-insights-hero");
+      const hero = el3("div", "ldt-insights-hero");
       hero.dataset.ldtStagger = "true";
-      const readersCard = el2("div", "ldt-insights-card ldt-insights-card--readers");
-      const readersTop = el2("div", "ldt-insights-card__top");
-      const readersKicker = el2("span", "ldt-insights-card__kicker");
-      readersKicker.append(el2("span", "ldt-insights-dot"), document.createTextNode("读者人数"));
+      const readersCard = el3("div", "ldt-insights-card ldt-insights-card--readers");
+      const readersTop = el3("div", "ldt-insights-card__top");
+      const readersKicker = el3("span", "ldt-insights-card__kicker");
+      readersKicker.append(el3("span", "ldt-insights-dot"), document.createTextNode("读者人数"));
       readersTop.append(readersKicker);
       readersCard.append(readersTop);
-      readersCard.append(el2("div", "ldt-insights-card__value", formatInteger(data.readersCount)));
+      readersCard.append(el3("div", "ldt-insights-card__value", formatInteger(data.readersCount)));
       if (data.reach?.ratio != null) {
-        const track = el2("div", "ldt-insights-reach-track");
-        const fill = el2("div", "ldt-insights-reach-fill");
+        const track = el3("div", "ldt-insights-reach-track");
+        const fill = el3("div", "ldt-insights-reach-fill");
         fill.style.width = `${Math.max(4, Math.round(data.reach.ratio * 100))}%`;
         fill.dataset.ldtScaleX = "true";
         track.append(fill);
         readersCard.append(track);
       }
-      const readersSub = el2("div", "ldt-insights-card__sub");
-      if (data.reach) readersSub.append(el2("span", "", data.reach.label));
+      const readersSub = el3("div", "ldt-insights-card__sub");
+      if (data.reach) readersSub.append(el3("span", "", data.reach.label));
       if (readersSub.childNodes.length) readersCard.append(readersSub);
-      const scoreCard = el2("div", "ldt-insights-card ldt-insights-card--score");
-      const scoreTop = el2("div", "ldt-insights-card__top");
-      scoreTop.append(el2("span", "ldt-insights-card__kicker", "热度得分"));
+      const scoreCard = el3("div", "ldt-insights-card ldt-insights-card--score");
+      const scoreTop = el3("div", "ldt-insights-card__top");
+      scoreTop.append(el3("span", "ldt-insights-card__kicker", "热度得分"));
       if (data.heat) {
-        scoreTop.append(el2("span", `ldt-insights-heat-tag ldt-insights-heat-tag--${data.heat.tone}`, data.heat.label));
+        scoreTop.append(el3("span", `ldt-insights-heat-tag ldt-insights-heat-tag--${data.heat.tone}`, data.heat.label));
       }
       scoreCard.append(scoreTop);
-      scoreCard.append(el2("div", "ldt-insights-card__value", formatScore(data.score)));
-      scoreCard.append(el2("div", "ldt-insights-card__hint", "阅读·互动综合加权"));
+      scoreCard.append(el3("div", "ldt-insights-card__value", formatScore(data.score)));
+      scoreCard.append(el3("div", "ldt-insights-card__hint", "阅读·互动综合加权"));
       hero.append(readersCard, scoreCard);
       fragment.append(hero);
-      const engSection = el2("div", "ldt-insights-section");
+      const engSection = el3("div", "ldt-insights-section");
       engSection.dataset.ldtStagger = "true";
-      const engHead = el2("div", "ldt-insights-section__head");
-      engHead.append(el2("span", "ldt-insights-section__title", "互动构成"));
+      const engHead = el3("div", "ldt-insights-section__head");
+      engHead.append(el3("span", "ldt-insights-section__title", "互动构成"));
       if (data.engagementRate !== null) {
-        engHead.append(el2("span", "ldt-insights-rate", `互动率 ${formatPercent(data.engagementRate)}`));
+        engHead.append(el3("span", "ldt-insights-rate", `互动率 ${formatPercent(data.engagementRate)}`));
       }
       engSection.append(engHead);
       if (data.totalEngagements > 0) {
-        const bar = el2("div", "ldt-insights-bar");
+        const bar = el3("div", "ldt-insights-bar");
         bar.dataset.ldtScaleX = "true";
         for (const seg of data.segments) {
           if (!seg.count) continue;
-          const piece = el2("span", `ldt-insights-bar__seg ldt-insights-bar__seg--${seg.key}`);
+          const piece = el3("span", `ldt-insights-bar__seg ldt-insights-bar__seg--${seg.key}`);
           piece.style.flexGrow = String(seg.count);
           piece.title = `${seg.label} ${seg.count}`;
           bar.append(piece);
         }
         engSection.append(bar);
       }
-      const metricsGrid = el2("div", "ldt-insights-metrics");
+      const metricsGrid = el3("div", "ldt-insights-metrics");
       for (const seg of data.segments) {
-        const box = el2("div", `ldt-insights-metric${seg.count === 0 ? " ldt-insights-metric--zero" : ""}`);
+        const box = el3("div", `ldt-insights-metric${seg.count === 0 ? " ldt-insights-metric--zero" : ""}`);
         if (seg.key === "replies" && data.usesTopicReplies) {
           box.title = data.directReplyCount > 0 ? `话题全部回帖 ${formatInteger(data.replyCount)} 条（其中直接回复/引用主贴 ${formatInteger(data.directReplyCount)} 条）` : `话题全部回帖 ${formatInteger(data.replyCount)} 条`;
         } else if (seg.key === "refs" && data.incomingLinkCount > 0) {
           box.title = `外部或分享链接传入 ${formatInteger(data.incomingLinkCount)} 次`;
         }
-        const label = el2("span", "ldt-insights-metric__label");
+        const label = el3("span", "ldt-insights-metric__label");
         label.append(
-          el2("span", `ldt-insights-metric__swatch ldt-insights-metric__swatch--${seg.key}`),
+          el3("span", `ldt-insights-metric__swatch ldt-insights-metric__swatch--${seg.key}`),
           document.createTextNode(seg.label)
         );
-        box.append(label, el2("span", "ldt-insights-metric__val", formatInteger(seg.count)));
+        box.append(label, el3("span", "ldt-insights-metric__val", formatInteger(seg.count)));
         metricsGrid.append(box);
       }
       engSection.append(metricsGrid);
       if (data.reactions.breakdown.length) {
-        const rxRow = el2("div", "ldt-insights-reactions-row");
+        const rxRow = el3("div", "ldt-insights-reactions-row");
         for (const rx of data.reactions.breakdown) {
-          const chip = el2("span", "ldt-insights-rx-chip");
+          const chip = el3("span", "ldt-insights-rx-chip");
           chip.title = `:${rx.id}: × ${rx.count}`;
           const emojiUrl = resolveEmojiUrl(rx.id);
           if (emojiUrl) {
@@ -18018,52 +18738,52 @@ ${text2}
         }
         engSection.append(rxRow);
       } else if (data.totalEngagements === 0) {
-        engSection.append(el2("div", "ldt-insights-quiet", "静默阅读中 · 暂无互动记录"));
+        engSection.append(el3("div", "ldt-insights-quiet", "静默阅读中 · 暂无互动记录"));
       }
       fragment.append(engSection);
       const hasAuthorChips = data.userId !== null || !!data.cakedate || !!data.birthdate || data.badges.granted.length > 0 || data.badges.userBadges.length > 0;
       if (hasAuthorChips) {
-        const authorSection = el2("div", "ldt-insights-section");
+        const authorSection = el3("div", "ldt-insights-section");
         authorSection.dataset.ldtStagger = "true";
-        const authorHead = el2("div", "ldt-insights-section__head");
-        authorHead.append(el2("span", "ldt-insights-section__title", "作者档案"));
+        const authorHead = el3("div", "ldt-insights-section__head");
+        authorHead.append(el3("span", "ldt-insights-section__title", "作者档案"));
         if (data.isEarlyMember) {
-          authorHead.append(el2("span", "ldt-insights-foot-tag", "早期成员"));
+          authorHead.append(el3("span", "ldt-insights-foot-tag", "早期成员"));
         }
         authorSection.append(authorHead);
-        const chips = el2("div", "ldt-insights-chips");
+        const chips = el3("div", "ldt-insights-chips");
         if (data.userId !== null) {
           const uidText = `UID #${data.userId}`;
-          const uidBtn = el2("button", `ldt-insights-chip ldt-insights-chip--copy${data.isEarlyMember ? " ldt-insights-chip--early" : ""}`, uidText);
+          const uidBtn = el3("button", `ldt-insights-chip ldt-insights-chip--copy${data.isEarlyMember ? " ldt-insights-chip--early" : ""}`, uidText);
           uidBtn.type = "button";
           uidBtn.title = "点击复制用户 UID";
           uidBtn.addEventListener("click", () => handleCopyChip(uidBtn, String(data.userId), uidText));
           chips.append(uidBtn);
         }
         if (data.cakedate) {
-          const chip = el2("span", "ldt-insights-chip");
+          const chip = el3("span", "ldt-insights-chip");
           chip.title = `注册日期 ${data.cakedate}`;
           chip.append(
-            el2("span", "ldt-insights-chip__k", "入站"),
-            el2("span", "ldt-insights-chip__v", data.tenure ? `${data.cakedate} · ${data.tenure}` : data.cakedate)
+            el3("span", "ldt-insights-chip__k", "入站"),
+            el3("span", "ldt-insights-chip__v", data.tenure ? `${data.cakedate} · ${data.tenure}` : data.cakedate)
           );
           chips.append(chip);
         }
         if (data.birthdate) {
-          const chip = el2("span", "ldt-insights-chip");
+          const chip = el3("span", "ldt-insights-chip");
           chip.append(
-            el2("span", "ldt-insights-chip__k", "生日"),
-            el2("span", "ldt-insights-chip__v", data.birthdate)
+            el3("span", "ldt-insights-chip__k", "生日"),
+            el3("span", "ldt-insights-chip__v", data.birthdate)
           );
           chips.append(chip);
         }
         for (const badge of data.badges.granted) {
-          const chip = el2("span", "ldt-insights-chip ldt-insights-chip--badge-post", `本帖获颁 · ${badge.name}`);
+          const chip = el3("span", "ldt-insights-chip ldt-insights-chip--badge-post", `本帖获颁 · ${badge.name}`);
           if (badge.description) chip.title = badge.description;
           chips.append(chip);
         }
         for (const badge of data.badges.userBadges.slice(0, 4)) {
-          const chip = el2("span", "ldt-insights-chip ldt-insights-chip--badge", badge.name);
+          const chip = el3("span", "ldt-insights-chip ldt-insights-chip--badge", badge.name);
           if (badge.description) chip.title = badge.description;
           chips.append(chip);
         }
@@ -18071,15 +18791,15 @@ ${text2}
         fragment.append(authorSection);
       }
       if (data.links.items.length > 0) {
-        const linkSection = el2("div", "ldt-insights-section");
+        const linkSection = el3("div", "ldt-insights-section");
         linkSection.dataset.ldtStagger = "true";
-        const linkHead = el2("div", "ldt-insights-section__head");
+        const linkHead = el3("div", "ldt-insights-section__head");
         linkHead.append(
-          el2("span", "ldt-insights-section__title", `链接追踪 · ${data.links.items.length} 条`),
-          el2("span", "ldt-insights-foot-tag", `共 ${formatInteger(data.links.totalClicks)} 次点击`)
+          el3("span", "ldt-insights-section__title", `链接追踪 · ${data.links.items.length} 条`),
+          el3("span", "ldt-insights-foot-tag", `共 ${formatInteger(data.links.totalClicks)} 次点击`)
         );
         linkSection.append(linkHead);
-        const listEl = el2("div", "ldt-insights-links");
+        const listEl = el3("div", "ldt-insights-links");
         const maxClicks = data.links.items[0]?.clicks || 0;
         let expanded = false;
         const renderLinks = () => {
@@ -18092,7 +18812,7 @@ ${text2}
         renderLinks();
         linkSection.append(listEl);
         if (data.links.items.length > INITIAL_LINKS_LIMIT) {
-          const toggleBtn = el2("button", "ldt-insights-links-more", `展开全部 ${data.links.items.length} 条链接`);
+          const toggleBtn = el3("button", "ldt-insights-links-more", `展开全部 ${data.links.items.length} 条链接`);
           toggleBtn.type = "button";
           toggleBtn.addEventListener("click", () => {
             expanded = !expanded;
@@ -18110,41 +18830,41 @@ ${text2}
         fragment.append(linkSection);
       }
       if (data.editReason) {
-        const reason = el2("div", "ldt-insights-edit-reason", `编辑原因：${data.editReason}`);
+        const reason = el3("div", "ldt-insights-edit-reason", `编辑原因：${data.editReason}`);
         reason.dataset.ldtStagger = "true";
         fragment.append(reason);
       }
-      const foot = el2("footer", "ldt-insights-foot");
-      const meta = el2("div", "ldt-insights-foot-meta");
+      const foot = el3("footer", "ldt-insights-foot");
+      const meta = el3("div", "ldt-insights-foot-meta");
       if (data.postId !== null) {
         const pidLabel = `Post #${data.postId}`;
-        const pidBtn = el2("button", "ldt-insights-foot-btn", pidLabel);
+        const pidBtn = el3("button", "ldt-insights-foot-btn", pidLabel);
         pidBtn.type = "button";
         pidBtn.title = "点击复制帖子 ID";
         pidBtn.addEventListener("click", () => handleCopyChip(pidBtn, String(data.postId), pidLabel));
         meta.append(pidBtn);
       }
       if (data.version > 1) {
-        meta.append(el2("span", "ldt-insights-foot-tag", `v${data.version}`));
+        meta.append(el3("span", "ldt-insights-foot-tag", `v${data.version}`));
       }
       if (data.wiki) {
-        meta.append(el2("span", "ldt-insights-foot-tag", "Wiki"));
+        meta.append(el3("span", "ldt-insights-foot-tag", "Wiki"));
       }
       if (data.acceptedAnswer) {
-        meta.append(el2("span", "ldt-insights-foot-tag", "已采纳"));
+        meta.append(el3("span", "ldt-insights-foot-tag", "已采纳"));
       }
       if (data.postTypeLabel) {
-        meta.append(el2("span", "ldt-insights-foot-tag", data.postTypeLabel));
+        meta.append(el3("span", "ldt-insights-foot-tag", data.postTypeLabel));
       }
       if (data.deviceName) {
-        meta.append(el2("span", "ldt-insights-foot-tag", `📱 ${data.deviceName}`));
+        meta.append(el3("span", "ldt-insights-foot-tag", `📱 ${data.deviceName}`));
       }
       if (meta.childNodes.length) {
         foot.append(meta);
       }
-      const syncBox = el2("div", "ldt-insights-foot-sync");
+      const syncBox = el3("div", "ldt-insights-foot-sync");
       if (snapshot && Number.isFinite(snapshot.time)) {
-        const timeEl = el2("span", "ldt-insights-snapshot", `快照 ${formatSnapshotTime(snapshot.time)}`);
+        const timeEl = el3("span", "ldt-insights-snapshot", `快照 ${formatSnapshotTime(snapshot.time)}`);
         timeEl.dataset.ldtInsights = "snapshot";
         if (snapshot.justRefreshed) timeEl.dataset.refreshed = "true";
         const sourceNote = snapshot.refreshed ? "手动刷新时间" : "楼层加载时间";
@@ -18152,7 +18872,7 @@ ${text2}
         syncBox.append(timeEl);
       }
       if (data.postId !== null) {
-        const refreshBtn = el2("button", "ldt-insights-refresh");
+        const refreshBtn = el3("button", "ldt-insights-refresh");
         refreshBtn.type = "button";
         refreshBtn.dataset.ldtInsights = "refresh";
         refreshBtn.title = "刷新该楼层最新数据";
@@ -18428,9 +19148,9 @@ ${text2}
       repositionFrame = requestAnimationFrame(syncOpenPopoverPosition);
     }
     function createEntryItem(floor) {
-      const wrap = el2("div", "post-info ldt-insights-item");
+      const wrap = el3("div", "post-info ldt-insights-item");
       wrap.dataset.ldtInsights = "entry";
-      const button4 = el2("button", "ldt-insights-trigger");
+      const button4 = el3("button", "ldt-insights-trigger");
       button4.type = "button";
       button4.dataset.ldtInsights = "trigger";
       button4.dataset.floor = String(floor);
@@ -18943,7 +19663,7 @@ ${text2}
 
   // src/features/post-meta-badges/index.js
   function initializePostMetaBadges({ settingsStore, notify: notify2 }) {
-    const replyStyle = el("style", "", reply_to_default);
+    const replyStyle = el2("style", "", reply_to_default);
     replyStyle.id = "ld-tweaks-reply-to-style";
     document.head.append(replyStyle);
     const controller = createPostMetaBadges({ css: badges_default, notify: notify2 });
@@ -20122,7 +20842,7 @@ ${text2}
       }
     }
     async function fetchMissingActivityDetails(cache, candidates, blockedTypes, signal) {
-      const targets = [];
+      const targets2 = [];
       for (const [key, cardUrl] of candidates) {
         const cached2 = cache.get(key);
         if (cached2 && !needsActivityDetailForSquareItem(cached2, blockedTypes)) continue;
@@ -20130,14 +20850,14 @@ ${text2}
         if (Date.now() < (activityLookupRetryAt.get(origin) ?? 0)) continue;
         const uuid3 = cardUrl ? null : decodeSquarePacketCode(key.slice(5));
         if (!cardUrl && !uuid3) continue;
-        targets.push({ key, origin, cardUrl, uuid: uuid3 });
-        if (targets.length >= maxActivityLookupsPerPoll) break;
+        targets2.push({ key, origin, cardUrl, uuid: uuid3 });
+        if (targets2.length >= maxActivityLookupsPerPoll) break;
       }
-      if (!targets.length) return false;
-      const results = await Promise.all(targets.map((target) => fetchPacketActivity(target, signal)));
+      if (!targets2.length) return false;
+      const results = await Promise.all(targets2.map((target) => fetchPacketActivity(target, signal)));
       let dirty = false;
       for (const [index, { meta, cooldownMs }] of results.entries()) {
-        const { key, origin } = targets[index];
+        const { key, origin } = targets2[index];
         if (cooldownMs > 0) {
           activityLookupRetryAt.set(origin, Math.max(activityLookupRetryAt.get(origin) ?? 0, Date.now() + cooldownMs));
         }
@@ -21089,22 +21809,22 @@ ${text2}
 
   // src/features/selection-actions/result.js
   function showResult({ title, text: text2, anchor, close, notify: notify2 }) {
-    const host = el("div");
+    const host = el2("div");
     host.id = "ldt-selection-result";
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, result_default]);
-    const panel = el("section");
+    const panel = el2("section");
     panel.setAttribute("popover", "manual");
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", title);
-    const header = el("header");
-    const copy = el("button");
-    copy.append(uiIcon("clipboard"), el("span", "", "复制"));
-    const dismiss = el("button");
+    const header = el2("header");
+    const copy = el2("button");
+    copy.append(uiIcon("clipboard"), el2("span", "", "复制"));
+    const dismiss = el2("button");
     dismiss.setAttribute("aria-label", "关闭");
     dismiss.append(uiIcon("close"));
-    header.append(el("strong", "", title), copy, dismiss);
-    const output = el("pre", "", text2);
+    header.append(el2("strong", "", title), copy, dismiss);
+    const output = el2("pre", "", text2);
     output.tabIndex = 0;
     panel.append(header, output);
     shadow.append(panel);
@@ -21165,7 +21885,7 @@ ${text2}
 
   // src/features/selection-actions/index.js
   function decodeButton(text2, run) {
-    const button4 = el("button", "btn btn-flat btn-icon-text");
+    const button4 = el2("button", "btn btn-flat btn-icon-text");
     button4.type = "button";
     button4.title = decodeLabel + " · LD Tweaks 插件";
     button4.setAttribute("aria-label", button4.title);
@@ -21173,7 +21893,7 @@ ${text2}
     button4.style.cssText = "position:relative;min-width:0;padding-inline-end:.4em";
     const icon = document.getElementById("code")?.localName === "symbol" ? forumIcon("code") : uiIcon("spark", "d-icon");
     icon.style.cssText = "flex:none;width:1em;height:1em;color:color-mix(in srgb,var(--tertiary) 80%,var(--primary))";
-    const label = el("span", "d-button-label", decodeLabel);
+    const label = el2("span", "d-button-label", decodeLabel);
     label.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
     const badge = uiIcon("spark", "ldt-selection-source");
     badge.style.cssText = "position:absolute;top:.18em;right:.2em;width:.5em;height:.5em;fill:currentColor;color:var(--tertiary)";
@@ -21421,12 +22141,12 @@ ${text2}
   var tagsSlot = ".link-bottom-line, .topic-item-stats__category-tags, .main-link .bottom-row";
   var activitySlot = ".num.activity, .topic-last-activity";
   function createDetail() {
-    const host = el("div");
+    const host = el2("div");
     host.id = "ld-tweaks-age-detail";
     host.setAttribute("popover", "manual");
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, detail_default]);
-    const sheet = el("div", "sheet");
+    const sheet = el2("div", "sheet");
     sheet.hidden = true;
     sheet.setAttribute("role", "tooltip");
     shadow.append(sheet);
@@ -21452,13 +22172,13 @@ ${text2}
       active = button4;
       locked = lock;
       button4.setAttribute("aria-expanded", "true");
-      const title = el("strong");
+      const title = el2("strong");
       title.append(uiIcon("history"), `已发布 ${age.days} 天`);
       sheet.replaceChildren(title);
       for (const [name, value] of [["首次发布", age.published], ["最近活动", age.activity]]) {
         if (!value) continue;
-        const row = el("div", "row");
-        row.append(el("span", "", name), value.slice(0, 19));
+        const row = el2("div", "row");
+        row.append(el2("span", "", name), value.slice(0, 19));
         sheet.append(row);
       }
       const tone = () => {
@@ -21500,7 +22220,7 @@ ${text2}
       vp?.addEventListener("resize", dismiss, opts);
     }
     function buttonFor2(age, compact) {
-      const button4 = el("button", "ldt-topic-age");
+      const button4 = el2("button", "ldt-topic-age");
       button4.type = "button";
       button4.title = "";
       button4.append(uiIcon("history"), compact ? age.compact : age.label);
@@ -21529,7 +22249,7 @@ ${text2}
     } };
   }
   function initializeTopicAge({ settingsStore }) {
-    const style = el("style", "", age_default);
+    const style = el2("style", "", age_default);
     style.id = "ld-tweaks-topic-age";
     let tip, unsubscribeRows, timer;
     const rendered = /* @__PURE__ */ new WeakMap();
@@ -21720,18 +22440,18 @@ ${text2}
   var EASE_OUT = "cubic-bezier(.22, 1, .36, 1)";
   var RING_RADIUS = 10.75;
   var RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-  var SVG_NS = "http://www.w3.org/2000/svg";
+  var SVG_NS2 = "http://www.w3.org/2000/svg";
   var HEIGHT_OPEN_SPRING = { stiffness: 340, damping: 35, mass: 1 };
   var HEIGHT_CLOSE_SPRING = { stiffness: 440, damping: 42, mass: 1 };
   var CHEVRON_SPRING = { stiffness: 380, damping: 27, mass: 1 };
-  function el3(tag, name, text2) {
+  function el4(tag, name, text2) {
     const node = document.createElement(tag);
     node.className = `ldt-topic-cooldown${name ? "-" + name : ""}`;
     if (text2 !== void 0) node.textContent = text2;
     return node;
   }
   function svgEl(tag, attrs = {}) {
-    const node = document.createElementNS(SVG_NS, tag);
+    const node = document.createElementNS(SVG_NS2, tag);
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
     return node;
   }
@@ -21745,9 +22465,9 @@ ${text2}
     return notice.statusText;
   }
   function buildDial() {
-    const dial = el3("span", "dial");
+    const dial = el4("span", "dial");
     dial.setAttribute("aria-hidden", "true");
-    const halo = el3("span", "halo");
+    const halo = el4("span", "halo");
     const ringSvg = svgEl("svg", { class: "ldt-topic-cooldown-ring", viewBox: "0 0 28 28" });
     ringSvg.append(
       svgEl("path", {
@@ -21807,7 +22527,7 @@ ${text2}
     return { dial, halo, hourglass, ringArc: ringSvg.querySelector(".ldt-topic-cooldown-ring-arc") };
   }
   function buildChevron() {
-    const wrap = el3("span", "toggle");
+    const wrap = el4("span", "toggle");
     wrap.setAttribute("aria-hidden", "true");
     const svg = svgEl("svg", {
       class: "ldt-topic-cooldown-chevron",
@@ -21853,44 +22573,44 @@ ${text2}
     return items;
   }
   function createCooldownView() {
-    const badge = el3("div", "");
+    const badge = el4("div", "");
     badge.setAttribute("role", "region");
     badge.setAttribute("aria-label", "慢速模式提示");
-    const bar = el3("button", "bar");
+    const bar = el4("button", "bar");
     bar.type = "button";
     bar.setAttribute("aria-expanded", "false");
     const { dial, halo, hourglass, ringArc } = buildDial();
-    const main = el3("span", "main");
-    const headline = el3("span", "headline");
-    const sep = el3("span", "sep", "·");
+    const main = el4("span", "main");
+    const headline = el4("span", "headline");
+    const sep = el4("span", "sep", "·");
     sep.setAttribute("aria-hidden", "true");
-    const readout = el3("span", "readout");
-    const prefix2 = el3("span", "prefix", "剩余");
-    const slot = el3("span", "slot");
-    const reading = el3("span", "reading");
-    const value = el3("span", "value");
+    const readout = el4("span", "readout");
+    const prefix2 = el4("span", "prefix", "剩余");
+    const slot = el4("span", "slot");
+    const reading = el4("span", "reading");
+    const value = el4("span", "value");
     reading.append(value);
     slot.append(reading);
     readout.append(prefix2, slot);
     main.append(headline, sep, readout);
-    const meta = el3("span", "meta");
-    const eta = el3("span", "eta");
-    const interval = el3("span", "interval");
+    const meta = el4("span", "meta");
+    const eta = el4("span", "eta");
+    const interval = el4("span", "interval");
     const { toggle, chevron } = buildChevron();
     meta.append(eta, interval, toggle);
-    const track = el3("span", "track");
+    const track = el4("span", "track");
     track.setAttribute("role", "progressbar");
     track.setAttribute("aria-live", "off");
     track.setAttribute("aria-label", "我的发帖冷却恢复进度");
     track.setAttribute("aria-valuemin", "0");
     track.setAttribute("aria-valuemax", "100");
-    const fill = el3("span", "fill");
+    const fill = el4("span", "fill");
     track.append(fill);
     bar.append(dial, main, meta, track);
-    const drawer = el3("div", "drawer");
+    const drawer = el4("div", "drawer");
     drawer.hidden = true;
-    const drawerInner = el3("div", "drawer-inner");
-    const detailList = el3("dl", "details");
+    const drawerInner = el4("div", "drawer-inner");
+    const detailList = el4("dl", "details");
     drawerInner.append(detailList);
     drawer.append(drawerInner);
     badge.append(bar, drawer);
@@ -21992,9 +22712,9 @@ ${text2}
       detailItems = [];
       const frag = document.createDocumentFragment();
       for (const item of items) {
-        const row = el3("div", "detail-item");
-        const dt = el3("dt", "detail-key", item.key);
-        const dd = el3("dd", "detail-val", item.value);
+        const row = el4("div", "detail-item");
+        const dt = el4("dt", "detail-key", item.key);
+        const dd = el4("dd", "detail-val", item.value);
         if (item.live) {
           row.dataset.live = "true";
           dd.dataset.live = "true";
@@ -22619,6 +23339,1896 @@ ${text2}
       unsubscribe();
       controller.stop();
     } };
+  }
+
+  // src/platform/chat-avatar.js
+  function imageUrl(value) {
+    if (typeof value !== "string" || !value.trim()) return "";
+    try {
+      const url = new URL(value, location.origin);
+      if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
+    } catch {
+    }
+    return "";
+  }
+  function chatAvatar(raw, large = false) {
+    const template = typeof raw.avatar_template === "string" && raw.avatar_template ? raw.avatar_template : typeof raw.avatarTemplate === "string" ? raw.avatarTemplate : "";
+    const forum = template.startsWith("/user_avatar/");
+    const size = large ? "120" : forum ? "96" : "64";
+    const animated = imageUrl(raw.animated_avatar || raw.animatedAvatar);
+    const fallback = template ? imageUrl(template.replaceAll("{size}", size)) : imageUrl(raw.avatar_url) || animated && imageUrl(raw.avatarFallback) || imageUrl(raw.avatar);
+    let native = "";
+    if (forum && typeof window !== "undefined") {
+      try {
+        native = imageUrl(pageModule("discourse/lib/avatar-utils")?.avatarUrl?.(template, large ? 62 : 48));
+      } catch {
+      }
+    }
+    const result = { avatar: native || fallback };
+    if (template) result.avatarTemplate = template;
+    if (animated) result.animatedAvatar = animated;
+    if (animated && !reducedMotion()) {
+      const motionUrl = new URL(animated);
+      const ext = motionUrl.pathname.match(/\.(gif|webp)$/i)?.[1];
+      const route = forum && result.avatar ? new URL(result.avatar) : null;
+      if (ext && route && /\.png$/i.test(route.pathname)) {
+        route.pathname = route.pathname.slice(0, -3) + ext.toLowerCase();
+        result.avatar = route.href;
+      } else {
+        result.avatar = animated;
+      }
+    }
+    if (fallback && result.avatar !== fallback) result.avatarFallback = fallback;
+    return result;
+  }
+
+  // src/platform/chat-presence.js
+  var MAX_ONLINE_GROUP_MEMBERS = 30;
+  function chatOwner() {
+    const page = typeof unsafeWindow === "undefined" ? window : unsafeWindow;
+    try {
+      return page.require?.("discourse/lib/get-owner").getOwnerWithFallback() || page.Discourse?.__container__;
+    } catch {
+      return page.Discourse?.__container__;
+    }
+  }
+  function positiveId3(value) {
+    const id2 = Number(value);
+    return Number.isSafeInteger(id2) && id2 > 0 ? id2 : null;
+  }
+  function isGroupChatChannel(channel) {
+    if (channel?.isDirectMessageChannel === true || channel?.chatableType === "DirectMessage") {
+      return !!channel.chatable?.group || channel.chatable?.users?.length > 1;
+    }
+    return channel?.isCategoryChannel === true || channel?.chatableType === "Category";
+  }
+  function chatUsername(value) {
+    const username = typeof value === "string" ? value.trim() : "";
+    return username.length <= 100 && !/[\s/\\?#\p{Cc}]/u.test(username) ? username : "";
+  }
+  function chatMessageIdentity(message) {
+    const user = message?.user;
+    const name = user?.name ?? message?.name;
+    return {
+      id: positiveId3(user?.id ?? message?.user_id ?? message?.userId) || 0,
+      username: chatUsername(user?.username ?? message?.username),
+      name: typeof name === "string" ? name.trim() : ""
+    };
+  }
+  function chatUser(raw) {
+    const id2 = positiveId3(raw?.id);
+    const username = chatUsername(raw?.username);
+    if (!id2 || !username) return null;
+    return { id: id2, username, name: typeof raw.name === "string" ? raw.name.trim() : "", ...chatAvatar(raw) };
+  }
+  function readTypingPresence(container, channelId) {
+    try {
+      const service = container?.lookup("service:presence");
+      if (!service || service.isDestroyed || service.isDestroying) return null;
+      const name = `/chat-reply/${channelId}`;
+      const state = service._presenceChannelStates?.get(name);
+      return state?.name === name && state.subscribed === true && !state.isDestroyed && !state.isDestroying ? state : null;
+    } catch {
+      return null;
+    }
+  }
+  function typingUserIds(context) {
+    try {
+      const state = context.typingPresence;
+      if (!state || state.name !== `/chat-reply/${context.id}` || state.subscribed !== true || state.isDestroyed || state.isDestroying || state.countOnly || !Array.isArray(state.users)) return /* @__PURE__ */ new Set();
+      return new Set(state.users.map((user) => positiveId3(user?.id)).filter((id2) => id2 && id2 !== context.account.id));
+    } catch {
+      return /* @__PURE__ */ new Set();
+    }
+  }
+  function readChatContext() {
+    try {
+      const container = chatOwner();
+      const chat = container?.lookup("service:chat");
+      const state = container?.lookup("service:chat-state-manager");
+      const account = chatUser(container?.lookup("service:current-user"));
+      if (!account || !chat || chat.isDestroyed || chat.isDestroying || chat.userCanChat === false) return null;
+      if (!state || !state.isFullPageActive && !(state.isDrawerActive && state.isDrawerExpanded)) return null;
+      const channel = chat.activeChannel;
+      const id2 = positiveId3(channel?.id);
+      if (!id2) return null;
+      const direct = channel.isDirectMessageChannel === true || channel.chatableType === "DirectMessage";
+      const users = channel.chatable?.users;
+      if (!isGroupChatChannel(channel)) return null;
+      const roots = [...document.querySelectorAll(`.chat-channel[data-id="${id2}"]`)];
+      const root = roots.find((node) => !node.closest("[hidden], [inert], [aria-hidden='true']") && node.getClientRects().length && node.getBoundingClientRect().width > 0);
+      const scroller = root && [...root.querySelectorAll(".chat-messages-scroller")].find((node) => node.closest(".chat-channel") === root);
+      if (!scroller || scroller.getBoundingClientRect().height < 90) return null;
+      const members = direct && Array.isArray(users) ? users.map(chatUser).filter(Boolean) : null;
+      if (members && (channel.currentUserMembership || channel.isFollowing) && !members.some((user) => user.id === account.id)) members.push(account);
+      return {
+        chat,
+        account,
+        channel,
+        id: id2,
+        root,
+        scroller,
+        direct,
+        members,
+        membershipCount: Number(channel.membershipsCount) || 0,
+        typingPresence: readTypingPresence(container, id2),
+        presence: chat.presenceChannel,
+        title: String(channel.title || "当前群聊")
+      };
+    } catch {
+      return null;
+    }
+  }
+  function isChatPresenceReady(context) {
+    const presence = context?.presence;
+    if (navigator.onLine === false || context?.chat?.isNetworkUnreliable) return false;
+    return !(!presence || presence.subscribed === false || presence.countOnly || !Array.isArray(presence.users));
+  }
+  function readOnlineMembers(context, members) {
+    const presence = context.presence;
+    if (navigator.onLine === false || context.chat.isNetworkUnreliable) return { status: "offline", users: [] };
+    if (!presence || presence.subscribed === false || presence.countOnly || !Array.isArray(presence.users)) {
+      return { status: "unavailable", users: [] };
+    }
+    const online = new Set(presence.users.map((user) => positiveId3(user?.id)).filter(Boolean));
+    const typing = typingUserIds(context);
+    const seen = /* @__PURE__ */ new Set();
+    const users = members.filter((user) => {
+      if (!online.has(user.id) || seen.has(user.id)) return false;
+      seen.add(user.id);
+      return true;
+    }).map((user) => ({ ...user, typing: typing.has(user.id) }));
+    return { status: "ready", users, onlineIds: [...online] };
+  }
+  function listenToChatPresence(presence, callback) {
+    if (typeof presence?.on !== "function" || typeof presence?.off !== "function") return () => {
+    };
+    try {
+      presence.on("change", callback);
+    } catch {
+      return () => {
+      };
+    }
+    return () => {
+      try {
+        presence.off("change", callback);
+      } catch {
+      }
+    };
+  }
+  function chatPanelBounds(root, scroller) {
+    const outer = root.getBoundingClientRect();
+    const area = scroller.getBoundingClientRect();
+    let top = Math.max(outer.top, area.top);
+    for (const node of root.querySelectorAll(".chat-pinned-bar, .chat-pinned-message-bar, .chat-channel__overlays")) {
+      const rect = node.getBoundingClientRect();
+      if (rect.height && rect.bottom > top && rect.top < top + 80) top = Math.max(top, rect.bottom);
+    }
+    const available = Math.min(outer.bottom, area.bottom) - top - 24;
+    return {
+      top: Math.max(0, top - outer.top) + 12,
+      height: Math.max(0, Math.min(340, available)),
+      narrow: outer.width < 360,
+      visible: available >= 70
+    };
+  }
+
+  // src/platform/chat-hub.js
+  function safeLookup(owner, name) {
+    try {
+      return owner?.lookup?.(name) || null;
+    } catch {
+      return null;
+    }
+  }
+  function csrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.content || "";
+  }
+  function safeColor(raw) {
+    if (typeof raw !== "string") return "";
+    const hex = raw.trim().replace(/^#/, "");
+    return /^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(hex) ? "#" + hex : "";
+  }
+  var IMAGE_EXT_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|heic|heif|ico|jfif)$/i;
+  var VIDEO_EXT_RE = /\.(?:mp4|webm|mov|mkv|avi|m4v|ogv)$/i;
+  var AUDIO_EXT_RE = /\.(?:mp3|wav|ogg|m4a|flac|aac|opus)$/i;
+  var FILE_EXT_RE = /\.(?:pdf|zip|rar|7z|tar|gz|tgz|bz2|xz|docx?|xlsx?|pptx?|txt|md|csv|json|xml|yaml|yml|log|apk|exe|dmg|pkg|deb|rpm|iso|psd|ai|sketch|fig|epub|mobi)$/i;
+  var EMOJI_ALT_RE = /^:[a-z0-9_+-]+(?::t[2-6])?:$/i;
+  var NON_SPA_PATH_RE = /^\/(?:uploads|secure-uploads|secure-media-uploads|short-url|raw|rails\/active_storage)\//i;
+  var BINARY_PATH_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|pdf|zip|gz|tar|7z|rar|mp4|webm|mov|mp3|wav|ogg|txt|json|xml|csv|apk|exe|dmg)$/i;
+  function isInternalForumRoute(rawUrl) {
+    if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
+    const trimmed = rawUrl.trim();
+    if (trimmed.startsWith("#")) return false;
+    let url;
+    try {
+      url = new URL(trimmed, location.origin);
+    } catch {
+      return false;
+    }
+    if (url.origin !== location.origin) return false;
+    if (!["http:", "https:"].includes(url.protocol)) return false;
+    if (NON_SPA_PATH_RE.test(url.pathname) || BINARY_PATH_RE.test(url.pathname)) return false;
+    return true;
+  }
+  function navigateForumRoute(rawUrl, runtime = null) {
+    if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
+    let url;
+    try {
+      url = new URL(rawUrl.trim(), location.origin);
+    } catch {
+      return false;
+    }
+    if (!isInternalForumRoute(url.href)) {
+      if (url.protocol === "http:" || url.protocol === "https:") {
+        window.open(url.href, "_blank", "noopener,noreferrer");
+      }
+      return false;
+    }
+    let path = `${url.pathname}${url.search}${url.hash}`;
+    const owner = runtime?.owner || chatOwner();
+    const username = runtime?.account?.username || safeLookup(owner, "service:current-user")?.username || "";
+    if (username && /^\/my(\/|$)/i.test(url.pathname)) {
+      path = `/u/${encodeURIComponent(username)}${url.pathname.slice(3)}${url.search}${url.hash}`;
+    }
+    const isChatRoute = /^\/chat(\/|$|\?|#)/i.test(path);
+    const router = runtime?.router || safeLookup(owner, "service:router");
+    const state = runtime?.state || safeLookup(owner, "service:chat-state-manager");
+    if (isChatRoute) {
+      try {
+        state?.prefersFullPage?.();
+        state?.didCloseDrawer?.();
+      } catch {
+      }
+      if (typeof router?.transitionTo === "function") {
+        try {
+          let targetPath = path;
+          if (typeof router.recognize === "function" && !router.recognize(targetPath) && /\/info\/settings(?:$|[?#])/i.test(targetPath)) {
+            const fallbackInfo = targetPath.replace(/\/info\/settings(?=$|[?#])/i, "/info");
+            if (router.recognize(fallbackInfo)) targetPath = fallbackInfo;
+          }
+          const transition = router.transitionTo(targetPath);
+          if (transition && typeof transition.catch === "function") {
+            transition.catch((err) => {
+              if (err?.name === "TransitionAborted" || transition.isAborted) return;
+              try {
+                const fallbackUrl = pageModule("discourse/lib/url")?.default;
+                if (typeof fallbackUrl?.routeTo === "function") fallbackUrl.routeTo(targetPath);
+              } catch {
+              }
+            });
+          }
+          return true;
+        } catch {
+        }
+      }
+    }
+    const discourseUrl = pageModule("discourse/lib/url")?.default;
+    if (typeof discourseUrl?.routeTo === "function") {
+      try {
+        discourseUrl.routeTo(path);
+        return true;
+      } catch {
+      }
+    }
+    if (typeof router?.transitionTo === "function") {
+      try {
+        router.transitionTo(path);
+        return true;
+      } catch {
+      }
+    }
+    window.open(url.href, "_blank", "noopener,noreferrer");
+    return false;
+  }
+  function mediaTagForName(name) {
+    const s = String(name || "").trim();
+    if (!s) return "";
+    if (IMAGE_EXT_RE.test(s)) return "[图片]";
+    if (VIDEO_EXT_RE.test(s)) return "[视频]";
+    if (AUDIO_EXT_RE.test(s)) return "[音频]";
+    if (FILE_EXT_RE.test(s)) return "[附件]";
+    return "";
+  }
+  function mediaTagForUploads(uploads) {
+    if (!Array.isArray(uploads) || !uploads.length) return "";
+    let hasImage = false;
+    let hasVideo = false;
+    let hasAudio = false;
+    let hasFile = false;
+    for (const up of uploads) {
+      if (!up) continue;
+      const ext = String(up.extension || "").trim().toLowerCase();
+      const fname = String(up.original_filename || up.originalFilename || up.filename || up.url || "").trim();
+      const nameOrExt = ext ? `.${ext}` : fname;
+      if (up.isImage || Number(up.width) > 0 || IMAGE_EXT_RE.test(nameOrExt)) hasImage = true;
+      else if (up.isVideo || VIDEO_EXT_RE.test(nameOrExt)) hasVideo = true;
+      else if (up.isAudio || AUDIO_EXT_RE.test(nameOrExt)) hasAudio = true;
+      else hasFile = true;
+    }
+    if (hasImage && !hasVideo && !hasAudio && !hasFile) return "[图片]";
+    if (hasVideo && !hasImage && !hasAudio && !hasFile) return "[视频]";
+    if (hasAudio && !hasImage && !hasVideo && !hasFile) return "[音频]";
+    if (hasImage) return "[图片]";
+    if (hasVideo) return "[视频]";
+    if (hasAudio) return "[音频]";
+    return "[附件]";
+  }
+  function stripMessageHtml(raw) {
+    if (typeof raw !== "string" || !raw) return "";
+    let text2 = raw.replace(/!\[[^\]]*\]\((?:upload:\/\/|https?:\/\/|\/)[^)]+\)/gi, " [图片] ").replace(/\[[^\]|]+\|attachment\]\((?:upload:\/\/|https?:\/\/|\/)[^)]+\)/gi, " [附件] ");
+    if (!/[<&]/.test(text2)) return text2.replace(/\s+/g, " ").trim();
+    text2 = text2.replace(/<a\b[^>]*class=["'][^"']*\battachment\b[^"']*["'][^>]*>[\s\S]*?<\/a>/gi, " [附件] ").replace(/<video\b[^>]*>[\s\S]*?<\/video>/gi, " [视频] ").replace(/<audio\b[^>]*>[\s\S]*?<\/audio>/gi, " [音频] ").replace(/<img\b[^>]*>/gi, (tag) => {
+      const altMatch = /\balt=["']([^"']*)["']/i.exec(tag);
+      const alt = altMatch ? altMatch[1].trim() : "";
+      const isEmoji2 = /\bclass=["'][^"']*\bemoji\b[^"']*["']/i.test(tag) || EMOJI_ALT_RE.test(alt);
+      if (isEmoji2 && alt) return ` ${alt} `;
+      return " [图片] ";
+    }).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim();
+    return text2;
+  }
+  function formatChatMessagePreview(lm) {
+    if (!lm || typeof lm !== "object") return "";
+    const rawLmText = lm.excerpt || lm.message || lm.cooked || "";
+    let text2 = stripMessageHtml(rawLmText);
+    const uploads = Array.isArray(lm.uploads) ? lm.uploads : [];
+    const uploadTag = mediaTagForUploads(uploads) || (lm.hasUploads ? "[图片/附件]" : "");
+    if (text2) {
+      const uploadNames = new Set(
+        uploads.flatMap((u) => [u?.original_filename, u?.originalFilename, u?.filename]).filter(Boolean).map((s) => String(s).trim().toLowerCase())
+      );
+      const trimmed = text2.trim();
+      const isSingleToken = !/\s/.test(trimmed);
+      const strippedParens = trimmed.replace(/^\[([^\]]+)\]$/, "$1");
+      if (uploadNames.has(trimmed.toLowerCase()) || uploadNames.has(strippedParens.toLowerCase())) {
+        return mediaTagForName(strippedParens) || uploadTag || "[附件]";
+      }
+      if (isSingleToken && !trimmed.includes("://")) {
+        const bareTag = mediaTagForName(strippedParens);
+        if (bareTag) return bareTag;
+      }
+      const tokens = trimmed.split(/\s+/);
+      if (tokens.length > 1 && tokens.length <= 6 && tokens.every((tok) => !tok.includes("://") && Boolean(mediaTagForName(tok)))) {
+        const tags = [...new Set(tokens.map(mediaTagForName))];
+        return tags.length === 1 ? tags[0] : "[图片/附件]";
+      }
+      if (uploadTag && !/\[(图片|视频|音频|附件|图片\/附件)\]/.test(trimmed)) {
+        return `${uploadTag} ${trimmed}`;
+      }
+      return trimmed;
+    }
+    return uploadTag;
+  }
+  function parseTimestamp(value) {
+    if (!value) return 0;
+    let ms = NaN;
+    if (typeof value === "object") {
+      try {
+        ms = Date.prototype.getTime.call(value);
+      } catch {
+        ms = NaN;
+      }
+    } else if (typeof value === "number") {
+      ms = value;
+    } else if (typeof value === "string") {
+      ms = Date.parse(value);
+    }
+    return Number.isFinite(ms) ? ms : 0;
+  }
+  function formatRelativeChatTime(timestamp2, now = Date.now()) {
+    if (!Number.isFinite(timestamp2) || timestamp2 <= 0) return "";
+    const diff = now - timestamp2;
+    if (diff < 6e4) return "刚刚";
+    if (diff < 36e5) return `${Math.floor(diff / 6e4)}分钟前`;
+    const date = new Date(timestamp2);
+    const current = new Date(now);
+    const sameYear = date.getFullYear() === current.getFullYear();
+    const sameDay = sameYear && date.getMonth() === current.getMonth() && date.getDate() === current.getDate();
+    const hh = String(date.getHours()).padStart(2, "0");
+    const mm = String(date.getMinutes()).padStart(2, "0");
+    if (sameDay) return `${hh}:${mm}`;
+    const yesterday = new Date(current);
+    yesterday.setDate(current.getDate() - 1);
+    if (date.getFullYear() === yesterday.getFullYear() && date.getMonth() === yesterday.getMonth() && date.getDate() === yesterday.getDate()) {
+      return "昨天";
+    }
+    if (diff > 0 && diff < 6 * 864e5) {
+      return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][date.getDay()];
+    }
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day2 = String(date.getDate()).padStart(2, "0");
+    return sameYear ? `${month}/${day2}` : `${date.getFullYear()}/${month}`;
+  }
+  function isForumDarkMode() {
+    return isForumDark();
+  }
+  function readOnlineIdSet(chat, presence = null) {
+    const nativeChannel = chat?.presenceChannel;
+    const state = presence?._presenceChannelStates?.get?.("/chat/online");
+    const stateUsers = state && state.subscribed !== false && !state.countOnly && Array.isArray(state.users) ? state.users : null;
+    const nativeUsers = nativeChannel && nativeChannel.subscribed !== false && !nativeChannel.countOnly && Array.isArray(nativeChannel.users) ? nativeChannel.users : null;
+    const users = nativeUsers && (nativeUsers.length > 0 || !stateUsers) ? nativeUsers : stateUsers || nativeUsers;
+    if (!Array.isArray(users)) return /* @__PURE__ */ new Set();
+    const set = /* @__PURE__ */ new Set();
+    for (const user of users) {
+      const id2 = positiveId3(user?.id);
+      if (id2) set.add(id2);
+    }
+    return set;
+  }
+  function readChannelDraft(channel, draftsManager) {
+    const direct = typeof channel?.draft?.message === "string" ? channel.draft.message.trim() : "";
+    if (direct) return direct;
+    const fromManager = draftsManager?.drafts?.[`c-${channel?.id}`]?.message;
+    return typeof fromManager === "string" ? fromManager.trim() : "";
+  }
+  function groupMembers(users) {
+    const seen = /* @__PURE__ */ new Set();
+    return users.filter((user) => {
+      if (!user.id || !user.username || seen.has(user.id)) return false;
+      seen.add(user.id);
+      return true;
+    });
+  }
+  function normalizeChatChannel(raw, { account, onlineIds = /* @__PURE__ */ new Set(), draftsManager = null, trackingMap = null, starredIds = null } = {}) {
+    const id2 = positiveId3(raw?.id);
+    if (!id2) return null;
+    const isDm = raw.isDirectMessageChannel === true || raw.chatableType === "DirectMessage" || raw.chatable_type === "DirectMessage";
+    const rawUsers = Array.isArray(raw.chatable?.users) ? raw.chatable.users.map((user) => {
+      const complete = chatUser(user);
+      if (complete || !isDm || !user) return complete;
+      return { ...chatMessageIdentity({ user }), avatar: "" };
+    }).filter(Boolean) : [];
+    const otherUsers = account ? rawUsers.filter((user) => user.id !== account.id) : rawUsers;
+    const isGroup = isDm && (Boolean(raw.chatable?.group) || otherUsers.length > 1);
+    const kind = !isDm ? "channel" : isGroup ? "group" : "dm";
+    const peerUsers = isGroup ? groupMembers(otherUsers) : otherUsers.length ? otherUsers : rawUsers.length ? rawUsers : account ? [account] : [];
+    let title;
+    let hasExplicitGroupTitle = false;
+    if (kind === "channel") {
+      title = String(raw.unicodeTitle || raw.unicode_title || raw.title || raw.escapedTitle || raw.chatable?.name || `频道 #${id2}`).trim();
+    } else if (kind === "group") {
+      const explicit = [raw.unicodeTitle, raw.unicode_title, raw.title, raw.chatable?.name].find((value) => typeof value === "string" && value.trim())?.trim();
+      hasExplicitGroupTitle = Boolean(explicit);
+      title = explicit || peerUsers.map((u) => u.name || u.username).join("、") || `群聊 #${id2}`;
+    } else {
+      const peer2 = peerUsers[0];
+      title = peer2 ? peer2.name || peer2.username : String(raw.unicodeTitle || raw.unicode_title || raw.title || `私聊 #${id2}`).trim();
+    }
+    const peer = kind === "dm" ? peerUsers[0] : null;
+    const isSelfDm = kind === "dm" && !!peer && account && peer.id === account.id;
+    if (isSelfDm && !String(raw.title || "").includes("自己")) {
+      title = `${peer.name || peer.username}（自己）`;
+    }
+    const lm = raw.lastMessage || raw.last_message || null;
+    const lastMessageId = positiveId3(lm?.id);
+    const lastCreatedAt = parseTimestamp(lm?.createdAt ?? lm?.created_at ?? raw.lastMessageSentAt ?? raw.last_message_sent_at) || parseTimestamp(raw.currentUserMembership?.lastViewedAt ?? raw.current_user_membership?.last_viewed_at);
+    const previewText = lm ? formatChatMessagePreview(lm) : "";
+    const sender = lm ? chatMessageIdentity(lm) : null;
+    const senderUsername = sender?.username || "";
+    const senderName = sender?.name || senderUsername;
+    const fallbackTracking = trackingMap?.[String(id2)] || trackingMap?.[id2] || null;
+    const tracking = raw.tracking || fallbackTracking || {};
+    const unreadCount = Math.max(0, Number(tracking.unreadCount ?? tracking.unread_count ?? 0) || 0);
+    const mentionCount = Math.max(0, Number(tracking.mentionCount ?? tracking.mention_count ?? 0) || 0);
+    const watchedThreadsUnreadCount = Math.max(0, Number(tracking.watchedThreadsUnreadCount ?? tracking.watched_threads_unread_count ?? 0) || 0);
+    const membership = raw.currentUserMembership || raw.current_user_membership || {};
+    const lastReadMessageId = Math.max(
+      positiveId3(membership.lastReadMessageId ?? membership.last_read_message_id) || 0,
+      positiveId3(tracking.lastReadMessageId ?? tracking.last_read_message_id) || 0,
+      positiveId3(raw.lastReadMessageId ?? raw.last_read_message_id) || 0
+    );
+    const muted = Boolean(membership.muted);
+    const starred = typeof membership.starred === "boolean" ? membership.starred : Boolean(raw.starred || raw.isStarred || starredIds?.has(id2));
+    let onlineCount = 0;
+    for (const user of peerUsers) {
+      if (onlineIds.has(user.id)) onlineCount++;
+    }
+    const online = kind === "dm" ? peer ? onlineIds.has(peer.id) : false : onlineCount > 0;
+    const searchTokens = [
+      title,
+      raw.title,
+      raw.slug,
+      raw.description,
+      raw.chatable?.name,
+      ...peerUsers.flatMap((u) => [u.username, u.name])
+    ].filter(Boolean).join(" ").toLowerCase();
+    return {
+      id: id2,
+      kind,
+      title,
+      hasExplicitGroupTitle,
+      slug: String(raw.slug || "-"),
+      description: String(raw.description || "").trim(),
+      searchText: searchTokens,
+      categoryColor: kind === "channel" ? safeColor(raw.chatable?.color) : "",
+      readRestricted: kind === "channel" && Boolean(raw.chatable?.read_restricted),
+      emoji: kind === "channel" ? String(raw.chatable?.emoji || "").trim() : "",
+      users: peerUsers,
+      isSelfDm,
+      online,
+      onlineCount,
+      lastMessage: {
+        id: lastMessageId,
+        createdAt: lastCreatedAt,
+        text: previewText,
+        sender: sender?.id || senderName ? sender : null,
+        senderName,
+        senderUsername
+      },
+      draft: readChannelDraft(raw, draftsManager),
+      unreadCount,
+      mentionCount,
+      watchedThreadsUnreadCount,
+      lastReadMessageId,
+      muted,
+      starred,
+      membershipsCount: Math.max(0, Number(raw.membershipsCount ?? raw.memberships_count ?? 0) || 0),
+      status: String(raw.status || "open"),
+      raw
+    };
+  }
+  function readChatHubChannels(context, fallbackRows = null) {
+    const manager = context?.channelsManager;
+    const onlineIds = readOnlineIdSet(context?.chat, context?.presence);
+    const starredIds = /* @__PURE__ */ new Set();
+    for (const source of [
+      manager?.starredChannels,
+      manager?.starredPublicMessageChannels,
+      manager?.starredDirectMessageChannels,
+      context?.chat?.starredChannels
+    ]) {
+      if (source && typeof source[Symbol.iterator] === "function") {
+        for (const ch of source) {
+          const id2 = positiveId3(ch?.id);
+          if (id2) starredIds.add(id2);
+        }
+      }
+    }
+    const byId = /* @__PURE__ */ new Map();
+    const collect = (list, trackingMap = null) => {
+      if (!list) return;
+      const iterable = Array.isArray(list) ? list : typeof list[Symbol.iterator] === "function" ? [...list] : [];
+      for (const item of iterable) {
+        const id2 = positiveId3(item?.id);
+        if (!id2 || byId.has(id2)) continue;
+        const normalized = normalizeChatChannel(item, {
+          account: context.account,
+          onlineIds,
+          draftsManager: context.draftsManager,
+          trackingMap,
+          starredIds
+        });
+        if (normalized) byId.set(normalized.id, normalized);
+      }
+    };
+    if (manager) {
+      collect(manager.allChannels);
+      collect(manager.publicMessageChannels);
+      collect(manager.publicMessageChannelsByActivity);
+      collect(manager.directMessageChannels);
+      collect(manager.starredChannels);
+      if (!byId.size && manager._cached) {
+        const cached2 = manager._cached instanceof Map ? [...manager._cached.values()] : Object.values(manager._cached);
+        collect(cached2.filter((ch) => ch && (ch.isFollowing || ch.currentUserMembership?.following)));
+      }
+    }
+    if (!byId.size && fallbackRows) {
+      collect(fallbackRows.public_channels, fallbackRows.tracking?.channel_tracking);
+      collect(fallbackRows.direct_message_channels, fallbackRows.tracking?.channel_tracking);
+    }
+    const channels = [...byId.values()];
+    let totalUnread = 0;
+    let totalMentions = 0;
+    for (const ch of channels) {
+      if (!ch.muted) totalUnread += ch.unreadCount;
+      totalMentions += ch.mentionCount;
+    }
+    return {
+      channels,
+      hasThreadedChannels: Boolean(manager?.hasThreadedChannels),
+      hasPreloadedChannels: context?.state?.hasPreloadedChannels !== false || channels.length > 0,
+      totalUnread,
+      totalMentions,
+      onlineIds
+    };
+  }
+  async function triggerLoadChannels(context) {
+    try {
+      if (typeof context?.chat?.loadChannels === "function") {
+        await context.chat.loadChannels();
+      } else if (typeof context?.channelsManager?.loadAll === "function") {
+        await context.channelsManager.loadAll();
+      }
+    } catch {
+    }
+    const after = readChatHubChannels(context);
+    if (after.channels.length) return null;
+    try {
+      return await fetchJson("/chat/api/me/channels");
+    } catch {
+      return null;
+    }
+  }
+  function channelPath(channel, messageId = null, threadId = null) {
+    const id2 = positiveId3(channel?.id);
+    if (!id2) return "/chat";
+    const msg = positiveId3(messageId);
+    const thread = positiveId3(threadId);
+    const slug = msg ? "-" : encodeURIComponent(channel.slug || "-");
+    if (msg && thread) return `/chat/c/${slug}/${id2}/t/${thread}/${msg}`;
+    return msg ? `/chat/c/${slug}/${id2}/${msg}` : `/chat/c/${slug}/${id2}`;
+  }
+  async function fetchJson(url, options = {}, signal) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal?.throwIfAborted?.();
+    signal?.addEventListener("abort", abort, { once: true });
+    const timeout = setTimeout(abort, 12e3);
+    try {
+      const headers2 = {
+        Accept: "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+        ...options.body ? { "Content-Type": "application/json" } : {},
+        ...options.method && options.method !== "GET" ? { "X-CSRF-Token": csrfToken() } : {},
+        ...options.headers || {}
+      };
+      const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options,
+        headers: headers2,
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        let serverMessage = "";
+        let parsed = null;
+        try {
+          const bodyText = await response.text();
+          if (bodyText) {
+            parsed = JSON.parse(bodyText);
+            serverMessage = String(parsed?.errors?.[0] || parsed?.error || "").trim();
+          }
+        } catch {
+        }
+        const message = response.status === 429 ? "请求过于频繁，请稍后重试。" : serverMessage || `请求失败（${response.status}）`;
+        const error = new Error(message);
+        error.status = response.status;
+        error.serverMessage = serverMessage;
+        if (response.status === 429) {
+          error.retryAfter = retryAfterDelay(response.headers?.get?.("retry-after"), parsed) ?? 15e3;
+        }
+        throw error;
+      }
+      const text2 = await response.text();
+      return text2 ? JSON.parse(text2) : {};
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (controller.signal.aborted) throw new Error("请求超时，请重试。", { cause: error });
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
+    }
+  }
+  async function markHubChannelRead(context, channel) {
+    if (!channel?.id) return;
+    const messageId = channel.lastMessage?.id || void 0;
+    const api = context?.chatApi;
+    if (api && typeof api.markChannelAsRead === "function") {
+      await api.markChannelAsRead(channel.id, messageId);
+    } else {
+      await fetchJson(`/chat/api/channels/${channel.id}/read`, {
+        method: "PUT",
+        body: JSON.stringify(messageId ? { message_id: messageId } : {})
+      });
+    }
+    if (channel.raw?.tracking) {
+      try {
+        if (messageId && messageId >= (Number(channel.raw.tracking.lastReadMessageId) || 0)) {
+          channel.raw.tracking.lastReadMessageId = messageId;
+        }
+        channel.raw.tracking.unreadCount = 0;
+        channel.raw.tracking.mentionCount = 0;
+      } catch {
+      }
+    }
+    const membership = channel.raw?.currentUserMembership || channel.raw?.current_user_membership;
+    if (membership && messageId) {
+      try {
+        if (messageId >= (Number(membership.lastReadMessageId ?? membership.last_read_message_id) || 0)) {
+          if ("lastReadMessageId" in membership || !("last_read_message_id" in membership)) {
+            membership.lastReadMessageId = messageId;
+          }
+          if ("last_read_message_id" in membership) {
+            membership.last_read_message_id = messageId;
+          }
+        }
+      } catch {
+      }
+    }
+  }
+  async function markAllHubChannelsRead(context, channels) {
+    const unread = channels.filter((ch) => ch.unreadCount > 0 || ch.mentionCount > 0);
+    if (!unread.length) return { total: 0, succeeded: 0, failed: 0 };
+    const api = context?.chatApi;
+    if (api && typeof api.markAllChannelsAsRead === "function") {
+      try {
+        await api.markAllChannelsAsRead();
+        return { total: unread.length, succeeded: unread.length, failed: 0 };
+      } catch (error) {
+        if (error?.status !== 429) return { total: unread.length, succeeded: 0, failed: unread.length };
+      }
+    }
+    let succeeded = 0, failed = 0;
+    for (let i = 0; i < unread.length; i++) {
+      try {
+        await markHubChannelRead(context, unread[i]);
+        succeeded++;
+      } catch (error) {
+        failed++;
+        if (error?.status === 429) {
+          failed += unread.length - i - 1;
+          break;
+        }
+      }
+    }
+    return { total: unread.length, succeeded, failed };
+  }
+  async function syncHubChannelStarred(context, channel, nextStarred) {
+    if (!channel?.id) return false;
+    const target = Boolean(nextStarred);
+    const membership = channel.raw?.currentUserMembership || channel.raw?.current_user_membership;
+    const current = Boolean(membership?.starred ?? channel.raw?.starred ?? channel.starred);
+    const manager = context?.channelsManager;
+    const chat = context?.chat;
+    const api = context?.chatApi;
+    let synced = false;
+    try {
+      if (channel.raw && typeof manager?.toggleStarred === "function") {
+        if (current !== target) await manager.toggleStarred(channel.raw);
+        synced = true;
+      } else if (channel.raw && typeof chat?.toggleStarred === "function") {
+        if (current !== target) await chat.toggleStarred(channel.raw);
+        synced = true;
+      } else if (typeof api?.starChannel === "function" && typeof api?.unstarChannel === "function") {
+        if (target) await api.starChannel(channel.id);
+        else await api.unstarChannel(channel.id);
+        synced = true;
+      } else if (typeof api?.starChannel === "function") {
+        await api.starChannel(channel.id, target);
+        synced = true;
+      } else if (typeof api?.updateCurrentUserChannelMembership === "function") {
+        await api.updateCurrentUserChannelMembership(channel.id, { starred: target });
+        synced = true;
+      } else if (typeof api?.updateChannelMembership === "function") {
+        await api.updateChannelMembership(channel.id, { starred: target });
+        synced = true;
+      } else {
+        try {
+          await fetchJson(`/chat/api/channels/${channel.id}/memberships/me`, {
+            method: "PUT",
+            body: JSON.stringify({ starred: target })
+          });
+          synced = true;
+        } catch {
+          if (typeof api?.updateCurrentUserChannelNotificationsSettings === "function") {
+            await api.updateCurrentUserChannelNotificationsSettings(channel.id, { starred: target });
+            synced = true;
+          }
+        }
+      }
+      if (synced && membership) {
+        try {
+          membership.starred = target;
+        } catch {
+        }
+      }
+    } catch {
+      return false;
+    }
+    return synced;
+  }
+  async function toggleHubChannelMute(context, channel) {
+    if (!channel?.id) return false;
+    const nextMuted = !channel.muted;
+    const api = context?.chatApi;
+    if (api && typeof api.updateCurrentUserChannelNotificationsSettings === "function") {
+      await api.updateCurrentUserChannelNotificationsSettings(channel.id, { muted: nextMuted });
+    } else {
+      await fetchJson(`/chat/api/channels/${channel.id}/notifications-settings/me`, {
+        method: "PUT",
+        body: JSON.stringify({ muted: nextMuted })
+      });
+    }
+    if (channel.raw?.currentUserMembership) {
+      try {
+        channel.raw.currentUserMembership.muted = nextMuted;
+      } catch {
+      }
+    }
+    return nextMuted;
+  }
+  async function unfollowHubChannel(context, channel) {
+    if (!channel?.id) return;
+    if (channel.raw && typeof context?.chat?.unfollowChannel === "function") {
+      await context.chat.unfollowChannel(channel.raw);
+    } else if (channel.raw && typeof context?.channelsManager?.unfollow === "function") {
+      await context.channelsManager.unfollow(channel.raw);
+    } else if (typeof context?.chatApi?.unfollowChannel === "function") {
+      await context.chatApi.unfollowChannel(channel.id);
+      context?.channelsManager?.remove?.(channel.raw);
+    } else {
+      await fetchJson(`/chat/api/channels/${channel.id}/memberships/me/follows`, { method: "DELETE" });
+      context?.channelsManager?.remove?.(channel.raw);
+    }
+  }
+  async function followHubChannel(context, rawChannel) {
+    const id2 = positiveId3(rawChannel?.id);
+    if (!id2) return null;
+    if (typeof context?.chat?.followChannel === "function") {
+      const followed = await context.chat.followChannel(rawChannel);
+      return followed || rawChannel;
+    }
+    if (typeof context?.channelsManager?.follow === "function") {
+      const followed = await context.channelsManager.follow(rawChannel);
+      return followed || rawChannel;
+    }
+    await fetchJson(`/chat/api/channels/${id2}/memberships/me/follows`, { method: "POST" });
+    await triggerLoadChannels(context);
+    return rawChannel;
+  }
+  async function createHubDmChannel(context, usernames, groupName = "") {
+    const clean = [...new Set(usernames.map((u) => String(u || "").trim()).filter(Boolean))];
+    if (!clean.length) throw new Error("请至少选择一位成员。");
+    const name = clean.length > 1 ? String(groupName || "").trim() : "";
+    let channel;
+    if (typeof context?.chat?.upsertDmChannel === "function") {
+      channel = await context.chat.upsertDmChannel({ usernames: clean }, name ? { name } : void 0);
+    } else if (typeof context?.chatApi?.createDmChannel === "function") {
+      channel = await context.chatApi.createDmChannel(clean, name ? { name } : void 0);
+    } else {
+      const payload = { target_usernames: clean };
+      if (name) payload.name = name;
+      const data = await fetchJson("/chat/api/direct-message-channels.json", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      channel = data?.channel || data;
+      await triggerLoadChannels(context);
+    }
+    const id2 = positiveId3(channel?.id);
+    if (!id2) throw new Error("未能创建会话，请稍后重试。");
+    return channel;
+  }
+  function getMinChatSearchLength(siteSettings = null) {
+    let raw = siteSettings?.min_search_term_length;
+    if (!Number.isFinite(Number(raw)) || Number(raw) < 1) {
+      try {
+        const owner = chatOwner();
+        raw = safeLookup(owner, "service:site-settings")?.min_search_term_length;
+      } catch {
+      }
+    }
+    const n = Math.floor(Number(raw));
+    return Number.isFinite(n) && n >= 1 && n <= 10 ? Math.max(3, n) : 3;
+  }
+  function isChatSearchTermTooShort(query, minLength = getMinChatSearchLength()) {
+    const trimmed = String(query || "").trim();
+    if (!trimmed) return false;
+    if (trimmed.startsWith("@")) return [...trimmed.slice(1)].length < 1;
+    return [...trimmed].length < minLength;
+  }
+  var HUB_SEARCH_CACHE_TTL_MS = 3e4;
+  var HUB_SEARCH_CACHE_MAX = 30;
+  var hubMessageSearchCache = /* @__PURE__ */ new Map();
+  var hubSearchSortUnsupported = false;
+  var hubMessageSearchBlockedUntil = 0;
+  function hubSearchAccountScope() {
+    try {
+      return positiveId3(safeLookup(chatOwner(), "service:current-user")?.id) || 0;
+    } catch {
+      return 0;
+    }
+  }
+  async function searchHubMessages(query, signal) {
+    const trimmed = String(query || "").trim();
+    if (!trimmed) return [];
+    const minLen = getMinChatSearchLength();
+    if (isChatSearchTermTooShort(trimmed, minLen)) {
+      throw new Error(`请至少输入 ${minLen} 个字符再搜索全站聊天记录。`);
+    }
+    const now = Date.now();
+    const cacheKey = `${hubSearchAccountScope()}:${trimmed.toLowerCase()}`;
+    const cached2 = hubMessageSearchCache.get(cacheKey);
+    if (cached2 && now - cached2.at < HUB_SEARCH_CACHE_TTL_MS) {
+      hubMessageSearchCache.delete(cacheKey);
+      hubMessageSearchCache.set(cacheKey, cached2);
+      return cached2.hits;
+    }
+    if (now < hubMessageSearchBlockedUntil) {
+      throw new Error("请求过于频繁，请稍后重试。");
+    }
+    const handleRateLimit = (err) => {
+      if (err?.status === 429) {
+        hubMessageSearchBlockedUntil = Math.max(hubMessageSearchBlockedUntil, Date.now() + Math.max(15e3, err.retryAfter || 0));
+      }
+    };
+    const parseRows = (data2) => {
+      const rows2 = Array.isArray(data2?.messages) ? data2.messages : [];
+      return rows2.map((row) => {
+        const id2 = positiveId3(row?.id);
+        const channelId = positiveId3(row?.chat_channel_id ?? row?.channel_id ?? row?.channel?.id);
+        if (!id2 || !channelId || row.deleted_at || row.hidden) return null;
+        return {
+          id: id2,
+          channelId,
+          channelTitle: String(row.channel?.title || row.chat_channel?.title || "").trim(),
+          channelSlug: String(row.channel?.slug || row.chat_channel?.slug || "-"),
+          user: chatUser(row.user) || chatMessageIdentity(row),
+          createdAt: parseTimestamp(row.created_at),
+          text: formatChatMessagePreview(row)
+        };
+      }).filter(Boolean);
+    };
+    const remember = (hits) => {
+      hubMessageSearchCache.delete(cacheKey);
+      hubMessageSearchCache.set(cacheKey, { at: Date.now(), hits });
+      if (hubMessageSearchCache.size > HUB_SEARCH_CACHE_MAX) {
+        hubMessageSearchCache.delete(hubMessageSearchCache.keys().next().value);
+      }
+      return hits;
+    };
+    const handleFinal422 = (err) => {
+      const detail = String(err?.serverMessage || "").trim();
+      if (/(?:too short|minimum|至少|太短|过短)/i.test(detail)) {
+        const matchNum = /\b([1-9]\d?)\b/.exec(detail);
+        const needed = matchNum ? Number(matchNum[1]) : minLen;
+        throw new Error(`请至少输入 ${Math.max(needed, minLen)} 个字符再搜索全站聊天记录。`, { cause: err });
+      }
+      return [];
+    };
+    let data;
+    if (hubSearchSortUnsupported) {
+      try {
+        const params = new URLSearchParams({ query: trimmed, limit: "15", offset: "0" });
+        data = await fetchJson(`/chat/api/search.json?${params}`, {}, signal);
+      } catch (err) {
+        handleRateLimit(err);
+        if (err?.status === 422) return handleFinal422(err);
+        throw err;
+      }
+    } else {
+      const params = new URLSearchParams({ query: trimmed, sort: "latest", limit: "15", offset: "0" });
+      try {
+        data = await fetchJson(`/chat/api/search.json?${params}`, {}, signal);
+      } catch (err) {
+        handleRateLimit(err);
+        if (err?.status === 422) {
+          try {
+            const retryParams = new URLSearchParams({ query: trimmed, limit: "15", offset: "0" });
+            data = await fetchJson(`/chat/api/search.json?${retryParams}`, {}, signal);
+            hubSearchSortUnsupported = true;
+          } catch (retryErr) {
+            handleRateLimit(retryErr);
+            if (retryErr?.status === 422) return handleFinal422(retryErr);
+            throw retryErr;
+          }
+        } else {
+          throw err;
+        }
+      }
+    }
+    return remember(parseRows(data));
+  }
+  async function searchHubUsers(term, signal) {
+    const trimmed = String(term || "").trim();
+    const params = new URLSearchParams({
+      term: trimmed,
+      include_groups: "false",
+      include_mentionable_groups: "false",
+      limit: "10"
+    });
+    const data = await fetchJson(`/u/search/users.json?${params}`, {}, signal);
+    const rows2 = Array.isArray(data?.users) ? data.users : [];
+    return rows2.map(chatUser).filter(Boolean);
+  }
+  function normalizeFlexibleUser(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const strict = chatUser(raw);
+    if (strict) return strict;
+    const username = chatUsername(raw.username);
+    const name = typeof raw.name === "string" ? raw.name.trim() : "";
+    if (!username && !name) return null;
+    return { id: positiveId3(raw.id), username, name, ...chatAvatar(raw) };
+  }
+  function addUsersToMap(map, list, displayOnly = false) {
+    if (!list) return;
+    const items = Array.isArray(list) ? list : typeof list[Symbol.iterator] === "function" ? [...list] : [];
+    for (const item of items) {
+      const u = normalizeFlexibleUser(item?.user || item);
+      if (!u?.id) continue;
+      const previous = map.get(u.id);
+      map.set(u.id, {
+        id: u.id,
+        username: previous?.username || (displayOnly ? "" : u.username),
+        name: previous?.name || u.name,
+        ...pinAvatar(previous?.avatar ? previous : u)
+      });
+    }
+  }
+  function pinAvatar(user) {
+    return { avatar: user?.avatar || "", ...user?.avatarFallback ? { avatarFallback: user.avatarFallback } : {} };
+  }
+  async function fetchChannelPins(channelId, signal, knownUsers = []) {
+    const id2 = positiveId3(channelId);
+    if (!id2) return [];
+    const data = await fetchJson(`/chat/api/channels/${id2}/pins`, {}, signal);
+    const usersById = /* @__PURE__ */ new Map();
+    addUsersToMap(usersById, data?.users);
+    addUsersToMap(usersById, data?.included);
+    addUsersToMap(usersById, knownUsers, true);
+    const messagesById = /* @__PURE__ */ new Map();
+    for (const src of [data?.chat_messages, data?.messages]) {
+      if (!Array.isArray(src)) continue;
+      for (const m of src) {
+        const mid = positiveId3(m?.id);
+        if (mid) messagesById.set(mid, m);
+        if (m?.user) addUsersToMap(usersById, [m.user]);
+      }
+    }
+    const rows2 = Array.isArray(data?.pinned_messages) ? data.pinned_messages : Array.isArray(data?.pins) ? data.pins : Array.isArray(data?.messages) ? data.messages : [];
+    const pickString = (...vals) => {
+      for (const v of vals) {
+        if (typeof v === "string" && v.trim()) return v;
+      }
+      return "";
+    };
+    const resolveUser = (obj, userId, fallbackUsername, fallbackName) => {
+      const direct = normalizeFlexibleUser(obj);
+      const uid = positiveId3(obj?.id) || positiveId3(userId);
+      const known = uid && usersById.get(uid);
+      const username = direct?.username || chatUsername(fallbackUsername) || known?.username || "";
+      const name = direct?.name || typeof fallbackName === "string" && fallbackName.trim() || known?.name || "";
+      if (!uid && !username && !name) return null;
+      return { id: uid, username, name, ...pinAvatar(direct?.avatar ? direct : known) };
+    };
+    return rows2.map((row) => {
+      if (!row || typeof row !== "object") return null;
+      const nestedMsg = (row.chat_message && typeof row.chat_message === "object" ? row.chat_message : null) || (row.message && typeof row.message === "object" ? row.message : null) || (row.message_object && typeof row.message_object === "object" ? row.message_object : null) || messagesById.get(positiveId3(row.chat_message_id ?? row.message_id)) || null;
+      const msg = nestedMsg || row;
+      const msgId = positiveId3(nestedMsg?.id) || positiveId3(row.chat_message_id ?? row.message_id ?? msg?.chat_message_id ?? msg?.message_id) || positiveId3(row.id);
+      if (!msgId) return null;
+      const threadId = positiveId3(msg?.thread_id ?? msg?.thread?.id ?? row.thread_id);
+      const userId = positiveId3(msg?.user?.id ?? msg?.user_id ?? row.user?.id ?? row.user_id);
+      const user = resolveUser(
+        msg?.user || msg?.author || row.user || row.author,
+        userId,
+        msg?.username || row.username,
+        msg?.name || row.name
+      );
+      const pinMeta = row.pin && typeof row.pin === "object" ? row.pin : row;
+      const pinnedById = positiveId3(
+        pinMeta?.pinned_by?.id ?? pinMeta?.pinned_by_user?.id ?? pinMeta?.pinned_by_id ?? msg?.pinned_by?.id ?? msg?.pinned_by_id
+      );
+      const pinnedBy = resolveUser(
+        pinMeta?.pinned_by || pinMeta?.pinned_by_user || msg?.pinned_by || msg?.pinned_by_user,
+        pinnedById,
+        pinMeta?.pinned_by_username || row.pinned_by_username,
+        pinMeta?.pinned_by_name || row.pinned_by_name
+      );
+      const rawText = pickString(msg?.message, msg?.cooked, msg?.excerpt, row.excerpt, row.cooked);
+      const hasUploads = Array.isArray(msg?.uploads) && msg.uploads.length > 0 || Boolean(msg?.has_uploads);
+      const text2 = stripMessageHtml(rawText) || (hasUploads ? "[图片/附件]" : "");
+      const rawCanUnpin = pinMeta?.can_unpin ?? pinMeta?.canUnpin ?? msg?.can_unpin ?? msg?.canUnpin ?? row.can_unpin;
+      const canUnpin = typeof rawCanUnpin === "boolean" ? rawCanUnpin : null;
+      return {
+        id: msgId,
+        threadId,
+        userId,
+        user,
+        pinnedById,
+        pinnedBy,
+        createdAt: parseTimestamp(msg?.created_at ?? row.created_at),
+        pinnedAt: parseTimestamp(pinMeta?.pinned_at ?? msg?.pinned_at ?? row.pinned_at ?? row.created_at),
+        text: text2,
+        hasUploads,
+        canUnpin
+      };
+    }).filter(Boolean).sort((a, b) => {
+      const timeDiff = (b.pinnedAt || b.createdAt || 0) - (a.pinnedAt || a.createdAt || 0);
+      return timeDiff !== 0 ? timeDiff : b.id - a.id;
+    });
+  }
+  function canManageChannelPin(channel, account, pin) {
+    if (!channel?.id) return false;
+    if (channel.status && channel.status !== "open") return false;
+    const raw = channel.raw;
+    const canManage = raw?.canManagePins ?? raw?.meta?.can_manage_pins ?? raw?.can_manage_pins;
+    if (pin?.canUnpin === false) return false;
+    if (typeof canManage === "boolean") return canManage;
+    const canUnpin = pin ? pin.canUnpin ?? raw?.can_unpin ?? raw?.canUnpin : null;
+    const rawFlag = canUnpin ?? raw?.can_pin ?? raw?.canPin;
+    if (typeof rawFlag === "boolean") return rawFlag;
+    const membership = raw?.currentUserMembership || raw?.current_user_membership;
+    const memberFlag = membership?.canPin ?? membership?.can_pin;
+    if (typeof memberFlag === "boolean") return memberFlag;
+    if (!account?.id) return false;
+    if (channel.kind === "dm" || channel.kind === "group") return true;
+    if (account.staff || account.admin || account.moderator) return true;
+    if (raw?.chatable?.can_edit) return true;
+    if (pin?.pinnedById && pin.pinnedById === account.id) return true;
+    return false;
+  }
+  function canPinChannelMessage(channel, account) {
+    return canManageChannelPin(channel, account, null);
+  }
+  function canUnpinChannelMessage(channel, pin = null, account = null) {
+    return canManageChannelPin(channel, account, pin || {});
+  }
+  async function setChannelMessagePinned(context, channelId, messageId, pinned) {
+    const cid = positiveId3(channelId);
+    const mid = positiveId3(messageId);
+    if (!cid || !mid) throw new Error("无效的置顶消息标识。");
+    const api = context?.chatApi;
+    const action2 = pinned ? "pinMessage" : "unpinMessage";
+    try {
+      if (typeof api?.[action2] === "function") {
+        await api[action2](cid, mid);
+        return;
+      }
+      await fetchJson(`/chat/api/channels/${cid}/messages/${mid}/pin`, { method: pinned ? "POST" : "DELETE" });
+    } catch (err) {
+      const status = Number(err?.status || err?.jqXHR?.status || 0);
+      const data = err?.responseJSON || err?.jqXHR?.responseJSON;
+      const detail = err?.serverMessage || data?.errors?.[0] || data?.error;
+      if (status === 403 || detail) {
+        const error = new Error(detail || (pinned ? "当前账号无权置顶该消息" : "当前账号无权取消置顶该消息"));
+        error.status = status;
+        throw error;
+      }
+      throw err;
+    }
+  }
+  function pinChannelMessage(context, channelId, messageId) {
+    return setChannelMessagePinned(context, channelId, messageId, true);
+  }
+  function unpinChannelMessage(context, channelId, messageId) {
+    return setChannelMessagePinned(context, channelId, messageId, false);
+  }
+  async function fetchChannelMembers(channelId, filter = "", signal) {
+    const id2 = positiveId3(channelId);
+    if (!id2) return [];
+    const params = new URLSearchParams({ limit: "50", offset: "0" });
+    if (filter && filter.trim()) params.set("username", filter.trim());
+    const data = await fetchJson(`/chat/api/channels/${id2}/memberships?${params}`, {}, signal);
+    const rows2 = Array.isArray(data?.memberships) ? data.memberships : [];
+    return rows2.map((row) => chatUser(row?.user || row)).filter(Boolean);
+  }
+  async function fetchDiscoverChannels(filter, signal) {
+    const params = new URLSearchParams({ status: "open", limit: "50", offset: "0" });
+    if (filter && filter.trim()) params.set("filter", filter.trim());
+    const data = await fetchJson(`/chat/api/channels?${params}`, {}, signal);
+    const rows2 = Array.isArray(data?.channels) ? data.channels : [];
+    return rows2.map((row) => {
+      const id2 = positiveId3(row?.id);
+      if (!id2) return null;
+      return {
+        id: id2,
+        title: String(row.unicode_title || row.title || row.chatable?.name || `频道 #${id2}`).trim(),
+        slug: String(row.slug || "-"),
+        description: String(row.description || "").trim(),
+        categoryColor: safeColor(row.chatable?.color),
+        readRestricted: Boolean(row.chatable?.read_restricted),
+        emoji: String(row.chatable?.emoji || "").trim(),
+        membershipsCount: Math.max(0, Number(row.memberships_count ?? row.membershipsCount ?? 0) || 0),
+        following: Boolean(row.current_user_membership?.following ?? row.currentUserMembership?.following),
+        raw: row
+      };
+    }).filter(Boolean);
+  }
+
+  // ldt-asset-ref:src/features/chat-standalone/lightbox.css
+  var lightbox_default = readAsset("src/features/chat-standalone/lightbox.css");
+
+  // src/features/topic-feed/preview-content.js
+  var decoration = ".emoji, [data-emoji], .avatar, .onebox-avatar, .site-icon, aside.onebox, .badge-category__wrapper, .mention, [data-user-card]";
+  function galleryFor(body, favoriteImageAction) {
+    const pictures = /* @__PURE__ */ new Map();
+    for (const image2 of body.querySelectorAll("img")) {
+      if (image2.closest(decoration)) continue;
+      const link = image2.closest("a[href]");
+      if (link?.matches(".attachment, [download]")) continue;
+      const linkedFile = link && /\.(?:avif|gif|jpe?g|png|webp|svg)$/i.test(link.pathname);
+      if (link && !link.matches(".lightbox, .lightbox-wrapper a") && link.href !== image2.src && !linkedFile) continue;
+      const src = linkedFile && !link.matches(".lightbox") ? webUrl(link.href) : originalImageUrl(image2);
+      if (!src) continue;
+      const trigger = link || image2;
+      if (link) link.removeAttribute("target");
+      else {
+        image2.tabIndex = 0;
+        image2.setAttribute("role", "button");
+        image2.onkeydown = (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          image2.click();
+        };
+      }
+      trigger.classList.add("ldt-feed-zoom");
+      trigger.setAttribute("aria-haspopup", "dialog");
+      trigger.setAttribute("aria-label", image2.alt ? "查看大图，" + image2.alt : "查看大图");
+      pictures.set(trigger, { src, alt: image2.alt, image: image2 });
+    }
+    return (trigger) => {
+      const current = pictures.get(trigger);
+      if (!current) return;
+      const items = [...pictures.values()].filter(({ image: image2 }) => !image2.closest(".spoiler:not(.is-revealed), details:not([open])"));
+      const index = items.indexOf(current);
+      if (index < 0) return;
+      trigger.focus({ preventScroll: true });
+      return openImageLightbox(current.src, {
+        items: items.map(({ src, alt, image: image2 }) => ({ src, alt, onFavorite: favoriteImageAction?.(image2)?.perform })),
+        index,
+        styles: [tokens_default, lightbox_default]
+      });
+    };
+  }
+  function plainClick(event) {
+    return !event.defaultPrevented && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+  }
+  function followFeedLink(event) {
+    if (!plainClick(event)) return;
+    const link = event.target.closest("a[href]");
+    if (!link || link.target || link.hasAttribute("download")) return;
+    const href = link.getAttribute("href");
+    if (href.startsWith("#")) {
+      event.preventDefault();
+      link.getRootNode().getElementById(href.slice(1))?.scrollIntoView({ block: "nearest" });
+    } else if (isInternalForumRoute(link.href) && navigateTopicPath(link.pathname + link.search + link.hash, link.href)) {
+      event.preventDefault();
+    }
+  }
+  function prepareFeedBody(body, { settingsStore, favoriteImageAction, notify: notify2 }, showViewer) {
+    preparePreviewBody(body);
+    const openPicture = galleryFor(body, favoriteImageAction);
+    for (const media of body.querySelectorAll("audio, video")) media.controls = true;
+    for (const a of body.querySelectorAll("a[href]:not(.ldt-feed-zoom, .attachment, [download])")) {
+      if (isInternalForumRoute(a.getAttribute("href"))) a.removeAttribute("target");
+    }
+    body.addEventListener("click", (event) => {
+      const trigger = event.target.closest(".ldt-feed-zoom");
+      if (!trigger || !plainClick(event)) return;
+      event.preventDefault();
+      showViewer(openPicture(trigger));
+    });
+    if (!settingsStore.value.enhanceCodeBlocks) return;
+    for (const code of body.querySelectorAll("pre > code")) {
+      const pre = code.parentElement;
+      const box = el2("div", "ldt-feed-code");
+      const copy = el2("button", "", "复制代码");
+      copy.type = "button";
+      copy.prepend(uiIcon("clipboard"));
+      copy.onclick = async () => {
+        const ok = await copyTextToClipboard(code.textContent);
+        if (copy.isConnected) notify2?.(ok ? "代码已复制" : "复制失败，请手动选择代码");
+      };
+      pre.replaceWith(box);
+      box.append(copy, pre);
+    }
+  }
+
+  // ldt-asset-ref:src/features/topic-feed/preview.css
+  var preview_default2 = readAsset("src/features/topic-feed/preview.css");
+
+  // src/features/topic-feed/preview.js
+  function previewFloors(row, topic) {
+    const entries = [["首帖", 1]];
+    if (topic?.is_nested_view) return entries;
+    function floor(selector4) {
+      const link = postPermalink(row.querySelector(selector4)?.getAttribute("href"));
+      return link?.topic === row.dataset.topicId ? Number(link.floor) : 0;
+    }
+    const latest = Number(topic?.highest_post_number) || floor(".activity a[href]");
+    const read2 = Number(topic?.last_read_post_number);
+    const unread = read2 > 0 ? read2 + 1 : floor(".topic-post-badges a.unread-posts, a.raw-topic-link");
+    if (unread > 1 && (read2 > 0 || row.classList.contains("unread-posts")) && (!latest || unread <= latest)) {
+      entries.push(["首条未读", unread, true]);
+    }
+    if (latest > 1) entries.push(["最新回复", latest]);
+    return entries;
+  }
+  function createFeedPreview(reflow, context) {
+    const fetcher = createPreviewFetcher();
+    const cell = el2("td", "ldt-feed-preview");
+    cell.id = "ldt-feed-preview";
+    const host = el2("div");
+    cell.append(host);
+    const shadow = host.attachShadow({ mode: "open" });
+    applyShadowStyles(shadow, [tokens_default, preview_default, preview_default2]);
+    const panel = el2("section", "panel");
+    panel.setAttribute("aria-label", "话题速览");
+    const head = el2("div", "head");
+    const choices = el2("div", "choices");
+    const jump = el2("a", "jump", "原文");
+    jump.append(uiIcon("arrow"));
+    const content = el2("div", "content");
+    content.setAttribute("aria-live", "polite");
+    head.append(choices, jump);
+    panel.append(head, content);
+    panel.addEventListener("click", followFeedLink);
+    shadow.append(panel);
+    let active, request2, stopTheme, viewer;
+    function closeViewer() {
+      viewer?.close(true);
+      viewer = null;
+    }
+    function render(post) {
+      const who = el2("div", "author");
+      const profile2 = el2(post.username ? "a" : "span", "profile");
+      if (post.username) profile2.href = "/u/" + encodeURIComponent(post.username);
+      if (post.avatar) {
+        const avatar = el2("img");
+        avatar.src = post.avatar;
+        avatar.alt = "";
+        profile2.append(avatar);
+      }
+      profile2.append(el2("strong", "", post.username || post.name));
+      who.append(profile2, "#" + post.floor);
+      if (post.createdAt) who.append(el2("time", "", formatCompactExact(post.createdAt)));
+      const body = el2("div", "ldt-hover-preview__body cooked");
+      body.tabIndex = 0;
+      body.innerHTML = post.cookedHtml;
+      prepareFeedBody(body, context, (opened) => {
+        viewer = opened;
+      });
+      content.replaceChildren(who, body);
+    }
+    function link(topic, floor) {
+      jump.href = `/t/topic/${topic}/${floor}`;
+      jump.setAttribute("aria-label", "打开原文，第 " + floor + " 楼");
+    }
+    async function select(button4, force = false) {
+      const { topic, row } = active;
+      const floor = Number(button4.value);
+      const target = { topic, floor, nextVisible: button4.hasAttribute("data-unread") };
+      const previous = choices.querySelector('[aria-pressed="true"]');
+      if (previous === button4 && !force) return;
+      closeViewer();
+      const direction = Number(previous?.value) > floor ? -1 : 1;
+      previous?.setAttribute("aria-pressed", "false");
+      button4.setAttribute("aria-pressed", "true");
+      link(topic, floor);
+      request2?.abort();
+      const { signal } = request2 = new AbortController();
+      content.setAttribute("aria-busy", "true");
+      if (previous) content.style.minHeight = content.offsetHeight + "px";
+      content.replaceChildren(el2("div", "loading", "正在加载楼层…"));
+      const replace = (mutate) => reflow(row, () => {
+        content.style.minHeight = "";
+        mutate();
+      });
+      try {
+        const post = await fetcher.load(target, signal, { force });
+        if (signal.aborted) return;
+        if (!post.cookedHtml) throw new Error("empty");
+        link(topic, post.floor);
+        replace(() => render(post));
+      } catch (error) {
+        if (signal.aborted) return;
+        const limited = error.message === "HTTP 429";
+        const message = el2("div", "message", limited ? "请求频繁，请稍后重试。" : "暂时无法速览，可打开原文查看。");
+        const retry = el2("button", "", "重试");
+        retry.type = "button";
+        retry.onclick = () => {
+          button4.focus({ preventScroll: true });
+          select(button4, true);
+        };
+        message.append(retry);
+        replace(() => content.replaceChildren(message));
+      }
+      content.removeAttribute("aria-busy");
+      springSurface(content, {}, { from: { x: direction * 10, opacity: 0 }, preset: "snappy", reset: true });
+      const rect = cell.getBoundingClientRect();
+      if (!previous && rect.bottom > window.innerHeight && rect.top < window.innerHeight + 60) {
+        cell.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "instant" : "smooth" });
+      }
+    }
+    function close({ focus = false, animate = false } = {}) {
+      if (!active) return;
+      const { trigger, row } = active;
+      active = null;
+      closeViewer();
+      request2?.abort();
+      stopTheme();
+      row.removeEventListener("keydown", escape);
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.removeAttribute("aria-controls");
+      if (animate) reflow(row, () => cell.remove());
+      else cell.remove();
+      content.replaceChildren();
+      content.style.minHeight = "";
+      choices.replaceChildren();
+      if (focus) trigger.focus({ preventScroll: true });
+    }
+    function escape(event) {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        event.preventDefault();
+        close({ focus: true, animate: true });
+      }
+    }
+    function open(row, trigger) {
+      close();
+      const topic = row.dataset.topicId;
+      active = { row, trigger, topic };
+      const tone = () => {
+        host.dataset.mode = isForumDark() ? "dark" : "light";
+      };
+      tone();
+      stopTheme = subscribeForumTheme(tone);
+      row.addEventListener("keydown", escape);
+      trigger.setAttribute("aria-expanded", "true");
+      trigger.setAttribute("aria-controls", cell.id);
+      for (const [label, floor, unread] of previewFloors(row, loadedListTopics().get(topic))) {
+        const button4 = el2("button", "", label);
+        button4.type = "button";
+        button4.value = floor;
+        button4.toggleAttribute("data-unread", !!unread);
+        button4.setAttribute("aria-pressed", "false");
+        button4.onclick = () => select(button4);
+        choices.append(button4);
+      }
+      row.append(cell);
+      select(choices.firstElementChild);
+      springSurface(panel, {}, { from: { y: -12, scale: 0.986, opacity: 0 }, reset: true });
+    }
+    for (const name of ["click", "auxclick", "keydown"]) {
+      cell.addEventListener(name, (event) => {
+        if (event.key !== "Escape") event.stopPropagation();
+      });
+    }
+    return {
+      closeViewer,
+      toggle(row, trigger) {
+        if (trigger === active?.trigger) close({ animate: true });
+        else reflow(row, () => open(row, trigger));
+      },
+      prune() {
+        if (active && (!cell.isConnected || !active.trigger.isConnected || active.topic !== active.row.dataset.topicId || active.row.closest(".bulk-select-enabled") || !active.row.closest("#list-area"))) close();
+      },
+      destroy() {
+        close();
+        fetcher.clear();
+      }
+    };
+  }
+
+  // src/features/topic-feed/coast.svg
+  var coast_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" fill="none">%0A  <defs>%0A    <linearGradient id="water" x2="0" y2="1">%0A      <stop stop-color="%238dd8cb"/><stop offset=".48" stop-color="%2339b6b5"/><stop offset="1" stop-color="%231088a2"/>%0A    </linearGradient>%0A  </defs>%0A  <path fill="%23fff4ce" opacity=".84" d="M72 29q3-3 11-3 1-4 6-4t9 4q7 0 8 3zm56 8q4-2 9-2 5-6 11-1 6-1 9 3z"/>%0A  <path fill="%236ab4b9" opacity=".48" d="M0 34l16-5 32 9 14-2 29 10 20 3 37-3 24-8 8 1 21-9 25 7 12-1 44 14H0z"/>%0A  <path fill="%23519aa5" d="M0 39l22-3 59 10 14 5H0zm144 11 22-4 16 1 25-6 12 1 11-3 44 9 17 4z"/>%0A  <path fill="url(%23water)" d="M0 50h360v30H0z"/>%0A  <path fill="%23fff0bb" d="M97 50h47l-27 2 18 1-4 1h-27l11-2zm-2 6h36l-7 2-19-1zm20 5h16l-2 1h-18zm-5 4h12l-6 2z"/>%0A  <path stroke="%23eafff7" stroke-linecap="round" opacity=".75" d="M80 54h15m47 1h14m30 1h23m-47 6h13m-102-2h35m20 10h27m-49 3h12m94-13h24m-30 6h9m-57 8h24"/>%0A  <path fill="%2300697f" opacity=".42" d="M0 72q41-9 72-3l32 4 27-1 42 5 58-9 49 10 80-4v6H0z"/>%0A  <path fill="%23225669" d="M0 45l20-4 15 6 26-1 15 6 10 1 6 5-51 2L0 55z"/>%0A  <path fill="%2370ae8b" d="M0 42l21-5 7 4 11-2 7 3 11 1 2 2 15 5-29-3-15 2-15-4-15 3z"/>%0A  <path fill="%23fbf6df" d="M41 21h9l4 24-16-1z"/>%0A  <path fill="%23d2d7c9" d="M47 21h3l4 24-6-1z"/>%0A  <path fill="%23f35e3c" d="M40.3 27h10.8l1 6H39.5zM39 38h14l1 7-16-1zM39 16l6.5-6 7 6z"/>%0A  <path fill="%23173b50" d="M40 16h11v6H40zM38 21h15v2H38zM44 40q1-2 3 0v5h-3zM45 34h2v3h-2z"/>%0A  <path fill="%23ffda72" d="M42 17h2v4h-2zm3 0h4v4h-4z"/>%0A  <path stroke="%23173b50" d="M45.5 9v3M38 19v3m15-3v3"/>%0A  <path fill="%23fff7db" d="M54 38h12v8H54z"/>%0A  <path fill="%23dc5835" d="M52 39l4-5h9l4 5z"/>%0A  <path fill="%23265260" d="M56 40h2v5h-2zm5 0h3v3h-3z"/>%0A  <path fill="%23164459" d="M0 47l18-4 7 5 16 4 11 11 13 1 9 5-14 4-16-2-6 3-19 1L0 79z"/>%0A  <path fill="%232f7882" d="M4 49l14-4 9 10 12 1 10 11-18-6-14 3 4-9zm45 15 12 2 8 3-14-1z"/>%0A  <path fill="%2319635c" d="M2 45l8-24 5 16 4-6 5 13 6-21 5 21 4 4-23-5z"/>%0A  <path fill="%23194059" d="M0 54V33l5 7 4-10 3 13 4-2 5 7z"/>%0A  <path stroke="%23285862" stroke-width="1.35" stroke-linecap="round" d="M72 14q4 0 6 3 1-4 5-5m65 7q3-1 6 3 2-5 7-5m4 11q3-1 4 1 1-3 4-3"/>%0A  <path stroke="%23fff" stroke-linecap="round" opacity=".84" d="M92 77h11m-36-3h12m77-10h27m-13 4h7m18-9h6"/>%0A</svg>%0A';
+
+  // ldt-asset-ref:src/features/topic-feed/feed.css
+  var feed_default = readAsset("src/features/topic-feed/feed.css");
+
+  // src/features/topic-feed/harbor.svg
+  var harbor_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 168" fill="none">%0A  <defs>%0A    <linearGradient id="sea" x2="0" y2="1">%0A      <stop stop-color="%237edacc"/><stop offset=".52" stop-color="%2331b4b7"/><stop offset="1" stop-color="%232189a0"/>%0A    </linearGradient>%0A    <linearGradient id="sun" x2="0" y2="1">%0A      <stop stop-color="%23ffd66b"/><stop offset="1" stop-color="%23ff865d"/>%0A    </linearGradient>%0A    <g id="pine"><path fill="%23116970" d="m0 0 8-36L16 0z"/><path fill="%23164f60" d="M8 0v-36L16 0z"/></g>%0A    <g id="house">%0A      <path fill="%23ffefce" d="M0 0v-16l12-10 12 10V0z"/><path fill="%23e1ceb2" d="M24-16h20V0H24z"/>%0A      <path fill="%23e95937" d="M-4-15 12-29h21l15 14H23L12-24 1-15z"/>%0A      <path fill="%23994535" d="m-4-15 16-14 15 14h-5l-10-9L1-15z"/>%0A      <path fill="%2323566a" d="M5-13h4v5H5zm9 3h5V0h-5zm15-2h4v5h-4zm7 0h4v5h-4z"/>%0A    </g>%0A  </defs>%0A  <circle cx="254" cy="76" r="64" fill="%23ffce67" opacity=".12"/>%0A  <circle cx="254" cy="76" r="50" fill="%23ffc769" opacity=".2"/>%0A  <circle cx="254" cy="76" r="39" fill="url(%23sun)"/>%0A  <path fill="%23fff8e2" opacity=".92" d="M94 56q5-7 18-6 6-13 19-8 9 2 13 9 8-2 15 5zm123 4q4-5 13-4 11-13 21 0 11-1 14 4zm104-28q4-7 16-6 12-18 28-2 16-4 23 8zm99 18q6-7 14-4 10-14 22 0 12-2 18 4z"/>%0A  <path fill="%2381bfc1" d="M0 79 69 56l33 15 29-9 39 16 24 2 27 9 60 3 19-9 34 1 43-23 78 28 115-43v62H0z"/>%0A  <path fill="%234999a6" d="m0 67 73 3 29 14 31-4 49 16h140l51-21 16 4 56-18 44 15 81-41v78H0z"/>%0A  <path fill="url(%23sea)" d="M0 99h570v69H0z"/>%0A  <path fill="%23ffedb3" d="M196 99h115l-67 4 43 2-17 3h-45l-29-1 45-3zm34 13h42l-6 3h-35l9-2zm11 8h32l-8 2h-31zm-9 9h19l-7 2h-12z"/>%0A  <path stroke="%23edfff1" stroke-width="1.8" stroke-linecap="round" opacity=".8" d="M61 106h54m9 4h19m-30 15h41m10-17h43m-25 8h33m-22 9h11m8 12h25m-9 12h19m36-34h47m-60 15h36m-4 10h43m6-19h50m-18 11h24m-222 18h43m9-19h20m57 7h26m7 19h25"/>%0A  <path fill="%23237785" d="m0 122 78-20 21 3 37 13 31 30-100-5L0 150zm346 22 76-15 148-3v39z"/>%0A  <path fill="%2321576a" fill-rule="evenodd" d="M315 85h255v42H315zm9 43v-9a18 18 0 0 1 36 0v9zm44 0v-9a18 18 0 0 1 36 0v9zm44 0v-9a18 18 0 0 1 36 0v9z"/>%0A  <path fill="%23fff1d0" fill-rule="evenodd" d="M310 88h260v35H310zm10 36v-10a18 18 0 0 1 36 0v10zm44 0v-10a18 18 0 0 1 36 0v10zm44 0v-10a18 18 0 0 1 36 0v10z"/>%0A  <path stroke="%23366779" stroke-width="3" d="M310 87h185"/>%0A  <path fill="%23215669" d="M276 115l31-22 20 6 9 13 17 8-53-1z"/>%0A  <path fill="%23539d73" d="m278 113 23-28 9-2 12 5 6 13-11-1-8 9-14-1z"/>%0A  <use href="%23pine" transform="translate(297 94) scale(.7)"/><use href="%23pine" transform="translate(307 90) scale(.5)"/>%0A  <path fill="%2322586a" d="m365 154 36-11 33-21 8-19 27-14 37-52 64-27v158H444z"/>%0A  <path fill="%2348977b" d="m395 147 33-28 17-21 29-14 12-22 20-18 64-29v74l-57 11-21 14-42 5-22 22z"/>%0A  <use href="%23pine" transform="translate(462 93) scale(.94)"/><use href="%23pine" transform="translate(520 61) scale(1.42)"/>%0A  <use href="%23house" transform="translate(495 72) scale(.73)"/><use href="%23house" transform="translate(472 91) scale(.91)"/>%0A  <use href="%23house" transform="translate(438 114) scale(1.1)"/><use href="%23house" transform="translate(502 110) scale(1.25)"/>%0A  <path fill="%23113f56" d="M296 168l90-12 17-12 36-4 32-22 40-15 59-38v103z"/>%0A  <path fill="%2326786a" d="m360 168 34-17 47-15 13-13 36-14 31-5 49-41v30l-42 27-47 6-25 16-32 6z"/>%0A  <use href="%23pine" transform="translate(513 131) scale(1.42)"/><use href="%23pine" transform="translate(537 113) scale(2.1)"/>%0A  <use href="%23pine" transform="translate(494 141) scale(.96)"/>%0A  <path stroke="%23daf9e4" stroke-width="2" stroke-linecap="round" d="M307 125h13m30 5h16m-8 14h10m-189-5h-15m-45 9H72m236 14h29"/>%0A  <path fill="%23fff4d6" d="m175 138 8-18v18zM186 123l7 15h-7z"/>%0A  <path fill="%23df5037" d="M171 140h27l-6 5h-16z"/>%0A</svg>%0A';
+
+  // src/features/topic-feed/horizon.svg
+  var horizon_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 168" preserveAspectRatio="none" fill="none">%0A  <defs>%0A    <linearGradient id="water" x2="0" y2="1">%0A      <stop stop-color="%237edacc"/><stop offset=".52" stop-color="%2331b4b7"/><stop offset="1" stop-color="%232189a0"/>%0A    </linearGradient>%0A  </defs>%0A  <path fill="%23fff9e8" opacity=".84" d="M-12 39q10-10 19-7 10-17 25 0 19-2 22 7zm123-22q4-7 17-5 14-14 26 0 11-1 17 5zm277 23q10-9 24-6 15-22 32-6 11-1 17 6 9-1 15 6zm86-18q6-5 13-4 11-12 23 0 9-1 12 4z"/>%0A  <path fill="%2379b5be" opacity=".53" d="m0 45 57 20 37-8 35 16 37-5 55 19 68-9 40 4 83-24 55 19 47-9 75 17 76-15 94 16v16H0z"/>%0A  <path fill="%234698a6" opacity=".7" d="m0 72 48-5 60 22 34-11 49 10 91 7 91-17 46 7 72-5 23-10 58 13 39-9 107 18v10H0z"/>%0A  <path fill="url(%23water)" d="M0 99h1080v69H0z"/>%0A  <path fill="%23226e80" opacity=".52" d="m0 115 129 5 58 12 46 8-102 1L0 135zm0 53v-13l163-9 34 8 89 14z"/>%0A  <path stroke="%23e4fff5" stroke-linecap="round" stroke-width="1.8" opacity=".78" d="M99 103h23m61 4h26m198 5h68m-13-8h29m29 6h43m-18 7h48m-63 19h29m-84-4h19m-118 2h31m-81-10h42m-223 7h19m26-5h60m-8 14h44m-138 6h35m26 3h19m-22 9h49m34-6h72m28-5h20m-61 14h30m41-5h46m53-10h90m-106 8h31m28 7h44m-4-34h70"/>%0A  <path stroke="%23fff1bd" stroke-linecap="round" stroke-width="2" d="M131 142h17m63-6h23m78 13h11m105-11h32m-84 15h20m181-14h34"/>%0A</svg>%0A';
+
+  // src/features/topic-feed/lighthouse.svg
+  var lighthouse_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 155" fill="none">%0A  <defs>%0A    <g id="fir"><path fill="%231b7468" d="M-9 0 0-46 9 0z"/><path fill="%23104858" d="M-9 0 0-46V0z"/></g>%0A    <radialGradient id="lamp">%0A      <stop stop-color="%23fffad7"/><stop offset=".32" stop-color="%23ffd76a" stop-opacity=".76"/><stop offset="1" stop-color="%23ffbb58" stop-opacity="0"/>%0A    </radialGradient>%0A  </defs>%0A  <path fill="%23214e64" d="M0 80 62 98l31 3 12 10 18 2 10 12 17 4 10 7h-46l-23 7-55-1L0 155z"/>%0A  <use href="%23fir" transform="translate(82 98) scale(.64)"/>%0A  <use href="%23fir" transform="translate(92 103) scale(.46)"/>%0A  <path fill="%23ffefd1" d="M46 44h20l9 54H37z"/>%0A  <path fill="%23cebfa9" d="M46 44h7l-2 54H37z"/>%0A  <path fill="%23e95838" d="M44 56h24l2 12H42zm-4 24h32l3 18H37z"/>%0A  <path fill="%23963f33" d="M44 56h9l-1 12H42zm-4 24h12l-1 18H37z"/>%0A  <path fill="%23153f56" d="M44 42h24v4H44zM46 29h20v13H46zM57 70h4v7h-4zM56 98v-9a4 4 0 0 1 8 0v9z"/>%0A  <path d="M42 43v-7h28v7zm14-20v-7" stroke="%231b4c5a" stroke-width="2"/>%0A  <path fill="%23f15831" d="m42 30 14-10 14 10zM41 42h30v3H41z"/>%0A  <path fill="%23ffdb72" d="M49 32h4v8h-4zm6 0h8v8h-8z"/>%0A  <circle cx="56" cy="36" r="20" fill="url(%23lamp)"/>%0A  <circle cx="56" cy="36" r="3.5" fill="%23fffbe6"/>%0A  <path fill="%23fff1d0" d="M74 98V87l9-8 10 8v12z"/>%0A  <path fill="%23cc4b31" d="M72 88 83 77l12 11h-4l-8-7-7 7z"/>%0A  <path fill="%23205468" d="M81 89h5v7h-5z"/>%0A  <path fill="%23599f68" d="m0 79 31 5 17 12 23-3 27 6 12 9 14 4 10 13-35-10-22-12-29 5-48-6z"/>%0A  <path fill="%23318370" d="m0 73 38 26 30 4 26 12 17 16L0 119z"/>%0A  <path fill="%23133f56" d="M0 85l26 6 26 21 23 6 15 15 24 7 18 15H0z"/>%0A  <use href="%23fir" transform="translate(6 98) scale(1.32)"/>%0A  <use href="%23fir" transform="translate(25 109) scale(1.72)"/>%0A  <use href="%23fir" transform="translate(38 116) scale(.76)"/>%0A  <path fill="%23236a65" d="m0 111 24 13 15 1 30 18 22 12H0z"/>%0A  <path fill="%23102f48" d="m0 122 28 13 16 2 30 18H0z"/>%0A  <path stroke="%23dcfff2" stroke-width="2" stroke-linecap="round" d="M96 137h17m12 3h26m-22 8h9"/>%0A</svg>%0A';
+
+  // src/features/topic-feed/train.svg
+  var train_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 102 16">%0A  <path fill="%23fff3d7" d="M2 16Q6 1 22 1h19q2 0 2 3v12zm43 0V4q0-3 3-3h48q6 0 6 6v9z"/>%0A  <path fill="%23e74d30" d="m0 16 6-6h37v6zm45-6h57v6H45z"/>%0A  <path stroke="%23fc8c46" stroke-width="2" d="M20 1h21m6 0h49"/>%0A  <path fill="%23184c65" d="M16 4h10v4H10zm14 0h8v4h-8z"/>%0A  <path stroke="%23205369" stroke-width="5" stroke-dasharray="6 3" d="M51 6h47"/>%0A</svg>%0A';
+
+  // src/features/topic-feed/navigation.js
+  var navSelector = ".list-controls .navigation-container";
+  var headerTargets = ".welcome-banner__wrap, .alert-global-notice";
+  var noticeSelector = "#main-outlet .global-notice .alert-global-notice > .text";
+  function illustration(src, className) {
+    const img = el2("img", className);
+    img.alt = "";
+    img.src = src;
+    return img;
+  }
+  function harborScene() {
+    const scene = el2("span", "ldt-feed-harbor");
+    scene.setAttribute("aria-hidden", "true");
+    const bay = el2("span", "ldt-feed-bay");
+    const cape = el2("span", "ldt-feed-cape");
+    cape.append(illustration(lighthouse_default));
+    const birds = createSvgIcon("M7 29q8-2 14 4 3-9 14-10 M43 9q8-1 12 4 2-6 10-7 M59 31q6-1 9 3 2-6 9-6", {
+      viewBox: "0 0 84 44",
+      strokeWidth: 2.4
+    });
+    bay.append(illustration(harbor_default), illustration(train_default), birds);
+    scene.append(illustration(horizon_default, "ldt-feed-horizon"), bay, cape);
+    return scene;
+  }
+  function watchSearchPanel(panel) {
+    const body = panel.querySelector(".panel-body");
+    let height = 0, frame2, content;
+    const observer4 = new ResizeObserver(([entry]) => {
+      const previous = height;
+      height = entry.borderBoxSize[0].blockSize;
+      if (!previous || !height || Math.abs(previous - height) < 2 || reducedMotion()) return;
+      const currentScale = panel.getBoundingClientRect().height / height;
+      const from = previous * currentScale / height;
+      const scales = Array.from({ length: 17 }, (_, i) => from ** (1 - i / 16));
+      frame2 = animateSurface(panel, scales.map((s) => ({ transform: `scaleY(${s})` })), { duration: 240 });
+      content = animateSurface(body, scales.map((s) => ({ transform: `scaleY(${1 / s})` })), { duration: 240 });
+    });
+    observer4.observe(panel, { box: "border-box" });
+    return () => {
+      observer4.disconnect();
+      frame2?.cancel();
+      content?.cancel();
+    };
+  }
+  function decorateNavigation(nav) {
+    const noticeKey2 = "ld-tweaks:topic-feed-notice-folded:v1:" + location.origin;
+    const pill = el2("li", "ldt-feed-hover");
+    pill.setAttribute("aria-hidden", "true");
+    const events2 = new AbortController();
+    const options = { signal: events2.signal };
+    nav.dataset.ldtFeedNav = "";
+    document.documentElement.dataset.ldtFeedPage = "";
+    let scene, notice, toggle, reveal, searchPanel, stopSearchMotion;
+    let motion = [];
+    function highlight(target) {
+      const link = target?.closest("#navigation-bar > li > a");
+      if (!link || !nav.contains(link)) return positionMagneticPill(pill, null);
+      const bar = link.parentElement.parentElement;
+      if (pill.parentNode !== bar) bar.append(pill);
+      positionMagneticPill(pill, link.parentElement, { horizontal: true });
+    }
+    nav.addEventListener("pointerover", (event) => {
+      if (event.pointerType === "mouse" && !event.target.matches("#navigation-bar")) highlight(event.target);
+    }, options);
+    nav.addEventListener("pointerleave", () => highlight(nav.querySelector(":focus-visible")), options);
+    nav.addEventListener("focusin", (event) => highlight(event.target), options);
+    nav.addEventListener("focusout", (event) => highlight(event.relatedTarget), options);
+    function clearNotice() {
+      reveal?.cancel();
+      for (const anim of motion) anim.cancel();
+      motion = [];
+      toggle?.remove();
+      notice?.removeAttribute("data-ldt-folded");
+    }
+    function setNoticeFolded(folded) {
+      notice.toggleAttribute("data-ldt-folded", folded);
+      toggle.setAttribute("aria-expanded", String(!folded));
+      toggle.title = folded ? "展开社区公告" : "收起社区公告";
+    }
+    function syncHeader() {
+      const wrap = document.querySelector("#main-outlet .welcome-banner__wrap");
+      if (wrap && !wrap.contains(scene)) {
+        scene ??= harborScene();
+        wrap.prepend(scene);
+      }
+      const panel = wrap?.querySelector(".welcome-banner__search-menu .search-menu-panel");
+      if (panel !== searchPanel) {
+        stopSearchMotion?.();
+        searchPanel = panel;
+        stopSearchMotion = panel && watchSearchPanel(panel);
+      }
+      const text2 = document.querySelector(noticeSelector);
+      if (text2 === notice && toggle?.isConnected) return;
+      clearNotice();
+      notice = text2;
+      if (!notice) return;
+      toggle = el2("button", "ldt-feed-notice-toggle");
+      toggle.type = "button";
+      setNoticeFolded(GM_getValue(noticeKey2, false));
+      toggle.append(uiIcon("bell"), el2("span", "", "社区公告"), createSvgIcon("m6 9 6 6 6-6"));
+      toggle.onclick = () => {
+        const folded = !notice.hasAttribute("data-ldt-folded");
+        reveal?.cancel();
+        motion = flipNodes([toggle, nav, document.querySelector("#list-area")], () => setNoticeFolded(folded), { preset: "snappy" });
+        GM_setValue(noticeKey2, folded);
+        if (!folded) {
+          reveal = springSurface(notice, {}, { from: { y: -5, opacity: 0 }, preset: "snappy" });
+        }
+      };
+      notice.before(toggle);
+    }
+    return {
+      nav,
+      syncHeader,
+      closeMenu() {
+        searchPanel?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        nav.querySelector('.category-breadcrumb .d-select__trigger[aria-expanded="true"], .category-breadcrumb .select-kit.is-expanded .select-kit-header')?.click();
+      },
+      destroy() {
+        events2.abort();
+        stopSearchMotion?.();
+        clearNotice();
+        scene?.remove();
+        pill.remove();
+        delete nav.dataset.ldtFeedNav;
+        delete document.documentElement.dataset.ldtFeedPage;
+      }
+    };
+  }
+
+  // ldt-asset-ref:src/features/topic-feed/header.css
+  var header_default = readAsset("src/features/topic-feed/header.css");
+
+  // ldt-asset-ref:src/features/topic-feed/search.css
+  var search_default = readAsset("src/features/topic-feed/search.css");
+
+  // ldt-asset-ref:src/features/topic-feed/filters.css
+  var filters_default = readAsset("src/features/topic-feed/filters.css");
+
+  // ldt-asset-ref:src/features/topic-feed/navigation.css
+  var navigation_default = readAsset("src/features/topic-feed/navigation.css");
+
+  // src/features/topic-feed/index.js
+  var listSelector = "#list-area table.topic-list:not(.shared-drafts, .bookmark-list)";
+  var rowSelector = "tr.topic-list-item[data-topic-id]";
+  var navigationTargets = `table.topic-list, .navigation-container, ${headerTargets}`;
+  var targets = `${rowSelector}, thead.topic-list-header > tr, ${navigationTargets}`;
+  var owned2 = ".ldt-feed-bar, .ldt-feed-action, .ldt-feed-author, .ldt-feed-preview, .ldt-feed-photo, .ldt-feed-summary, .ldt-feed-stat, .ldt-feed-hover, .ldt-feed-harbor, .ldt-feed-notice-toggle";
+  var layouts = {
+    list: "M4 5h3v4H4zM11 6h9m-9 3h5M4 15h3v4H4zM11 15h9m-9 3h5",
+    compact: "M4 5h1m4 0h11M4 10h1m4 0h11M4 15h1m4 0h11M4 20h1m4 0h11",
+    cards: "M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z"
+  };
+  function createBar(store) {
+    const bar = el2("th", "ldt-feed-bar");
+    const scene = el2("span", "ldt-feed-scene");
+    const shore = el2("img");
+    shore.alt = "";
+    shore.src = coast_default;
+    const boat = createSvgIcon([
+      "M170 57l11-18v18z",
+      "M183 42q8 8 8 15h-8z",
+      "M168 58h26l-5 4h-16z"
+    ], { viewBox: "0 0 360 80", strokeWidth: "0" });
+    scene.append(shore, boat);
+    const trail = el2("span", "ldt-feed-trail");
+    const course = createSvgIcon("M0 42C56 48 64 8 123 18S182 61 153 54 177 15 222 31 277 45 316 19", {
+      viewBox: "0 0 320 72",
+      strokeWidth: "1.35"
+    });
+    course.setAttribute("preserveAspectRatio", "none");
+    trail.append(course, createSvgIcon(["M2 9 22 3 14 22l-4-9z", "M10 13 22 3"], { strokeWidth: "1.4" }));
+    const group = el2("div", "ldt-feed-layouts");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "话题布局");
+    for (const [value, label] of topicFeedLayouts) {
+      const button4 = el2("button");
+      button4.type = "button";
+      button4.value = value;
+      button4.title = label;
+      button4.setAttribute("aria-label", label);
+      button4.append(createSvgIcon(layouts[value]), el2("span", "", value === "cards" ? label.slice(-2) : label.slice(0, 2)));
+      button4.onclick = () => store.set("topicFeedLayout", value);
+      group.append(button4);
+    }
+    bar.append(scene, trail, group);
+    return bar;
+  }
+  function updateBar(table, store) {
+    const head = table.tHead?.rows[0];
+    if (!head) return;
+    let bar = head.querySelector(".ldt-feed-bar");
+    if (!bar) {
+      bar = createBar(store);
+      head.append(bar);
+    }
+    const buttons = bar.querySelectorAll("button");
+    buttons.forEach((button4, i) => {
+      const selected = button4.value === store.value.topicFeedLayout;
+      button4.setAttribute("aria-pressed", String(selected));
+      if (selected) button4.parentNode.style.setProperty("--index", i);
+    });
+  }
+  function decorateCard(main, title, topic, layout) {
+    const cards = layout === "cards";
+    const excerpt = cards && !main.querySelector(".topic-excerpt") && topic?.excerpt;
+    let summary = main.querySelector(".ldt-feed-summary");
+    if (excerpt && !summary) {
+      summary = el2("span", "ldt-feed-summary", cleanCookedTemplate(excerpt).content.textContent.trim());
+      main.append(summary);
+    } else if (!excerpt) summary?.remove();
+    const photo = main.querySelector(".ldt-feed-photo");
+    if (!cards) {
+      photo?.remove();
+      return;
+    }
+    if (photo) {
+      photo.href = title.href;
+      return;
+    }
+    const src = topic?.thumbnails?.filter((item) => item.width >= 200).sort((a, b) => a.width - b.width)[0]?.url || topic?.image_url;
+    if (!src || !/^(https?:)?\//i.test(src)) return;
+    const link = el2("a", "ldt-feed-photo");
+    link.href = title.href;
+    link.tabIndex = -1;
+    const img = el2("img", "ldt-feed-cover");
+    img.alt = title.textContent.trim();
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.onerror = () => {
+      link.hidden = true;
+    };
+    img.src = src;
+    link.append(img);
+    main.prepend(link);
+  }
+  function decorateRow(row, topic, layout, preview) {
+    const main = row.querySelector(".main-link");
+    const title = main?.querySelector(".raw-topic-link");
+    if (!title) return;
+    const meta = row.querySelector(".link-bottom-line, .topic-item-stats__category-tags");
+    const username = topic?.posters?.[0]?.user?.username || row.querySelector(".posters a[data-user-card]")?.dataset.userCard;
+    if (meta && username && !meta.querySelector(".ldt-feed-author")) {
+      const author = el2("a", "ldt-feed-author", username);
+      author.dataset.userCard = username;
+      author.href = "/u/" + encodeURIComponent(username);
+      author.title = "楼主 " + username;
+      meta.prepend(author);
+    }
+    decorateCard(main, title, topic, layout);
+    for (const [selector4, icon] of [[".posts .badge-posts", "bubbles"], ["td.views", "chart"]]) {
+      const stat = row.querySelector(selector4);
+      if (stat && !stat.querySelector(".ldt-feed-stat")) stat.prepend(uiIcon(icon, "ldt-feed-stat"));
+    }
+    if (row.querySelector(".ldt-feed-action")) return;
+    const cell = el2("td", "ldt-feed-action");
+    const button4 = el2("button");
+    button4.type = "button";
+    button4.setAttribute("aria-expanded", "false");
+    button4.title = "话题速览";
+    button4.setAttribute("aria-label", "速览 " + title.textContent.trim());
+    button4.append(uiIcon("eye"), createSvgIcon("m6 15 6-6 6 6"));
+    button4.onclick = (event) => {
+      event.stopPropagation();
+      preview.toggle(row, button4);
+    };
+    button4.onkeydown = (event) => {
+      if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+    };
+    cell.append(button4);
+    row.append(cell);
+  }
+  function visibleRows(rows2) {
+    if (reducedMotion()) return [];
+    const visible = [];
+    for (const row of rows2) {
+      const rect = row.getBoundingClientRect();
+      if (rect.top >= window.innerHeight) break;
+      if (rect.bottom > 0 && rect.height) visible.push(row);
+    }
+    return visible;
+  }
+  function initializeTopicFeed(context) {
+    const { settingsStore } = context;
+    const style = el2("style", "", feed_default + navigation_default + filters_default + header_default + search_default);
+    style.id = "ld-tweaks-topic-feed";
+    const rowAnimations = /* @__PURE__ */ new Set();
+    let rendered, preview, navigation, unsubscribe;
+    function syncNavigation() {
+      const nav = document.querySelector(listSelector) && document.querySelector(navSelector);
+      if (navigation?.nav !== nav) {
+        navigation?.destroy();
+        navigation = nav && decorateNavigation(nav);
+      }
+      navigation?.syncHeader();
+    }
+    function track(animations2) {
+      for (const animation of animations2) {
+        rowAnimations.add(animation);
+        const done = () => rowAnimations.delete(animation);
+        animation.finished.then(done, done);
+      }
+    }
+    function cancelRowMotion() {
+      for (const animation of rowAnimations) animation.cancel();
+      rowAnimations.clear();
+    }
+    function reflow(row, mutate) {
+      track(flipNodes(visibleRows(row.parentNode.rows), mutate, { preset: "snappy" }));
+    }
+    function update(batch, switching = false) {
+      const layout = settingsStore.value.topicFeedLayout;
+      const tables = /* @__PURE__ */ new Set();
+      const fresh = [];
+      let topics;
+      let checkNavigation = false;
+      preview.prune();
+      for (const node of batch) {
+        if (node.matches(navigationTargets)) checkNavigation = true;
+        if (!node.isConnected) continue;
+        const table = node.closest(listSelector);
+        if (!table) continue;
+        if (!node.matches(rowSelector)) {
+          tables.add(table);
+          continue;
+        }
+        if (!table.dataset.ldtFeed) tables.add(table);
+        const id2 = node.dataset.topicId;
+        const previous = rendered.get(node);
+        if (previous && previous !== id2) node.querySelectorAll(owned2).forEach((item) => item.remove());
+        if (switching || !previous) fresh.push(node);
+        topics ??= loadedListTopics();
+        decorateRow(node, topics.get(id2), layout, preview);
+        rendered.set(node, id2);
+      }
+      for (const table of tables) {
+        table.dataset.ldtFeed = layout;
+        updateBar(table, settingsStore);
+      }
+      if (checkNavigation) syncNavigation();
+      if (fresh.length) track(staggerReveal(visibleRows(fresh), switching && layout === "compact" ? -1 : 1));
+    }
+    function refresh(switching) {
+      if (switching) cancelRowMotion();
+      update(document.querySelectorAll(`${listSelector}, ${listSelector} ${rowSelector}`), switching);
+    }
+    function stop() {
+      unsubscribe?.();
+      unsubscribe = null;
+      cancelRowMotion();
+      navigation?.destroy();
+      navigation = null;
+      preview?.destroy();
+      preview = null;
+      for (const table of document.querySelectorAll("table[data-ldt-feed]")) {
+        table.querySelectorAll(owned2).forEach((item) => item.remove());
+        delete table.dataset.ldtFeed;
+      }
+      style.remove();
+    }
+    function sync2(_, changed2) {
+      if (changed2 && !changed2.has("topicFeed") && !changed2.has("topicFeedLayout")) return;
+      if (!settingsStore.value.topicFeed) {
+        if (preview) stop();
+        return;
+      }
+      if (preview) return refresh(true);
+      rendered = /* @__PURE__ */ new WeakMap();
+      preview = createFeedPreview(reflow, context);
+      document.head.append(style);
+      unsubscribe = subscribePostMutations({
+        selector: targets,
+        attributes: ["data-topic-id"],
+        ignoredSelector: owned2,
+        onPosts: (batch) => update(batch)
+      });
+      refresh(false);
+    }
+    const off = settingsStore.subscribe(sync2);
+    sync2();
+    return {
+      beforeOpenSettings() {
+        navigation?.closeMenu();
+        preview?.closeViewer();
+      },
+      destroy() {
+        off();
+        stop();
+      }
+    };
   }
 
   // src/features/topic-jump-back/controller.js
@@ -23497,7 +26107,7 @@ ${text2}
       }
       const allowed = count > 0 && controller.model.show_read_indicator;
       const list = allowed && withinPost(article, ".who-read.--expanded");
-      const names3 = list ? Array.from(list.querySelectorAll("[data-user-card]"), (el4) => el4.dataset.userCard) : [];
+      const names3 = list ? Array.from(list.querySelectorAll("[data-user-card]"), (el5) => el5.dataset.userCard) : [];
       const title = count + " 人看过" + (names3.length ? " · " + names3.join("、") : "") + (list ? "，点击定位读者名单" : "");
       if (old?.title === title) return;
       const badge = document.createElement(list ? "button" : "span");
@@ -23516,7 +26126,7 @@ ${text2}
       else slot.infos.insertBefore(badge, slot.infos.querySelector(":scope > .edits") || slot.infos.firstChild);
     }
     return { updatePost, destroy() {
-      for (const el4 of document.querySelectorAll(".ldt-readers")) el4.remove();
+      for (const el5 of document.querySelectorAll(".ldt-readers")) el5.remove();
     } };
   }
 
@@ -23524,7 +26134,7 @@ ${text2}
   function quoteMarkdown(cooked) {
     if (!cooked) return "";
     const root = cleanCookedTemplate(cooked, { discardContents: ["button"] }).content;
-    for (const el4 of root.querySelectorAll("aside.quote > .title, .lightbox-wrapper .meta, .anchor")) el4.remove();
+    for (const el5 of root.querySelectorAll("aside.quote > .title, .lightbox-wrapper .meta, .anchor")) el5.remove();
     return contents(root).trim();
   }
   function contents(node) {
@@ -23719,7 +26329,7 @@ ${body}
     return { refresh, updatePost, destroy() {
       pendingIds = null;
       panel.remove();
-      for (const el4 of document.querySelectorAll(".ldt-quote-start")) el4.remove();
+      for (const el5 of document.querySelectorAll(".ldt-quote-start")) el5.remove();
       if (startedSelection && controller.multiSelect && String(controller.model?.id) === topic) controller.toggleMultiSelect();
     } };
   }
@@ -23729,19 +26339,19 @@ ${body}
 
   // src/features/topic-tools/reply-position.js
   function showReply({ topic, settingsStore, trackJump }, floor, onHidden) {
-    const host = el("div");
+    const host = el2("div");
     host.id = "ld-tweaks-reply-position";
     host.setAttribute("popover", "manual");
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, reply_position_default]);
-    const pill = el("div", "pill");
-    const status = el("span", "status");
+    const pill = el2("div", "pill");
+    const status = el2("span", "status");
     status.setAttribute("role", "status");
-    const view = el("a", "view", "查看");
+    const view = el2("a", "view", "查看");
     view.href = buildFullPostUrl(null, topic, floor, "");
     view.append(uiIcon("external", "icon", 2));
     view.setAttribute("aria-label", `查看刚回复的第 ${floor} 楼`);
-    const close = el("button");
+    const close = el2("button");
     close.type = "button";
     close.setAttribute("aria-label", "关闭回复提示");
     close.append(uiIcon("close"));
@@ -23812,7 +26422,7 @@ ${body}
     syncTheme();
     document.body.append(host);
     if (!showTopLayer(host)) host.removeAttribute("popover");
-    status.append("已回复至 ", el("strong", "", "#" + floor));
+    status.append("已回复至 ", el2("strong", "", "#" + floor));
     position();
     window.addEventListener("resize", position);
     window.visualViewport?.addEventListener("resize", position);
@@ -24413,7 +27023,7 @@ ${body}
 
   // src/features/topic-tools/pin-panel.js
   function control2(name, label, icon, text2 = "") {
-    const button4 = el("button", name);
+    const button4 = el2("button", name);
     button4.type = "button";
     button4.setAttribute("aria-label", label);
     button4.title = label;
@@ -24424,17 +27034,17 @@ ${body}
   function renderSnapshot(body, post) {
     body.replaceChildren();
     if (post.unavailable) {
-      body.append(el("p", "unavailable", post.unavailable));
+      body.append(el2("p", "unavailable", post.unavailable));
       return;
     }
-    const author = el("div", "author");
+    const author = el2("div", "author");
     const name = post.name || post.username;
-    const avatar = el("span", "avatar", Array.from(name)[0].toUpperCase());
+    const avatar = el2("span", "avatar", Array.from(name)[0].toUpperCase());
     avatar.setAttribute("aria-hidden", "true");
-    author.append(avatar, el("strong", "", name));
-    if (post.isOp) author.append(el("span", "op", "楼主"));
-    if (post.created_at) author.append(el("span", "time", formatCompactExact(post.created_at)));
-    const content = el("div", "content");
+    author.append(avatar, el2("strong", "", name));
+    if (post.isOp) author.append(el2("span", "op", "楼主"));
+    if (post.created_at) author.append(el2("span", "time", formatCompactExact(post.created_at)));
+    const content = el2("div", "content");
     if (post.cooked) {
       const { content: fragment } = cleanCookedTemplate(post.cooked, { discardContents: ["button"] });
       for (const media of fragment.querySelectorAll("source, track, svg, audio, video, img")) {
@@ -24443,7 +27053,7 @@ ${body}
         if (media.matches("source, track, svg")) media.remove();
         else if (media.matches(".emoji")) media.replaceWith(label);
         else if (src && /^(https?:|\/)/i.test(src) && !media.closest("a")) {
-          const link = el("a", "media", label);
+          const link = el2("a", "media", label);
           link.href = src;
           media.replaceWith(link);
         } else media.replaceWith("[" + label + "]");
@@ -24453,38 +27063,38 @@ ${body}
         link.rel = "noopener noreferrer";
       }
       for (const spoiler of fragment.querySelectorAll(".spoiler, .spoiler-blurred")) {
-        const details = el("details");
-        details.append(el("summary", "", "查看剧透"), ...spoiler.childNodes);
+        const details = el2("details");
+        details.append(el2("summary", "", "查看剧透"), ...spoiler.childNodes);
         spoiler.replaceWith(details);
       }
       content.append(fragment);
-    } else content.append(el("pre", "raw", post.raw));
+    } else content.append(el2("pre", "raw", post.raw));
     body.append(author, content);
   }
   function createPinPanel({ root, settingsStore, canReply, remove, copy, quote, jump, initial, onChange }) {
-    const host = el("div");
+    const host = el2("div");
     host.id = "ld-tweaks-pin-panel";
     host.setAttribute("popover", "manual");
     const shadow = host.attachShadow({ mode: "open" });
     applyShadowStyles(shadow, [tokens_default, pins_default]);
-    const panel = el("section", "panel");
+    const panel = el2("section", "panel");
     panel.setAttribute("aria-label", "楼层对照阅读");
-    const head = el("header");
+    const head = el2("header");
     const handle = control2("handle", "拖动调整位置，双击切换自动或手动尺寸，也可用方向键移动", "compare", "对照阅读");
     const reset = control2("reset", "恢复自动布局", "refresh");
     const minimize = control2("minimize", "收起对照栏", "minus");
-    const status = el("span", "status");
+    const status = el2("span", "status");
     status.setAttribute("role", "status");
     head.append(handle, status, reset, minimize);
-    const bar = el("div", "bar");
-    const tabs = el("div", "tabs");
+    const bar = el2("div", "bar");
+    const tabs = el2("div", "tabs");
     tabs.setAttribute("role", "group");
     tabs.setAttribute("aria-label", "已固定的楼层");
-    const indicator = el("span", "indicator");
+    const indicator = el2("span", "indicator");
     tabs.append(indicator);
     const close = control2("remove", "取消固定当前楼层", "close");
     bar.append(tabs, close);
-    const footer = el("footer");
+    const footer = el2("footer");
     const locate = control2("jump", "定位原楼层", "external", "定位");
     const clipboard = control2("copy", "复制 Markdown", "clipboard", "复制");
     const insert = control2("quote", "引用到回复框", "pencil", "引用");
@@ -24492,8 +27102,8 @@ ${body}
     insert.hidden = !canReply;
     panel.append(head, bar, footer);
     const chip = control2("chip", "展开对照栏", "pin");
-    const count = el("span", "count");
-    chip.append(el("span", "", "对照"), count);
+    const count = el2("span", "count");
+    chip.append(el2("span", "", "对照"), count);
     panel.hidden = chip.hidden = true;
     shadow.append(panel, chip);
     const panelMotion = createSurfaceTransition(panel, {
@@ -24563,7 +27173,7 @@ ${body}
       const floor = post.post_number;
       const tab = control2("tab", `对照第 ${floor} 楼 · ${post.username}`, null, `#${floor}`);
       tab.addEventListener("click", () => select(floor));
-      const body = el("div", "reading");
+      const body = el2("div", "reading");
       body.tabIndex = 0;
       body.setAttribute("aria-label", `第 ${floor} 楼正文`);
       renderSnapshot(body, post);
@@ -24978,7 +27588,7 @@ ${body}
   };
   var articles = ".post-stream article[data-post-id]";
   var anchors = "#topic, #topic-title, .topic-timeline, .timeline-footer-controls, .timeline-scrollarea, .timeline-scroller, .post-stream, .selected-posts, .topic-footer-presence, .presence-users";
-  var owned2 = ".ldt-pin-post, .ldt-quote-start, .ldt-quote-actions, .ldt-readers, .ldt-topic-presence, .ldt-days";
+  var owned3 = ".ldt-pin-post, .ldt-quote-start, .ldt-quote-actions, .ldt-readers, .ldt-topic-presence, .ldt-days";
   function enabled(settings, key) {
     return key === "keepReplyPosition" ? settings[key] === "smart" || settings[key] === "stay" : settings[key];
   }
@@ -25031,7 +27641,7 @@ ${body}
       if ([...active.values()].some((feature) => feature?.updatePost)) {
         stopPosts ??= subscribePostMutations({
           selector: articles,
-          ignoredSelector: owned2,
+          ignoredSelector: owned3,
           attributes: ["data-post-id", "aria-pressed"],
           onPosts: updatePosts
         });
@@ -25061,11 +27671,11 @@ ${body}
             if (target.id === "topic" || target.matches(".selected-posts, .timeline-container")) return schedule2();
             continue;
           }
-          if (target.closest(owned2) || context && target.closest(".post-stream")) continue;
+          if (target.closest(owned3) || context && target.closest(".post-stream")) continue;
           if (!context && target.matches(".post-stream")) return schedule2();
           if (target.matches(".selected-posts") || target.closest(".presence-avatars")) return schedule2();
           for (const node of [...record.addedNodes, ...record.removedNodes]) {
-            if (node.nodeType !== Node.ELEMENT_NODE || node.matches(owned2)) continue;
+            if (node.nodeType !== Node.ELEMENT_NODE || node.matches(owned3)) continue;
             if (node.matches(anchors) || node.querySelector(anchors)) return schedule2();
           }
         }
@@ -25232,14 +27842,14 @@ ${body}
   var cover_default = readAsset("src/features/user-card-cover/cover.css");
 
   // src/features/user-card-cover/index.js
-  function owned3(tag, name, text2) {
-    const node = el(tag, "ldt-uc-" + name, text2);
+  function owned4(tag, name, text2) {
+    const node = el2(tag, "ldt-uc-" + name, text2);
     node.dataset.ldtOwned = "user-card-cover";
     return node;
   }
   function disclosure(button4, label, content) {
-    const text2 = el("span");
-    const hint = el("span", "ldt-uc-hint");
+    const text2 = el2("span");
+    const hint = el2("span", "ldt-uc-hint");
     hint.append(text2, createSvgIcon("m6 9 6 6 6-6"));
     button4.append(hint);
     function setExpanded(expanded) {
@@ -25257,7 +27867,7 @@ ${body}
     return setExpanded;
   }
   function attachBio(bio) {
-    const toggle = owned3("button", "bio-toggle");
+    const toggle = owned4("button", "bio-toggle");
     toggle.type = "button";
     toggle.hidden = true;
     const setExpanded = disclosure(toggle, "简介", bio);
@@ -25276,7 +27886,7 @@ ${body}
     };
   }
   function copyButton(username, notify2) {
-    const button4 = owned3("button", "copy");
+    const button4 = owned4("button", "copy");
     button4.type = "button";
     button4.title = "复制用户名 @" + username;
     button4.setAttribute("aria-label", button4.title);
@@ -25288,13 +27898,13 @@ ${body}
     return button4;
   }
   function activityButton(user) {
-    const button4 = owned3("button", "activity");
+    const button4 = owned4("button", "activity");
     button4.type = "button";
     const add = (icon, label, value, detail) => {
-      const item = el("span", "ldt-uc-stat");
-      const summary = el("strong", "ldt-uc-summary", value);
-      const exact = el("strong", "ldt-uc-exact", detail);
-      item.append(uiIcon(icon), el("span", "", label), summary, exact);
+      const item = el2("span", "ldt-uc-stat");
+      const summary = el2("strong", "ldt-uc-summary", value);
+      const exact = el2("strong", "ldt-uc-exact", detail);
+      item.append(uiIcon(icon), el2("span", "", label), summary, exact);
       button4.append(item);
     };
     for (const [key, label, icon] of [
@@ -25322,23 +27932,23 @@ ${body}
     return button4;
   }
   function socialLinks(user) {
-    const links = owned3("span", "social");
+    const links = owned4("span", "social");
     for (const [key, label] of [["followers", "关注者"], ["following", "正在关注"]]) {
       const count = user["total_" + key];
       if (!Number.isInteger(count) || user["can_see_" + key] === false) continue;
-      const link = el("a", "ldt-uc-" + key);
+      const link = el2("a", "ldt-uc-" + key);
       link.href = "/u/" + encodeURIComponent(user.username) + "/follow/" + key;
-      link.append(el("strong", "", count.toLocaleString()), label);
+      link.append(el2("strong", "", count.toLocaleString()), label);
       links.append(link);
     }
     return links.childElementCount ? links : null;
   }
   function createFooter(card2, count) {
-    const footer = owned3("ul", "footer");
-    const item = el("li");
-    const button4 = el("button", "ldt-uc-filter");
+    const footer = owned4("ul", "footer");
+    const item = el2("li");
+    const button4 = el2("button", "ldt-uc-filter");
     button4.type = "button";
-    const label = el("span");
+    const label = el2("span");
     button4.append(uiIcon("filter"), label);
     item.append(button4);
     let filter;
@@ -25369,7 +27979,7 @@ ${body}
   function decorate2(card2, names3, metadata, bio, profile2, notify2) {
     const user = profile2?.user;
     const copy = user && copyButton(user.username, notify2);
-    const level = Number.isInteger(user?.trust_level) ? owned3("span", "level", "Lv." + user.trust_level) : null;
+    const level = Number.isInteger(user?.trust_level) ? owned4("span", "level", "Lv." + user.trust_level) : null;
     const social = user && socialLinks(user);
     const activity = user && metadata && activityButton(user);
     const followers = social?.querySelector(".ldt-uc-followers strong");
@@ -25441,12 +28051,12 @@ ${body}
     function apply() {
       if (!settingsStore.value.userCardCover) return stop();
       if (unsubscribe) return;
-      close = owned3("button", "close");
+      close = owned4("button", "close");
       close.type = "button";
       close.setAttribute("aria-label", "关闭用户卡片");
       close.append(uiIcon("close"));
       close.addEventListener("click", closeUserCard);
-      style = el("style", "", cover_default);
+      style = el2("style", "", cover_default);
       style.id = "ld-tweaks-user-card-cover";
       document.head.append(style);
       unsubscribe = subscribeUserCard(render);
@@ -25466,7 +28076,7 @@ ${body}
 
   // src/features/user-history/api.js
   var pageSize2 = 12;
-  function positiveId3(value) {
+  function positiveId4(value) {
     return Number.isSafeInteger(Number(value)) && Number(value) > 0;
   }
   async function requestJSON(path, signal) {
@@ -25511,14 +28121,14 @@ ${body}
   function normalizeReply(post, topic) {
     const id2 = post.post_id ?? post.id;
     const topicId = post.topic_id ?? topic;
-    if (!positiveId3(id2) || !positiveId3(topicId) || !positiveId3(post.post_number) || Number(post.post_number) === 1) return null;
+    if (!positiveId4(id2) || !positiveId4(topicId) || !positiveId4(post.post_number) || Number(post.post_number) === 1) return null;
     return {
       id: Number(id2),
       topic: Number(topicId),
       floor: Number(post.post_number),
       title: typeof post.title === "string" ? post.title : "本话题中的回复",
       createdAt: post.created_at,
-      replyTo: positiveId3(post.reply_to_post_number) ? Number(post.reply_to_post_number) : null,
+      replyTo: positiveId4(post.reply_to_post_number) ? Number(post.reply_to_post_number) : null,
       excerpt: typeof post.excerpt === "string" ? post.excerpt : "",
       cooked: typeof post.cooked === "string" ? post.cooked : null,
       url: `/t/topic/${Number(topicId)}/${Number(post.post_number)}`
@@ -25539,7 +28149,7 @@ ${body}
     const query = new URLSearchParams({ username_filters: username, post_number: "1" });
     const data = await requestJSON(`/t/${topic}/post_ids.json?` + query, signal);
     if (!Array.isArray(data.post_ids)) throw new Error("话题回帖数据格式发生变化，请稍后重试。");
-    return [...new Set(data.post_ids.filter(positiveId3).map(Number))].reverse();
+    return [...new Set(data.post_ids.filter(positiveId4).map(Number))].reverse();
   }
   async function fetchTopicReplies(username, topic, ids, signal) {
     if (!ids.length) return [];
@@ -26751,47 +29361,6 @@ ${body}
     };
   }
 
-  // src/platform/chat-avatar.js
-  function imageUrl(value) {
-    if (typeof value !== "string" || !value.trim()) return "";
-    try {
-      const url = new URL(value, location.origin);
-      if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
-    } catch {
-    }
-    return "";
-  }
-  function chatAvatar(raw, large = false) {
-    const template = typeof raw.avatar_template === "string" && raw.avatar_template ? raw.avatar_template : typeof raw.avatarTemplate === "string" ? raw.avatarTemplate : "";
-    const forum = template.startsWith("/user_avatar/");
-    const size = large ? "120" : forum ? "96" : "64";
-    const animated = imageUrl(raw.animated_avatar || raw.animatedAvatar);
-    const fallback = template ? imageUrl(template.replaceAll("{size}", size)) : imageUrl(raw.avatar_url) || animated && imageUrl(raw.avatarFallback) || imageUrl(raw.avatar);
-    let native = "";
-    if (forum && typeof window !== "undefined") {
-      try {
-        native = imageUrl(pageModule("discourse/lib/avatar-utils")?.avatarUrl?.(template, large ? 62 : 48));
-      } catch {
-      }
-    }
-    const result = { avatar: native || fallback };
-    if (template) result.avatarTemplate = template;
-    if (animated) result.animatedAvatar = animated;
-    if (animated && !reducedMotion()) {
-      const motionUrl = new URL(animated);
-      const ext = motionUrl.pathname.match(/\.(gif|webp)$/i)?.[1];
-      const route = forum && result.avatar ? new URL(result.avatar) : null;
-      if (ext && route && /\.png$/i.test(route.pathname)) {
-        route.pathname = route.pathname.slice(0, -3) + ext.toLowerCase();
-        result.avatar = route.href;
-      } else {
-        result.avatar = animated;
-      }
-    }
-    if (fallback && result.avatar !== fallback) result.avatarFallback = fallback;
-    return result;
-  }
-
   // src/platform/user-menu.js
   var selector3 = ".user-menu.revamped.menu-panel";
   function watchUserMenu(mount3) {
@@ -26911,7 +29480,7 @@ ${body}
 
   // src/features/user-menu-coast/identity.js
   function button3(name, label, click) {
-    const node = el("button", "ldt-um-" + name);
+    const node = el2("button", "ldt-um-" + name);
     node.type = "button";
     node.title = label;
     node.setAttribute("aria-label", label);
@@ -26948,7 +29517,7 @@ ${body}
     const url = await background.load(user);
     if (!cover.isConnected) return;
     if (!url) return showCoast();
-    const photo = el("img", "ldt-um-photo");
+    const photo = el2("img", "ldt-um-photo");
     photo.alt = "";
     photo.onerror = showCoast;
     photo.onload = () => {
@@ -26959,35 +29528,35 @@ ${body}
     photo.src = url;
   }
   function createIdentity(user, showProfile, background) {
-    const header = el("div", "ldt-um-header");
-    const cover = el("div", "ldt-um-cover");
+    const header = el2("div", "ldt-um-header");
+    const cover = el2("div", "ldt-um-cover");
     const quiet = button3("quiet", "免打扰", () => showProfile(".do-not-disturb"));
-    const preferences = el("a", "ldt-um-prefs");
+    const preferences = el2("a", "ldt-um-prefs");
     preferences.href = "/u/" + encodeURIComponent(user.username) + "/preferences";
     preferences.title = "偏好设置";
     preferences.setAttribute("aria-label", preferences.title);
     preferences.append(uiIcon("settings"));
     cover.append(quiet, preferences);
     showCover(cover, user, background);
-    const info = el("div", "ldt-um-info");
+    const info = el2("div", "ldt-um-info");
     const portrait = button3("portrait", "个人中心", () => showProfile());
     const url = chatAvatar(user, true).avatar || document.querySelector("#toggle-current-user img.avatar")?.src;
     if (url) {
-      const avatar = el("img");
+      const avatar = el2("img");
       avatar.alt = "";
       avatar.src = url;
       portrait.append(avatar);
     } else portrait.append(user.username[0]);
-    const bio = el("div", "ldt-um-bio");
-    const name = el("div", "ldt-um-name");
+    const bio = el2("div", "ldt-um-bio");
+    const name = el2("div", "ldt-um-name");
     const showName = user.name && user.name !== user.username;
-    name.append(el("strong", "", showName ? user.name : user.username));
+    name.append(el2("strong", "", showName ? user.name : user.username));
     name.title = showName ? user.name + " @" + user.username : user.username;
-    if (Number.isInteger(user.trust_level)) name.append(el("span", "", "Lv." + user.trust_level));
-    if (showName) name.append(el("small", "", "@" + user.username));
+    if (Number.isInteger(user.trust_level)) name.append(el2("span", "", "Lv." + user.trust_level));
+    if (showName) name.append(el2("small", "", "@" + user.username));
     const canSetStatus = currentOwner()?.lookup?.("service:site-settings")?.enable_user_status;
-    const status = canSetStatus ? button3("status", "设置个人状态", () => showProfile(".set-user-status")) : el("span", "ldt-um-status");
-    const text2 = el("span");
+    const status = canSetStatus ? button3("status", "设置个人状态", () => showProfile(".set-user-status")) : el2("span", "ldt-um-status");
+    const text2 = el2("span");
     status.append(text2);
     if (canSetStatus) status.append(uiIcon("pencil"));
     bio.append(name, status);
@@ -27011,7 +29580,7 @@ ${body}
 
   // src/features/user-menu-coast/preview.js
   function action(label, icon, run) {
-    const button4 = el("button", "ldt-um-action");
+    const button4 = el2("button", "ldt-um-action");
     button4.type = "button";
     button4.title = label;
     button4.setAttribute("aria-label", label);
@@ -27058,23 +29627,23 @@ ${body}
     }
     async function open(trigger, link, target, notification) {
       const controller = new AbortController();
-      const sheet = el("section", "ldt-um-sheet");
-      const head = el("div", "ldt-um-head");
+      const sheet = el2("section", "ldt-um-sheet");
+      const head = el2("div", "ldt-um-head");
       const back = action("返回通知", uiIcon("arrow"), () => close());
       const message = link.closest(".message, .private-message");
       const label = message ? "私信速览" : "原帖速览";
       sheet.setAttribute("aria-label", label);
-      head.append(back, el("strong", "", label), action("收起头像菜单", uiIcon("close"), closeUserMenu));
-      const body = el("div", "ldt-um-article");
+      head.append(back, el2("strong", "", label), action("收起头像菜单", uiIcon("close"), closeUserMenu));
+      const body = el2("div", "ldt-um-article");
       body.tabIndex = 0;
-      const title = el("h2", "", link.querySelector(".item-description")?.textContent || label);
-      const status = el("div", "ldt-um-note", "正在加载…");
+      const title = el2("h2", "", link.querySelector(".item-description")?.textContent || label);
+      const status = el2("div", "ldt-um-note", "正在加载…");
       status.setAttribute("role", "status");
       body.append(title, status);
-      const footer = el("div", "ldt-um-tail");
+      const footer = el2("div", "ldt-um-tail");
       const read2 = markNotificationRead(notification);
       if (read2) footer.append(saveButton("标为已读", "已读", uiIcon("check"), read2, notify2));
-      const go = el("a", "ldt-um-go", message ? "查看私信" : "查看原帖");
+      const go = el2("a", "ldt-um-go", message ? "查看私信" : "查看原帖");
       go.href = link.href;
       go.append(uiIcon("external"));
       go.addEventListener("click", (event) => {
@@ -27092,21 +29661,21 @@ ${body}
       try {
         const post = await fetcher.load({ ...target, floor: Number(target.floor), sameTopic: target.topic === routeTopic() }, controller.signal);
         if (controller.signal.aborted) return;
-        const byline = el("div", "ldt-um-byline");
+        const byline = el2("div", "ldt-um-byline");
         if (post.avatar) {
-          const avatar = el("img");
+          const avatar = el2("img");
           avatar.src = post.avatar;
           avatar.alt = "";
           byline.append(avatar);
         }
-        byline.append(el("strong", "", post.name || post.username), "#" + post.floor);
-        if (post.createdAt) byline.append(el("time", "", formatCompactExact(post.createdAt)));
+        byline.append(el2("strong", "", post.name || post.username), "#" + post.floor);
+        if (post.createdAt) byline.append(el2("time", "", formatCompactExact(post.createdAt)));
         if (post.topicTitle) title.textContent = post.topicTitle;
-        const content = el("div", "ldt-um-cooked");
+        const content = el2("div", "ldt-um-cooked");
         content.append(cleanCookedTemplate(post.cookedHtml).content);
         body.replaceChildren(byline, title, content);
         const bookmark = bookmarkPost(post);
-        if (post.bookmarked) footer.prepend(el("span", "ldt-um-note", "已收藏"));
+        if (post.bookmarked) footer.prepend(el2("span", "ldt-um-note", "已收藏"));
         else if (bookmark) {
           const icon = createSvgIcon("M6 21V5q0-2 2-2h8q2 0 2 2v16l-6-4Z");
           footer.prepend(saveButton("收藏", "已收藏", icon, bookmark, notify2));
@@ -27150,7 +29719,7 @@ ${body}
     const row = link.parentElement;
     const target = postPermalink(link.getAttribute("href"));
     if (target) {
-      const eye = el("button", "ldt-um-eye");
+      const eye = el2("button", "ldt-um-eye");
       eye.type = "button";
       eye.title = "速览第 " + target.floor + " 楼";
       eye.setAttribute("aria-label", eye.title);
@@ -27160,11 +29729,11 @@ ${body}
     }
     const label = link.querySelector(".item-label");
     if (label && link.title && !row.classList.contains("bookmark")) {
-      label.after(el("span", "ldt-um-kind", link.title));
+      label.after(el2("span", "ldt-um-kind", link.title));
     }
     const date = Date.parse(item?.notification?.created_at || item?.message?.bumped_at || item?.bookmark?.created_at || item?.reviewable?.created_at);
     if (Number.isFinite(date)) {
-      const time = el("time", "ldt-um-time", formatRelativeAge(date).replace(/ \d+ (?:分钟|小时|天)前$/, "前"));
+      const time = el2("time", "ldt-um-time", formatRelativeAge(date).replace(/ \d+ (?:分钟|小时|天)前$/, "前"));
       time.title = formatExactFull(date);
       time.dateTime = new Date(date).toISOString();
       link.append(time);
@@ -27172,7 +29741,7 @@ ${body}
     if (!link.querySelector(".icon-avatar") && item?.avatarTemplate) {
       const url = chatAvatar({ avatar_template: item.avatarTemplate }).avatar;
       if (url) {
-        const avatar = el("img", "ldt-um-avatar");
+        const avatar = el2("img", "ldt-um-avatar");
         avatar.alt = "";
         avatar.src = url;
         link.prepend(avatar);
@@ -27189,7 +29758,7 @@ ${body}
     const orientation = nav.getAttribute("aria-orientation");
     nav.setAttribute("aria-orientation", "horizontal");
     menu.dataset.ldtCoast = "";
-    const pill = el("span", "ldt-um-pill");
+    const pill = el2("span", "ldt-um-pill");
     pill.setAttribute("aria-hidden", "true");
     top.prepend(pill);
     const preview = createMenuPreview(contents2, notify2);
@@ -27334,7 +29903,7 @@ ${body}
         stop?.();
         stop = null;
       } else if (!stop) {
-        const style = el("style", "", menu_default);
+        const style = el2("style", "", menu_default);
         style.id = "ld-tweaks-user-menu-coast";
         document.head.append(style);
         const background = createMenuBackground();
@@ -27416,10 +29985,10 @@ ${body}
     return parts;
   }
   function createUserDecoration(profile2) {
-    const decoration = document.createElement("span");
-    decoration.className = "ldt-preview-decoration";
-    decoration.append(...Object.values(createUserParts(profile2)));
-    return decoration;
+    const decoration2 = document.createElement("span");
+    decoration2.className = "ldt-preview-decoration";
+    decoration2.append(...Object.values(createUserParts(profile2)));
+    return decoration2;
   }
   function createAvatarFlair(profile2) {
     const flair = token("flair", profile2);
@@ -27833,22 +30402,22 @@ ${body}
     function enqueue(records, schedule2 = true) {
       for (const record of records) {
         const target = record.target;
-        const el4 = target.nodeType === 1 ? target : target.parentElement;
-        if (!el4 || el4.closest(ignoredRootSelector)) continue;
-        if (el4.closest("#svg-sprites")) {
+        const el5 = target.nodeType === 1 ? target : target.parentElement;
+        if (!el5 || el5.closest(ignoredRootSelector)) continue;
+        if (el5.closest("#svg-sprites")) {
           pending.add(document.body);
           continue;
         }
         if (record.type === "characterData") {
-          if (el4.closest(textIdentityScope)) {
-            const root = userIdentityScope(el4);
+          if (el5.closest(textIdentityScope)) {
+            const root = userIdentityScope(el5);
             if (root) pending.add(root);
           }
           continue;
         }
         if (record.type === "attributes") {
           if (target === document.body && record.attributeName === "class") continue;
-          const root = userIdentityScope(el4);
+          const root = userIdentityScope(el5);
           if (root) pending.add(root);
           continue;
         }
@@ -27856,7 +30425,7 @@ ${body}
           needsPrune = true;
           for (const node of record.removedNodes) {
             if (node.nodeType === 1 && node.hasAttribute("data-ldt-owned")) {
-              const root = userIdentityScope(el4);
+              const root = userIdentityScope(el5);
               if (root) pending.add(root);
               break;
             }
@@ -27867,13 +30436,13 @@ ${body}
             if (node.nodeType === 1 && !node.matches(ignoredRootSelector)) {
               const root = userIdentityScope(node);
               if (root) pending.add(root);
-            } else if (node.nodeType === 3 && el4.closest(textIdentityScope)) {
-              const root = userIdentityScope(el4);
+            } else if (node.nodeType === 3 && el5.closest(textIdentityScope)) {
+              const root = userIdentityScope(el5);
               if (root) pending.add(root);
             }
           }
-        } else if (el4.closest(textIdentityScope)) {
-          const root = userIdentityScope(el4);
+        } else if (el5.closest(textIdentityScope)) {
+          const root = userIdentityScope(el5);
           if (root) pending.add(root);
         }
       }
@@ -28003,6 +30572,8 @@ ${body}
     "src/features/boost/emoji-catalog.js": { normalizeEmojiCatalog },
     "src/features/boost/index.js": { initializeBoost },
     "src/features/chat-interactions/reactions.js": { chatQuickReactions, defaultChatQuickReactionNames, maxChatQuickReactions, normalizeChatQuickReactionNames, resolveChatQuickReactions, sanitizeQuickReactionEmoji },
+    "src/features/chat-standalone/context-menu.js": { contextSelection, messageContentTarget, needsNativeMenu, suppressUnusedContextMenu },
+    "src/features/chat-standalone/lightbox.js": { closeActiveLightbox, openImageLightbox, setLightboxCss },
     "src/features/chat-standalone/shortcut.js": { CHAT_SHORTCUT_PRESETS, DEFAULT_CHAT_SHORTCUT, createChatShortcutListener, formatChatShortcutParts, isValidShortcutCode, modifierFromEvent, normalizeChatShortcut, parseChatShortcut },
     "src/features/chat-standalone/sound.js": { createChatSoundPlayer },
     "src/features/chat-styles/presets.js": { chatColorInk, chatStyleBackgroundModes, chatStyleComposerPalette, chatStyleDeclarations, chatStylePresets, chatStyleSurface, chatStyleVariables, normalizeChatStyleBackground, resolveChatStyle },
@@ -28027,6 +30598,7 @@ ${body}
     "src/features/timeline/index.js": { initializeTimeline },
     "src/features/topic-age/index.js": { initializeTopicAge },
     "src/features/topic-cooldown/index.js": { initializeTopicCooldown },
+    "src/features/topic-feed/index.js": { initializeTopicFeed },
     "src/features/topic-jump-back/index.js": { initializeTopicJumpBack },
     "src/features/topic-performance/index.js": { initializeTopicPerformance },
     "src/features/topic-tools/index.js": { initializeTopicTools },
@@ -28041,14 +30613,19 @@ ${body}
     "src/features/wide-reading/index.js": { initializeWideReading },
     "src/platform/chat-appearance.js": { chatAppearanceHeaderSelector, chatAppearanceHeaders },
     "src/platform/chat-avatar.js": { chatAvatar },
+    "src/platform/chat-context.js": { chatContextActions, readChatContextTarget, sameChatContextTarget },
+    "src/platform/chat-hub.js": { canPinChannelMessage, canUnpinChannelMessage, channelPath, createHubDmChannel, fetchChannelMembers, fetchChannelPins, fetchDiscoverChannels, followHubChannel, formatRelativeChatTime, getMinChatSearchLength, isChatSearchTermTooShort, isForumDarkMode, isInternalForumRoute, markAllHubChannelsRead, markHubChannelRead, navigateForumRoute, normalizeChatChannel, parseTimestamp, pinChannelMessage, readChatHubChannels, searchHubMessages, searchHubUsers, stripMessageHtml, syncHubChannelStarred, toggleHubChannelMute, triggerLoadChannels, unfollowHubChannel, unpinChannelMessage },
+    "src/platform/chat-presence.js": { MAX_ONLINE_GROUP_MEMBERS, chatMessageIdentity, chatOwner, chatPanelBounds, chatUser, chatUsername, isChatPresenceReady, isGroupChatChannel, listenToChatPresence, positiveId: positiveId3, readChatContext, readOnlineMembers },
     "src/platform/discourse-modules.js": { forumIcon, pageModule, registeredComponent },
     "src/platform/discourse.js": { boostBubbleSelector, boostContentSelector, isDiscoursePage },
+    "src/platform/image-context.js": { imageContextActions, performContextAction },
+    "src/platform/image-source.js": { originalImageUrl, webUrl },
     "src/platform/native-method.js": { replaceMethod },
     "src/platform/post-dom-hub.js": { subscribePostMutations },
     "src/platform/reading.js": { currentOwner, currentUser },
     "src/platform/request-delay.js": { retryAfterDelay },
     "src/platform/userscript-request.js": { requestAnonymousText },
-    "src/ui/floating.js": { clampFloatingBox, el, hideTopLayer, resolvePopoverOrigin, showTopLayer, viewportBox },
+    "src/ui/floating.js": { clampFloatingBox, el: el2, hideTopLayer, resolvePopoverOrigin, showTopLayer, viewportBox },
     "src/ui/icons.js": { createSvgIcon, uiIcon },
     "src/ui/magnetic-pill.js": { positionMagneticPill },
     "src/ui/motion.js": { animateSurface, createSurfaceTransition, flipNodes, morphHeight, pulseNode, reducedMotion, revealSurface, springSurface, staggerReveal },
